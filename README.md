@@ -16,3 +16,11 @@ Status: deployed on Vercel (project `united`). history.unitednights.com is live;
 - Forms: post to the Hub (lmm-hub `/api/united/website-form`): each submission becomes a UNITED contact in the Hub, mirrors to the UNITED Google Sheet and emails hello@unitednights.com. `FORM_ENDPOINT` in `assets/site.js` points at the live Hub endpoint. Email notifications require Luke's three Resend settings in Vercel.
 - Font: Aktiv Grotesk loads from Luke's Adobe Fonts web project (`ADOBE_KIT` in `build.py`). Never add font files to this public repo.
 - Images still load from Squarespace's image server; copy them into this repo before Squarespace is cancelled.
+
+## UNITED Soundcheck game (`game/`)
+
+Source for game.unitednights.com, a single self-contained page (`game/index.html`) plus its share image, icons, robots.txt and sitemap.xml. No build step.
+
+- First built in Codex on 15 Dec 2026 and hosted from there; this folder is the version-controlled copy. The first commit matches the live site byte for byte.
+- `game` is in `.vercelignore`, so the unitednights.com build does not serve a second copy. If game.unitednights.com moves to Vercel, deploy this folder as its own project.
+- Changes go through a pull request, the same as the rest of the site.

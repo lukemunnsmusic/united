@@ -3,6 +3,7 @@
 <link rel="canonical" href="https://game.unitednights.com/">
 <meta property="og:url" content="https://game.unitednights.com/">
 <link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#100f29">
 <meta name="description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of Hillsong UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
 <meta property="og:type" content="website">
@@ -191,7 +192,8 @@ function primary(y,str,fn,w=147){
 function controls(menu=false){
  if(menu){box(121,9,57,20,D,'#9d7bd3',1);txt('ABOUT',149,15,1,cream,'center',1);box(401,9,84,20,D,'#9d7bd3',1);txt('HOW TO PLAY',443,15,1,cream,'center',1);button(399,6,88,26,()=>{lastMenu=mode;mode='help'})}
  for(let b=0;b<2;b++){
- let x=W-29-b*25,y=9;box(x,y,20,20,D,'#aa8ad5',1);
+ if(menu&&!canFull&&b==0)continue;
+ let x=W-29-(menu&&!canFull?0:b)*25,y=9;box(x,y,20,20,D,'#aa8ad5',1);
  if(b){R(x+4,y+8,4,5,cream);for(let i=0;i<4;i++)R(x+7+i,y+7-i,1,7+2*i,cream);if(sound){R(x+12,y+8,1,5,gold);R(x+14,y+7,1,7,gold)}else line(x+4,y+16,x+16,y+4,pink,2);button(x-2,y-3,24,26,toggleSound)}
  else if(menu){for(let i of [4,12])for(let j of [4,12]){R(x+i,y+(j==4?4:14),5,2,cream);R(x+(i==4?4:14),y+j,2,5,cream)}button(x-2,y-3,24,26,full)}
  else{R(x+6,y+5,3,10,cream);R(x+11,y+5,3,10,cream);button(x-2,y-3,24,26,pause)}
@@ -253,7 +255,9 @@ function music(){if(tally){playFanfare();return}if(!audio||!sound||!['play','win
  if(gear>2&&[0,2,3,5,6].includes(i))for(let f of [1,1.5,2])tone(r*f,.26,'sawtooth',.038,s);
  step++;nextBeat+=tempo}}
 function toggleSound(){sound=!sound;try{localStorage.unitedAudio=sound?'on':'off'}catch{}if(sound){unlock();if(bus)bus.gain.value=.45;tone(659)}else if(bus)bus.gain.value=0}
-function full(){try{(document.fullscreenElement?document.exitFullscreen():main.requestFullscreen()).catch(()=>{})}catch{}}
+// iPhone Safari has no page fullscreen, so the button is hidden there. iPad Safari uses the webkit-prefixed API.
+const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(main.requestFullscreen||main.webkitRequestFullscreen);
+function full(){if(!canFull)return;try{let p=(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(main.requestFullscreen||main.webkitRequestFullscreen).call(main);p?.catch?.(()=>{})}catch{}}
 const areas=['HILLS DISTRICT','CASTLE TOWERS','BACK TO HILLSONG'],gearNames=['PEARL MASTERS','STINGRAY 5','WHITE FALCON'],powers=['MIC CHECK','BASS QUAKE','FALCON RIFF','DRUM SHOCKWAVE'];
 const keys={},hold={},route=[3180,3780,4320],ground=248;
 let platforms,items,foes,fx,shots,fans,gear,score,notes,signed,cp,goal,boss,shake,notice,elapsed,runStart,levelStats,grabX,atEnd;
@@ -299,7 +303,7 @@ function hurt(fall=false,x=0){
  let h=hero;if(!fall&&(h.inv>0||h.hp<=0))return;
  if(h.shield){h.shield=false;spark(h.x,h.y-20,gold,20)}else h.hp--;
  shake=.18;h.inv=1.7;h.v=h.x>x?110:-110;h.vy=-155;tone(195,.38,'sawtooth',.18,0,43);
- if(h.hp<=0){mode='over';clearKeys();return}
+ if(h.hp<=0){mode='over';clearKeys();saveBest();return}
  if(fall){h.x=cp;h.y=ground;h.v=h.vy=0;cam=max(0,cp-125);h.ground=true;h.jumps=2;tell('BACK TO CHECKPOINT',cream,1)}
 }
 function hit(e){
@@ -325,9 +329,10 @@ let showStart=0;
 function finish(){
  if(stage===2)showStart=clock;
  mode=stage==2?'win':'clear';clearKeys();score+=500+hero.hp*100;
- if(score>best){best=score;try{localStorage.unitedBest=score}catch{}}
+ saveBest();
  startTally(false);
 }
+function saveBest(){if(score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
 function retry(){({score,notes,signed,gear,elapsed}=levelStats);begin()}
 function forward(){if(tally){advanceTally();return}if(mode=='clear'){stage++;begin()}else if(mode=='over')retry();else if(mode=='win')home();else if(mode=='pause')pause();else if(mode=='help')mode=lastMenu;else if(mode=='menu')start()}
 function pause(){clearKeys();if(mode=='bonus'){bonus.state=bonus.state=='run'?'paused':bonus.state=='paused'?'run':bonus.state;return}if(mode=='play')mode='pause';else if(mode=='pause')mode='play'}
@@ -572,7 +577,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(e.repeat)return;unlock();
  if(a=='KeyM')return toggleSound();if(a=='KeyF')return full();
  if(tally){if(a=='Enter'||a=='Space')advanceTally();return}
- if(a=='Escape'||a=='KeyP'){if(mode=='help')mode=lastMenu;else pause();return}
+ if(a=='Escape'||a=='KeyP'){if(mode=='help')mode=lastMenu;else if(a=='Escape'&&mode=='bonus'&&bonus.state=='ready')closeBonus();else pause();return}
  if(mode=='bonus'){bonusKey(a,k);return}
  if(mode=='menu'&&unlocked&&a=='KeyB'){openBonus(true);return}
  if(mode=='play'&&nearDoor()&&(a=='ArrowUp'||a=='KeyB'||a=='Enter')){openBonus(false);return}
