@@ -785,7 +785,7 @@ function openBonus(practice){tally=null;
  }else{
   for(let j=0;j<13;j++){
    let center=113+(2+j*1.79)*b.speed;
-   b.things.push({x:center,type:sel==1?(j%4==3?'shark':'buoy'):'cone'});
+   b.things.push({x:center,type:sel==1?'buoy':'cone'});
    for(let k=-2;k<=2;k++)b.things.push({x:center+k*29,type:'note',up:round((sel===3?125:99)-k*k*(sel===3?20:16))})
   }
   if(sel===3)for(let j=0;j<12;j+=2)b.things.push({type:'rail',x:113+(2+j*1.79)*b.speed+57});
@@ -817,8 +817,7 @@ function bonusInput(k){
  if(k=='jump'&&(b.height===0||b.rail)&&b.stun<=0){
   b.rail=null;b.charged=sel==1&&b.carve>.45;b.carve=0;
   if(b.charged){b.boost=.9;earn(100,b.x-48,118,'CARVE +100',false)}
-  b.vy=sel==1?340:442;b.trick=false;b.sTrick=null;b.sDone=[];b.lastJump=b.time;b.air=0;tone(330,.2,'triangle',.26,0,840)}
- if(sel===1){if(k=='play')surfTrick(b);return}
+  b.vy=sel==1?340:442;b.trick=false;b.lastJump=b.time;b.air=0;tone(330,.2,'triangle',.26,0,840)}
  if(k=='play'&&!b.rail&&b.height>18&&!b.trick){b.trick=true;b.spin=b.air;if(sel===3)startTrick(b);tone(890,.18,'triangle',.22,0,420)}
 }
 function earn(pts,x,y,what,counts=true){
@@ -861,7 +860,6 @@ function tickBonus(dt){
    let prev=b.height;
    
    if(sel===3&&!b.trick&&b.height>18&&keys.play)bonusInput('play');
-   if(sel===1){if(keys.play&&!b.sTrick&&!b.sDone.length)surfTrick(b);if(b.sTrick&&(b.sTrick.t+=dt)>=b.sTrick.dur){b.sDone.push(b.sTrick.i);b.sTrick=null;b.trick=false}}
    b.air+=dt;b.vy-=dt*(sel==1?785:998);b.height=max(0,b.height+dt*b.vy);
    if(sel===3&&prev>23&&b.height<=23){
     let rail=b.things.find(o=>o.type==='rail'&&b.x>=o.x-8&&b.x<=o.x+90&&!o.used);
@@ -872,7 +870,7 @@ function tickBonus(dt){
    }
    if(!b.height||b.rail){
     if(sel===3&&b.trick)landTrick(b,!!b.rail);
-    else if(sel===1)surfLand(b);
+    else if(sel===1&&b.trick&&b.air-b.spin>.22)earn(150,b.x,deckY(b.x,b.time)-59,'AIR +150',false);
     b.land=b.time;b.vy=0;b.trick=false
    }
   }
@@ -899,9 +897,9 @@ function tickBonus(dt){
     if(o.type=='note'){
      if(dx<21&&abs(o.y-b.y+27)<32){o.done=true;earn(b.boost>0?60:30,56,90+(b.total%3)*15,b.boost>0?'+60':'+30')}
     }else if(dx<17&&!o.passed){
-     o.passed=true;const sh=o.type=='shark';
-     if(b.height>23)earn(sh?100:75,b.x+30,b.y-41,sh?'SHARK +100':'CLEAR +75',false);
-     else{b.combo=0;b.stun=sh?.5:.31;tone(sh?110:152,.18,'triangle',.22,0,57);b.pops.push({x:b.x,y:b.y-53,what:sh?'CHOMP!':'BUMP!',time:.5});b.pts=max(0,b.pts-(sh?50:30))}
+     o.passed=true;
+     if(b.height>23)earn(75,b.x+30,b.y-41,'CLEAR +75',false);
+     else{b.combo=0;b.stun=.31;tone(152,.18,'triangle',.22,0,57);b.pops.push({x:b.x,y:b.y-53,what:'BUMP!',time:.5});b.pts=max(0,b.pts-30)}
     }
    }
   }
@@ -1217,46 +1215,19 @@ function rider(b){if(sel===3){skater(b);return}
   let frac=(rand(i)+clock*1.8)%1;R(x-14-frac*57,y+3-35*frac*(1-frac)*rand(i+5)-rand(i+22)*7,3,2,cream)
  }
  c.save();c.translate(round(x),round(y));
- const flip=b.trick&&sel===3?clamp((b.air-b.spin)/.25,0,1):0,st=sel===1&&b.sTrick,sf=st?clamp(st.t/st.dur,0,1):0,sk=st?st.i:-1,arch=sin(PI*sf);
+ const flip=b.trick?clamp((b.air-b.spin)/.25,0,1):0;
  if(b.stun>0)c.rotate(-.24);
  if(b.carve>0){c.rotate(b.carve*.33);c.scale(1,1-b.carve*.33)}
  if(b.boost>0||b.carve>.45)glow(0,-20,50,'#fff6909f');
- if(st){
-  if(sk===1)c.rotate(2*PI*sf);if(sk===3||sk===5)c.rotate(-2*PI*sf);if(sk===4)c.rotate(-.4*arch);
-  if(sk===0||sk===3||sk===4)c.scale(cos(2*PI*sf)||.01,1)
- }
+ if(flip>0&&!skate)c.rotate(-2*PI*flip);
  else if(b.height)c.rotate(-.13*clamp(b.vy/200,-1,1));
  else if(!skate)c.rotate(.16*cos(.022*x+4.8*b.time));
- c.save();if(sk===2){c.translate(-10*arch,-14*arch);c.rotate(-1.3*arch)}else if(sk===5)c.translate(0,-8*arch);
  sprite(0,-3,sel,1,0,b.height>0&&!b.rail,1,false,true);
  for(let d of [-1,1]){
   line(7*d,-26,16*d,-23-4*d,D,5);line(7*d,-25,16*d,-22-4*d,'#ffbb8a',3);
   R(6*d-2,-27,5,5,band[sel][5])
  }
- c.restore();
  c.save();if(skate&&flip)c.scale(1,cos(2*PI*flip));board(0,0,skate,true);c.restore();c.restore()
-}
-// Surf Break tricks: press X (or hold it) in the air for a random named trick.
-const surfTricks=[['AERIAL 360',150,.4],['ALLEY-OOP',175,.42],['SUPERMAN',200,.46],['RODEO FLIP',250,.5],['AIR REVERSE',175,.42],['KERRUPT FLIP',225,.48]];
-function surfTrick(b){
- if(b.sTrick||b.height<=18||b.stun>0)return;
- let i;do i=floor(random()*surfTricks.length);while(i===b.lastTrick);
- b.lastTrick=i;b.sTrick={i,t:0,dur:surfTricks[i][2]};b.trick=true;b.trickName=surfTricks[i][0];
- tone(890,.18,'triangle',.22,0,420)
-}
-function surfLand(b){
- const s=b.sTrick;
- if(s&&s.t>=s.dur*.7){b.sDone.push(s.i);b.sTrick=null}
- if(b.sTrick){
-  b.sTrick=null;b.sDone=[];b.combo=0;b.stun=.35;
-  b.pops.push({x:b.x,y:deckY(b.x,b.time)-60,what:'TOO LATE!',time:.6});tone(152,.18,'triangle',.22,0,57);return
- }
- if(!b.sDone.length)return;
- const n=b.sDone.length;b.combo=min(5,b.combo+n);b.bestCombo=max(b.bestCombo,b.combo);
- const value=b.sDone.reduce((t,i)=>t+surfTricks[i][1],0)*b.combo;
- let name=b.sDone.map(i=>surfTricks[i][0]).join(' + ');if(name.length>22)name=n+' TRICK COMBO';
- b.pts+=value;b.tag={time:b.time,name,value};b.sDone=[];
- drums(0);tone(330+b.combo*100,.22,'triangle',.26);tone(660+b.combo*100,.22,'triangle',.22,.08)
 }
 // Harbour boats for Sky High. Hit boxes are a little smaller than the drawings.
 function boatBox(o){return o.type==='yacht'?[o.x-12,o.x+20,o.top+6]:[o.x-46,o.x+46,o.top+3]}
@@ -1271,18 +1242,6 @@ function ferry(x,top){
  R(x-6,top-10,8,11,'#ffd76a');R(x-6,top-10,8,3,K);txt('MANLY',x,top+23,1,cream);
  for(let i=0;i<9;i++)R(x-50+i*12,w,8,2,'#bff7ff')
 }
-function shark(x,y,near){
- const fin='#6f7fa6',dk='#3d4870';
- oval(x+4,y+8,22,5,'#0c3c6e');
- for(let j=0;j<16;j++){let u=round(j*.7);R(x+2-u,y-16+j,2+u,1,j<2?cream:fin);R(x+3,y-16+j,1,1,dk)}
- if(near>0){
-  const h=round(14*near);
-  c.save();c.translate(x-14,y+4-h);
-  oval(0,0,13,8,fin);R(-12,1,24,6,cream);R(-13,0,26,2,K);
-  for(let i=-10;i<11;i+=4){R(i,-1,2,3,'#ffffff');R(i+2,4,2,3,'#ffffff')}
-  R(-6,-6,3,3,K);c.restore()
- }
-}
 function paintThings(b){
  for(let o of b.things){
   if(o.done||o.x<-35||o.x>W+30||b.time<o.start)continue;
@@ -1295,7 +1254,6 @@ function paintThings(b){
    ring(0,0,36,D,9);ring(0,0,36,'#fb880f',6);ring(0,-1,36,gold,4);c.restore();
    star(x+11,y-26,3,cream);note(x,y,gold)
   }else if(o.type=='note'){glow(x,y,14,'#ffdb5066');note(x,y)}
-  else if(o.type=='shark'){c.save();c.translate(x,y+2);c.scale(1.7,1.7);shark(0,0,clamp(1-(x-b.x)/120,0,1)*(x>b.x-10?1:0));c.restore()}
   else if(o.type=='yacht')yacht(x,o.top);
   else if(o.type=='ferry')ferry(x,o.top);
   else if(o.type=='buoy'){
@@ -1311,7 +1269,7 @@ function bonusGuide(b){
  let tap=coarse;
  if(sel==0)return tap?'HOLD LIFT TO CLIMB. RELEASE TO DIVE.':'HOLD SPACE TO CLIMB. RELEASE TO DIVE.';
  if(sel==2)return tap?'JUMP THEN TRICK. LAND IT FOR POINTS.':'SPACE JUMPS. X IN THE AIR DOES A TRICK.';
- if(sel===1)return tap?'HOLD TRICK TO CARVE. JUMP THEN TRICK.':'HOLD X TO CARVE. SPACE JUMPS. X IN THE AIR TRICKS.';
+ if(sel===1)return tap?'HOLD TRICK TO CARVE. JUMP FOR DOUBLE POINTS.':'HOLD X TO CARVE. SPACE TO JUMP FOR 2X NOTES.';
  return tap?'JUMP THEN TRICK. LINK TRICKS FOR A COMBO.':'SPACE JUMPS. X IN THE AIR CHAINS TRICKS.'
 }
 function drawBonus(){
@@ -1324,14 +1282,14 @@ function drawBonus(){
  }else if(sel==2){
   drawTour(b)
  }else rider(b);
- for(let p of b.pops)label(p.what,p.x,p.y,1,['BUMP!','CHOMP!','CLIPPED!','TOO LATE!','BONK!','CRASH!','WIPEOUT!'].includes(p.what)?pink:gold);
+ for(let p of b.pops)label(p.what,p.x,p.y,1,['BUMP!','CLIPPED!','TOO LATE!','BONK!','CRASH!','WIPEOUT!'].includes(p.what)?pink:gold);
  box(8,8,156,25,D,'#aa8ad5',1);txt(titles[sel],86,13,1,cream,'center',1);
  R(15,25,142,3,'#594e84');R(15,25,142*max(0,1-b.time/roundTime),3,aqua);
  box(169,8,64,25,D,'#aa8ad5',1);txt(Math.max(0,Math.ceil(roundTime-b.time))+'S',201,13,2,b.time>20?pink:gold);
  box(238,8,239,25,D,'#aa8ad5',1);txt(['HOOPS','NOTES','NOTES','NOTES'][sel]+' '+b.total+'/'+goals[sel],297,17,1,b.total>=goals[sel]?aqua:cream,'center',1);
  txt('+'+b.pts+' PTS',414,17,1,gold,'center',1);
  if(b.state=='run'){
-  if(sel>0)trickHUD(b);
+  if(sel===3||sel===2)trickHUD(b);
   if(sel==1){
    box(9,42,95,16,D,aqua,1);
    txt(b.boost>0?'2X NOTES!':b.carve>.45?'JUMP NOW!':'CARVE',56,45,1,cream,'center',1);
@@ -1347,7 +1305,7 @@ function drawBonus(){
  txt(band[sel][0]+'   /   '+spots[sel],272,56,1,aqua,'center',1);
  label(ready?titles[sel]:paused?'PAUSED':success?'BONUS CLEAR!':'TIME UP!',272,76,2,gold);
  if(ready||paused){
-  txt(['FLY THROUGH 7 HOOPS. MISS THE BOATS','JUMP BUOYS AND SHARKS. GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
+  txt(['FLY THROUGH 7 HOOPS. MISS THE BOATS','JUMP THE BUOYS AND GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
   txt(bonusGuide(b),272,127,1,cream,'center',1);
   txt(b.practice?'PRACTICE   /   NO TOUR LIVES AT RISK':'HIT THE TARGET FOR A SHIELD AND 500 PTS',272,150,1,aqua);
  }else{
@@ -1378,7 +1336,7 @@ function landTrick(b,rail){
 function trickHUD(b){
  const on=b.tag&&b.time-b.tag.time<.94;
  if(!b.trick&&!on)return;
- let name=b.trick?(sel===3?tricks[b.stunt]:b.trickName):b.tag.name;
+ let name=b.trick?(sel===2?b.trickName:tricks[b.stunt]):b.tag.name;
  box(196,45,278,44,D,b.trick?aqua:gold);
  label(name,335,52,2,b.trick?cream:gold);
  txt(b.trick?'IN THE AIR':('LANDED!  '+b.combo+'X COMBO   +'+b.tag.value),335,74,1,aqua,'center',1)
@@ -1506,7 +1464,7 @@ function drawTally(){
  let msg;
  if(a.side)msg=bonus.practice?'PRACTICE':a.won?'SHIELD EARNED':'POINTS KEPT';
  else msg='TOUR '+(score-a.points+roll(a.points,.33,rollTime-.33))+' PTS';
- if(a.side&&(sel==3||sel==1))msg+='   BEST COMBO '+bonus.bestCombo+'X';
+ if(a.side&&sel==3)msg+='   BEST COMBO '+bonus.bestCombo+'X';
  if(a.side&&sel==2)msg+='   TRICKS '+bonus.flips;
  if(!a.side&&levelStats.bonus)msg+='   INCL BONUS '+levelStats.bonus;
  txt(msg,348,211,1,cream,'center',1);
