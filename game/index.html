@@ -25,12 +25,14 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-rat
 #touch{position:absolute;inset:0;pointer-events:none;display:none;align-items:end;justify-content:space-between;padding:0 3vw max(8px,env(safe-area-inset-bottom))}button{pointer-events:auto;min-width:50px;height:clamp(40px,10vh,74px);width:clamp(52px,9vw,86px);border:2px solid #fff9;background:#131432c9;color:white;box-shadow:0 3px #090825;border-radius:13px;font:900 clamp(12px,2.5vh,18px) monospace;margin:3px}button:active,.held{background:#ffbc42;color:#18203c}#touch div{display:flex}button[data-k=jump]{color:#ffde58}#rotate{display:none}
 @media(pointer:coarse){main.play #touch{display:flex}}
 @media(orientation:portrait){main{align-content:center}#rotate{display:block;text-align:center;position:absolute;top:12%;font-size:13px;color:#eccbff}main.play #touch{padding-bottom:12vh}}
-main.sidegame:not(.riding) #touch>div:first-child,main.flying button[data-k=play]{display:none}
+main.sidegame:not(.riding) #touch>div:first-child{display:none}
 main.sidegame:not(.riding) #touch{justify-content:flex-end}
 main.riding #touch button{min-width:42px;height:clamp(36px,10vh,66px);width:clamp(48px,9vw,85px)}
 main.riding.surfing button[data-k=play]:after{content:"CARVE";font-size:13px}
 main.riding.surfing.airborne button[data-k=play]:after{content:"TRICK"}
 main.sidegame.grinding button[data-k=play]:after{content:"GRIND";color:#ffde51}
+main.flying #touch>div:last-child{width:100%;justify-content:space-between}
+main.sidegame.flying button[data-k=play]:after{content:"ROLL"}
 main.flying button[data-k=jump]{font-size:0}main.flying button[data-k=jump]:after{content:"LIFT";font-size:16px}
 main.sidegame button[data-k=play]{font-size:0}main.sidegame button[data-k=play]:after{content:"TRICK";font-size:15px}
 #about-open{position:absolute;left:21.8%;top:1.63%;width:11.4%;height:9.15%;border:0;min-width:0;margin:0;padding:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer}
@@ -54,7 +56,7 @@ main.sidegame button[data-k=play]{font-size:0}main.sidegame button[data-k=play]:
 <h2>Four players, four bonus games</h2>
 <p>Choose a member of the early Hillsong UNITED band. Your pick decides which bonus game is behind the door near the end of Castle Towers, the second stage. Press <strong>Up</strong> or tap the bonus prompt to enter.</p>
 <ul>
-<li><strong>Marty Sampson</strong> trades the microphone for a tour jet in Sky High.</li>
+<li><strong>Marty Sampson</strong> flies a white jet over Sydney Harbour in Sky High. Hold Space to climb and tap X to barrel roll through hoops for double points.</li>
 <li><strong>Joel Houston</strong> rides the barrel and jumps shark fins in Surf Break on Sydney’s Northern Beaches.</li>
 <li><strong>Michael Guy Chislett</strong> rides a stunt bike from London to the USA in Stunt Tour.</li>
 <li><strong>Luke Munns</strong> leaves the drums behind to land tricks in Skate Session.</li>
@@ -1398,9 +1400,15 @@ function openBonus(practice){tally=null;
   combo:0,bestCombo:0,landed:0,stunt:0,tag:null,height:0,rail:null,carve:0,charged:false,boost:0,trick:false,air:0,lastJump:-1,land:0,stun:0,things:[],pops:[],speed:sel==3?186:156};
  let b=bonus;
  if(sel===0){
-  for(let j=0;j<15;j++)b.things.push({type:'ring',x:113+(1.6+j*1.56)*b.speed,y:round(144+sin(j*1.56)*59)});
-  // A yacht between each low hoop and the next (climb out in time) and ferries under the high ones.
-  for(let j=0;j<14;j++){let x=113+(1.6+j*1.56)*b.speed;if(j%4==1)b.things.push({type:'yacht',x:x+.8*1.56*b.speed,top:j%8==1?188:194});if(j%4==2)b.things.push({type:'ferry',x:x+.5*1.56*b.speed+40,top:204})}
+  b.rollAt=-2;b.rollHoops=0;b.hoopFlash=null;
+  // Schedule boats by their crossing time. Give the player a full second
+  // to pull up from each low hoop. The ferry crosses under the high hoop.
+  for(let j=0;j<15;j++){
+   const at=1.6+j*1.56;
+   b.things.push({type:'ring',x:b.x+at*b.speed,y:round(144+sin(j*1.56)*59)});
+   if(j%4===1)b.things.push({type:'yacht',x:b.x+(at+1.06)*166,speed:166,phase:j});
+   if(j%4===2)b.things.push({type:'ferry',x:b.x+(at+1.15)*181,speed:181,phase:j})
+  }
  }else if(sel===2||sel===1){
   rideStart(b)
  }else{
@@ -1436,7 +1444,7 @@ function bonusKey(a,k){
 function bonusInput(k){
  let b=bonus;keys[k]=true;
  if(sel===1||sel===2){rideInput(b,k);return}
- if(sel===0){if(k==='jump')b.vy=min(-108,b.vy);return}
+ if(sel===0){if(k==='jump')b.vy=min(-108,b.vy);else if(k==='play')startRoll(b);return}
  if(sel!==3)return;
  if(k==='jump'){
   if(!b.height||b.rail||b.contact){b.trick=false;b.air=0;b.contact=null}
@@ -1470,9 +1478,9 @@ function tickBonus(dt){
  for(let p of b.pops){p.y-=37*dt;p.time-=dt}
  b.pops=b.pops.filter(p=>p.time>0);
  if(sel==0){
-  b.vy=clamp(b.vy+dt*(keys.jump?-630:495),-176,158);
-  b.y=clamp(b.y+b.vy*dt,68,241);
-  if(b.y==68||b.y==241)b.vy=0
+  b.vy=clamp(b.vy+dt*(keys.jump||b.stun>.24?-630:495),-176,158);
+  b.y=clamp(b.y+b.vy*dt,68,236);
+  if(b.y==68||b.y==236)b.vy=0
  }else if(sel===1||sel===2){
   tickRide(b,dt)
  }else{
@@ -1484,17 +1492,27 @@ function tickBonus(dt){
   if(sel===1||sel===2){
    break
   }else{
-   o.x-=dt*b.speed*(1+b.boost*.35+b.carve*.19);
-   if(o.type=='rail')continue;
-   let dx=abs(o.x-b.x);
-   if(o.x< -40){o.done=true;continue}
-   if(o.type=='yacht'||o.type=='ferry'){
-    const [l,r,top]=boatBox(o);
-    if(!o.hit&&b.x+34>l&&b.x-34<r&&b.y+12>top){o.hit=true;b.stun=.6;b.vy=-150;b.pts=max(0,b.pts-50);b.pops.push({x:b.x,y:b.y-40,what:'CLIPPED!',time:.6});tone(140,.25,'sawtooth',.2,0,50)}
+   o.x-=dt*(o.speed||b.speed)*(1+b.boost*.35+b.carve*.19);
+   if(o.type==='rail')continue;
+   if(o.type==='yacht'||o.type==='ferry'){
+    if(o.x < -136)o.done=true;
+    if(!o.hit&&boatContact(o,b)){
+     o.hit=true;b.stun=.55;b.vy=-188;b.rollAt=-2;
+     const loss=min(50,b.pts);b.pts-=loss;
+     b.pops.push({x:b.x,y:max(80,b.y-48),what:loss?'CLIPPED! -'+loss:'CLIPPED!',time:.65});
+     tone(140,.25,'sawtooth',.2,0,50)
+    }
     continue
    }
+   let dx=abs(o.x-b.x);
+   if(o.x< -40){o.done=true;continue}
    if(o.type=='ring'){
-    if(dx<20&&abs(o.y-b.y)<36){o.done=true;earn(150,b.x+25,b.y-26,'+150')}
+    if(dx<20&&abs(o.y-jetY(b))<36){
+     const rolling=jetRoll(b)<1;
+     o.done=true;if(rolling)b.rollHoops++;
+     b.hoopFlash={x:o.x,y:o.y,at:b.time,rolling};
+     earn(rolling?300:150,b.x+58,max(73,jetY(b)-51),rolling?'BARREL ROLL +300':'+150')
+    }
    }else{
     o.y=deckY(o.x,b.time)-(o.up||0);
     if(o.type=='note'){
@@ -1549,53 +1567,104 @@ function skyBonus(b){
     let x=310+i*29,h=[42,60,50,30][i];
     for(let j=0;j<h;j++){let w=round(j*.96);R(x-j*.18,250-h+j,w,1,'#ffefcf');R(x-j*.18,250-h+j,w*.31,1,'#c99eb0')}
    }
+   R(0,143,W,105,grad(143,248,['#efb0bc00','#dad0ee35','#ffcdc040']));
    R(0,248,W,58,grad(248,H,['#51d4eb','#18549b']));
    R(296,244,154,12,'#474276');R(296,244,154,3,'#f2907a');
    for(let i=0;i<112;i++)R(rand(i+55)*W,256+rand(i)*46,4+rand(i+89)*22,2,'#7defecaa')
   });
  }
 }
-// Unmarked white touring jet. Pixel scan lines keep edges crisp at game resolution.
-function plane(x,y,scale=1,pilot=true,vy=0){
- c.save();c.translate(round(x),round(y));c.scale(scale,scale);c.rotate(clamp(vy*.00066,-.1,.1));
- function panel(points,col){
-  const ys=points.map(p=>p[1]);
-  for(let j=min(...ys);j<max(...ys);j++){
-   let xs=[];
-   for(let i=0;i<points.length;i++){
-    let [u,v]=points[i],[p,q]=points[(i+1)%points.length];
-    if((v<=j&&q>j)||(q<=j&&v>j))xs.push(round(u+(p-u)*(j-v)/(q-v)))
-   }
-   if(xs.length)R(min(...xs),j,max(...xs)-min(...xs)+1,1,col)
+function panel(points,col){
+ const ys=points.map(p=>p[1]);
+ for(let j=min(...ys);j<max(...ys);j++){
+  let xs=[];
+  for(let i=0;i<points.length;i++){
+   let [u,v]=points[i],[p,q]=points[(i+1)%points.length];
+   if((v<=j&&q>j)||(q<=j&&v>j))xs.push(round(u+(p-u)*(j-v)/(q-v)))
   }
+  if(xs.length)R(min(...xs),j,max(...xs)-min(...xs)+1,1,col)
  }
+}
+const rollDuration=.82;
+function jetRoll(b){return clamp((b.time-b.rollAt)/rollDuration,0,1)}
+function jetY(b){return b.y-10*sin(PI*jetRoll(b))**2}
+function startRoll(b){
+ if(b.time<b.rollAt+1.12||b.stun>0)return;
+ b.rollAt=b.time;
+ tone(310,.32,'triangle',.17,0,900);tone(900,.38,'triangle',.13,.32,410)
+}
+function hoopSpark(b){
+ const o=b.hoopFlash;if(!o)return;
+ const age=b.time-o.at;
+ if(age>.45)return;
+ const x=o.x-age*b.speed;
+ c.save();c.globalAlpha=1-age/.45;
+ for(let i=0;i<16;i++){
+  let theta=i*PI/8+age*2;
+  star(x+cos(theta)*(19+age*32),o.y+sin(theta)*(36+age*41),i%2?2:1,i%2?cream:o.rolling?aqua:gold)
+ }
+ c.restore()
+}
+function flyJet(b){
+ const t=jetRoll(b),bank=t===1?0:2*PI*(t-.055*sin(2*PI*t));
+ const y=jetY(b);
+ for(let j=0;j<29;j++){
+  const life=(b.time-b.rollAt-j*.013)/rollDuration;
+  const x=b.x-40-3*j,cy=y+round(sin(b.time*7-j*.2)*2)-round(b.vy*j*.003);
+  if(life>0&&life<1){
+   const spread=round((6+j*.53)*sin(life*PI*2));
+   R(x,cy-spread,5,3,gold);R(x,cy+spread,5,3,aqua);
+   if(j%7===0)star(x,cy+spread,2,cream)
+  }else if(j%4!==0)R(x,cy,4,2,'#e7ffffce')
+ }
+ if(y>220)for(let j=0;j<17;j++){
+  const p=(j*.27+b.time*2.7)%1;
+  R(b.x-25-p*92,258-(y-220)*sin(PI*p)*rand(j+2),2+j%5,2,'#e0ffff')
+ }
+ if(b.stun>0)c.globalAlpha=.68;
+ plane(b.x,y,1,true,b.vy,bank);c.globalAlpha=1;hoopSpark(b)
+}
+// Unmarked white touring jet. Pixel scan lines keep edges crisp at game resolution.
+function plane(x,y,scale=1,pilot=true,vy=0,bank=0){
+ c.save();c.translate(round(x),round(y));c.scale(scale,scale);c.rotate(clamp(vy*.00066,-.1,.1));
  const ice='#d6e6f7',shade='#90a7ca',white='#fff';
- // Far wing, swept tail, and rear stabiliser
- panel([[-5,0],[-32,-21],[-19,-21],[19,0]],D);
- panel([[-4,-2],[-28,-19],[-20,-19],[14,-2]],ice);
- panel([[-40,1],[-56,-27],[-45,-27],[-20,0]],D);
- panel([[-39,-2],[-53,-25],[-45,-25],[-24,-2]],white);
- panel([[-52,-23],[-47,-23],[-34,-3],[-40,-3]],ice);
- R(-58,-26,19,3,D);R(-56,-25,15,1,white);
- if(pilot){
+ // Project both wings onto the screen as the jet rolls around its nose.
+ // Switch the draw order at knife edge so the lower wing comes over the cabin.
+ const up=cos(bank),span=sin(bank+.52),near=cos(bank+.52)>0?1:-1;
+ function wing(side){
+  const v=round(span*side*43),root=side===near?round(up*5):0;
+  const tip=v+root,lit=up>0?white:ice;
+  panel([[-5,root-1],[19,root-1],[19,root+2],[-19,tip+2],[-34,tip+2],[-34,tip-1]],D);
+  panel([[-5,root],[14,root],[-21,tip],[-31,tip]],lit);
+  line(13,root,-21,tip,shade);line(-3,root,-33,tip,D);R(-33,tip,13,2,shade);
+  R(-34,tip-1,4,3,side===1?pink:aqua)
+ }
+ wing(-near);
+ const tailY=round(-26*up);
+ panel([[-41,0],[-56,tailY],[-44,tailY],[-19,0]],D);
+ panel([[-39,0],[-53,round(tailY*.92)],[-45,round(tailY*.92)],[-23,0]],white);
+ line(-51,round(tailY*.86),-39,0,ice,2);
+ R(-58,tailY-1,19,3,D);R(-56,tailY,15,1,white);
+ if(pilot&&abs(up)>.17){
+  c.save();c.scale(1,up<0?-1:1);c.translate(0,round((1-abs(up))*23));
   c.save();c.beginPath();c.rect(5,-34,29,29);c.clip();
   sprite(17,15,0,1,0,false,1,false,true);
   c.restore();
   R(9,-13,15,6,'#3368e5');R(20,-12,8,4,'#ffc48f');
-  R(6,-23,3,14,D);box(5,-21,6,8,'#5284a5',D,1);line(8,-15,14,-12,D);R(13,-12,5,2,D)
+  R(6,-23,3,14,D);box(5,-21,6,8,'#5284a5',D,1);line(8,-15,14,-12,D);R(13,-12,5,2,D);c.restore()
  }
  panel([[-55,-8],[-42,-10],[26,-10],[40,-7],[47,-2],[57,2],[58,6],[52,10],[37,13],[-22,13],[-39,8],[-55,-4]],D);
  panel([[-52,-6],[-42,-8],[25,-8],[39,-5],[46,0],[55,3],[55,6],[50,8],[36,11],[-21,11],[-38,6],[-52,-4]],white);
  panel([[-39,4],[54,5],[48,8],[35,11],[-21,11]],ice);
  R(-21,9,58,2,shade);R(-31,4,73,1,'#6093b8');
+ c.save();c.translate(0,round(5*sin(bank)));
  for(let i=-15;i<=20;i+=7){box(i,-5,5,7,'#305779',D,1);R(i+1,-4,3,2,'#7ad8eb')}
  panel([[27,-7],[39,-5],[47,1],[29,1]],D);R(30,-5,5,4,'#79d4ec');R(37,-4,3,3,'#50859f');
- // Engine pod, nacelle and near wing
+ c.restore();
+ c.save();c.translate(0,round(10*sin(bank)));
  box(-43,-5,24,13,ice,D,2);R(-41,-3,17,4,white);R(-42,4,18,2,shade);
  oval(-21,1,5,6,D);oval(-21,1,4,5,white);oval(-20,1,3,4,'#334965');R(-21,0,2,2,'#77ade3');
- panel([[-6,6],[18,6],[-20,28],[-34,28]],D);
- panel([[-5,7],[13,7],[-21,26],[-30,26]],white);
- panel([[7,8],[14,7],[-21,26],[-26,26]],ice);R(-32,26,12,1,shade);R(-34,25,3,2,pink);
+ c.restore();wing(near);
  if(pilot){R(-46,-3,3,7,'#8fefff');R(-49,0,5,2,cream)}
  c.restore()
 }
@@ -2269,20 +2338,124 @@ function tourBack(b){
  if(f<1){layer('motoUK',W,H,ukSky);for(let j=0;j<2;j++)layer('motoUKmid',620,250,ukMid,mid+j*620)}
  if(f>0){c.save();c.globalAlpha=f;layer('motoUS',W,H,usSky);for(let j=0;j<2;j++)layer('motoUSmid',620,250,usMid,mid+j*620);c.restore()}
 }
-function boatBox(o){return o.type==='yacht'?[o.x-12,o.x+20,o.top+6]:[o.x-46,o.x+46,o.top+3]}
-function yacht(x,top){
- const w=252;R(x,top,2,w-top,'#2a2240');for(let j=0;j<w-top-14;j++){let u=round(j*.34);R(x+3,top+6+j,u,1,j%11<9?'#fff8e6':'#ffd59a')}
- R(x-1,top-4,9,4,'#f43556');
- for(let j=0;j<8;j++)R(x-26+j,w-8+j,52-2*j,1,j<2?cream:'#ffffff');R(x-27,w-9,54,2,K)
+// Distances above the waterline. The same profiles form the visible
+// sails, decks and hulls, and the collision surfaces. Rigging is cosmetic.
+const sailTop=[[-42,17],[-34,44],[-23,63],[-5,85],[-2,85],[31,23],[31,18],[43,14]];
+const ferryTop=[[-74,17],[-62,17],[-62,30],[-54,30],[-54,45],[-50,50],[-29,50],[-29,45],[-23,45],[-23,59],[-13,59],[-13,45],[13,45],[13,59],[23,59],[23,45],[29,45],[29,50],[50,50],[54,45],[54,30],[62,30],[62,17],[74,17]];
+const sailHull=[[-45,-16],[-34,-12],[18,-12],[45,-16],[39,-4],[31,0],[-30,0],[-40,-7]];
+const ferryHull=[[-75,-18],[75,-18],[69,-5],[57,0],[-57,0],[-69,-5]];
+function boatY(o,t){return 261+round(1.5*sin(t*3.1+o.phase))}
+function boatContact(o,b){
+ const profile=o.type==='yacht'?sailTop:ferryTop;
+ const center=b.x-o.x;
+ if(abs(center)>profile.at(-1)[0]+56)return false;
+ // Sweep the underside of the fuselage against the sloping profile,
+ // leaving a little clearance at the wing tips and radio aerials.
+ const pitch=clamp(b.vy*.00066,-.1,.1),water=boatY(o,b.time);
+ const belly=[[-46,0],[-23,10],[35,10],[53,6]];
+ for(let i=1;i<profile.length;i++){
+  const [x,h]=profile[i-1],[x2,h2]=profile[i];
+  if(x===x2||x2<center-46||x>center+53)continue;
+  for(let j=1;j<belly.length;j++){
+   const [u,v]=belly[j-1],[w,z]=belly[j];
+   const l=max(x,center+u),r=min(x2,center+w);
+   if(l>r)continue;
+   for(let p of [l,r]){
+    const bottom=jetY(b)+v+(z-v)*(p-center-u)/(w-u)+pitch*(p-center);
+    if(bottom>=water-h-(h2-h)*(p-x)/(x2-x)+2)return true
+   }
+  }
+ }
+ return false
 }
-function ferry(x,top){
- const w=252;box(x-50,top+16,100,w-top-14,'#2f6b46',K,1);R(x-49,top+17,98,3,'#ffd76a');
- box(x-38,top,76,18,'#fff4dc',K,1);for(let i=0;i<7;i++)R(x-34+i*10,top+5,7,6,'#3d5a8a');
- R(x-6,top-10,8,11,'#ffd76a');R(x-6,top-10,8,3,K);txt('MANLY',x,top+23,1,cream);
- for(let i=0;i<9;i++)R(x-50+i*12,w,8,2,'#bff7ff')
+function yacht(){
+ const white='#fffce4',ice='#bfdef1',blue='#2070b5',shade='#739ac9';
+ // Curved jib and battened mainsail.
+ const sail=sailTop.slice(0,7).map(([u,h])=>[u,-h]);
+ panel([...sail.slice(0,4),[-6,-19]],K);
+ panel([[-39,-21],[-32,-43],[-21,-62],[-7,-80],[-11,-24]],ice);
+ panel([[-37,-24],[-31,-43],[-20,-61],[-8,-77],[-17,-29]],white);
+ panel([[-37,-28],[-34,-38],[-12,-44],[-13,-35]],blue);
+ panel([[-33,-40],[-32,-43],[-11,-49],[-12,-46]],aqua);
+ panel([...sail.slice(4),[-1,-20]],K);
+ panel([[0,-77],[29,-23],[1,-22]],ice);
+ panel([[1,-72],[24,-25],[6,-26]],white);
+ panel([[1,-45],[17,-49],[20,-43],[2,-39]],'#ff5b50');
+ panel([[2,-37],[21,-41],[23,-37],[2,-33]],'#ffb342');
+ line(0,-63,9,-65,shade);line(1,-29,25,-31,shade);
+ R(-5,-88,3,74,D);R(-4,-86,1,69,white);line(-3,-86,40,-14,D);
+ line(-2,-20,32,-22,D,2);line(-3,-21,30,-23,cream);
+ R(-4,-86,3,3,gold);
+ panel([[-20,-16],[-14,-21],[7,-21],[13,-15]],D);
+ R(-14,-19,21,4,white);R(-12,-18,7,3,blue);R(-3,-18,7,3,blue);
+ for(let u of [-36,-26,16,26,36])R(u,-19,1,7,D);
+ R(13,-19,24,1,white);R(-36,-19,17,1,white);
+ panel(sailHull,K);
+ panel([[-42,-14],[-29,-11],[20,-11],[42,-14],[37,-5],[30,-2],[-29,-2],[-38,-8]],white);
+ panel([[-37,-8],[36,-8],[30,-2],[-28,-2]],blue);
+ R(-28,-4,58,2,'#164882');
+ for(let i=-24;i<26;i+=8)R(i,-10,4,2,D);
+ oval(26,-13,4,4,D);oval(26,-13,3,3,'#ff643c');oval(26,-13,1,1,white)
+}
+function ferry(){
+ const green='#07514c',jade='#128165',yellow='#f7ad2e',light='#ffe584',glass='#224262';
+ // Double-ended Sydney ferry with two wheelhouses, twin funnels and open decks.
+ for(let d of [-1,1]){
+  c.save();c.scale(d,1);
+  R(17,-65,1,10,K);R(13,-60,11,17,K);R(14,-58,8,13,yellow);
+  R(14,-58,8,4,green);R(14,-52,3,8,light);
+  R(38,-64,2,16,D);R(33,-60,12,1,D);R(38,-65,2,2,pink);
+  line(39,-59,52,-49,D);
+  box(29,-50,26,17,yellow,K,2);
+  R(28,-51,27,3,K);R(29,-50,25,2,cream);R(31,-47,22,7,glass);
+  for(let i=32;i<53;i+=7){R(i,-47,4,2,'#75cae5');R(i+4,-47,2,7,light)}
+  R(30,-40,24,2,light);R(30,-38,23,3,green);
+  c.restore()
+ }
+ box(-30,-45,60,14,yellow,K,1);R(-30,-44,60,2,cream);
+ for(let i=-26;i<27;i+=8){R(i,-41,6,6,glass);R(i,-41,4,2,'#6fb7cd')}
+ box(-62,-34,124,19,yellow,K,2);
+ R(-63,-35,126,3,green);R(-62,-35,124,1,cream);R(-59,-31,118,10,glass);
+ for(let i=-58;i<=54;i+=9){
+  R(i,-31,6,2,'#72bcd7');R(i,-29,2,3,'#4e7d97');
+  R(i+6,-31,2,10,light);R(i,-25,5,2,'#17314c')
+ }
+ for(let d of [-1,1]){
+  for(let i=0;i<4;i++)R(d*(60+i*4),-25,1,8,D);
+  R(d<0?-72:60,-25,13,1,cream);R(d<0?-60:26,-23,34,1,cream);
+  oval(d*49,-22,4,4,K);oval(d*49,-22,3,3,'#fe6535');oval(d*49,-22,1,1,cream)
+ }
+ panel(ferryHull,K);
+ panel([[-72,-16],[72,-16],[67,-6],[55,-2],[-55,-2],[-67,-6]],green);
+ R(-70,-16,141,2,light);R(-64,-6,128,2,jade);
+ for(let d of [-1,1])for(let i=29;i<=63;i+=8)R(i*d-1,-12,3,2,'#86c8a7');
+ box(-24,-19,48,17,green,K,1);txt('MANLY',0,-15,1,cream,'center',1)
+}
+function drawBoat(o,t){
+ const sail=o.type==='yacht',x=round(o.x),y=boatY(o,t),half=sail?35:63;
+ if(x<-half-20||x>W+half+54)return;
+ c.save();c.translate(x,y);
+ for(let j=0;j<6;j++){
+  let u=round(4*sin(j+t*3));
+  R(-half+u,1+j*2,half*2-j*5,2,sail?'#2468aa88':'#17496788');
+  R(-half+u+j*13,1+j*2,half*.45,1,'#83ffed99')
+ }
+ if(sail){
+  layer('harbourYacht',94,94,()=>{c.translate(47,92);yacht()},-47,-92);
+  for(let j=0;j<14;j++)R(-2+j,-88+round(sin(j*.5-9*t)),1,7-floor(j/2),j<4?'#ff9962':'#ff315f')
+ }else layer('manlyFerry',156,70,()=>{c.translate(78,68);ferry()},-78,-68);
+ // Port-side spray and a trailing wake that continues past the screen edge.
+ for(let j=0;j<18;j++){
+  const p=(t*1.8+rand(j+5))%1,dy=round(sin(p*PI)*(3+rand(j)*6));
+  R(-half-2+19*p,-dy,3,2,j%2?cream:'#aeffff');
+  R(half-13+52*p,round(rand(j+8)*7-2),round(10-p*8),1+j%2,p<.54?'#eaffff':'#87f7f7aa')
+ }
+ for(let j=0;j<7;j++)R(-half+j*half*.29,round(sin(t*5+j)),9,2,'#b4fcff');
+ c.restore()
 }
 function paintThings(b){
  for(let o of b.things){
+  if(o.type==='yacht'||o.type==='ferry'){if(!o.done)drawBoat(o,b.time);continue}
   if(o.done||o.x+(o.len||0)<-35||o.x>W+30||b.time<o.start)continue;
   let x=round(o.x),y=round(o.y??(deckY(x,b.time)-(o.up||0)));
   if(o.type=='rail'){
@@ -2292,8 +2465,6 @@ function paintThings(b){
    ring(0,0,36,D,9);ring(0,0,36,'#fb880f',6);ring(0,-1,36,gold,4);c.restore();
    star(x+11,y-26,3,cream);note(x,y,gold)
   }else if(o.type=='note'){glow(x,y,14,'#ffdb5066');note(x,y)}
-  else if(o.type=='yacht')yacht(x,o.top);
-  else if(o.type=='ferry')ferry(x,o.top);
   else {
    for(let j=0;j<22;j++){let w=round(j*.36)+2;R(x-w-1,y-23+j,2*w+2,1,K);R(x-w,y-23+j,2*w,1,j%9<4?cream:'#ff6229')}
    R(x-13,y-4,26,5,K);R(x-11,y-3,22,2,'#ff4e25')
@@ -2302,7 +2473,7 @@ function paintThings(b){
 }
 function bonusGuide(b){
  let tap=coarse;
- if(sel==0)return tap?'HOLD LIFT TO CLIMB. RELEASE TO DIVE.':'HOLD SPACE TO CLIMB. RELEASE TO DIVE.';
+ if(sel==0)return tap?'HOLD LIFT TO CLIMB. TAP ROLL.':'HOLD SPACE TO CLIMB    X BARREL ROLL';
  if(sel==2)return tap?'TAP JUMP ANYTIME. TRICK IN THE AIR.':'SPACE JUMPS ANYTIME. X TRICKS IN THE AIR.';
  if(sel===1)return tap?'HOLD CARVE. JUMP THEN TAP TRICK.':'HOLD X TO CARVE. SPACE JUMPS. X TRICKS.';
  if(b.rail)return tap?'JUMP OFF FOR A TRICK':'SPACE  JUMP OFF    RELEASE X  FINISH GRIND';
@@ -2312,11 +2483,8 @@ function drawBonus(){
  let b=bonus;
  if(sel===3)park(b);else if(sel===2)stuntRoad(b);else if(sel===1)breakWater(b);else skyBonus(b);
  if(sel===0||sel===3)paintThings(b);
- if(sel===0){
-  for(let i=0;i<9;i++){let x=b.x-43-i*12;R(x,b.y-3+2*sin(b.time*6+i/3),10,2+i*.35,'#effcffaa')}
-  if(!(b.stun>0&&floor(b.time*14)%2))plane(b.x,b.y,1,true,b.vy)
- }else if(sel===3)skater(b);
- for(let p of b.pops)label(p.what,p.x,p.y,1,['BUMP!','CLIPPED!','TOO LATE!','BONK!','CRASH!','WIPEOUT!'].includes(p.what)?pink:gold);
+ if(sel===0)flyJet(b);else if(sel===3)skater(b);
+ for(let p of b.pops)label(p.what,p.x,p.y,1,p.what.startsWith('CLIPPED!')||['BUMP!','TOO LATE!','BONK!','CRASH!','WIPEOUT!'].includes(p.what)?pink:gold);
  box(8,8,156,25,D,'#aa8ad5',1);txt(titles[sel],86,13,1,cream,'center',1);
  R(15,25,142,3,'#594e84');R(15,25,142*max(0,1-b.time/roundTime),3,aqua);
  box(169,8,64,25,D,'#aa8ad5',1);txt(Math.max(0,Math.ceil(roundTime-b.time))+'S',201,13,2,b.time>20?pink:gold);
@@ -2335,9 +2503,9 @@ function drawBonus(){
  txt(band[sel][0]+'   /   '+spots[sel],272,56,1,aqua,'center',1);
  label(ready?titles[sel]:paused?'PAUSED':success?'BONUS CLEAR!':'TIME UP!',272,76,2,gold);
  if(ready||paused){
-  txt(['FLY THROUGH 7 HOOPS. MISS THE BOATS','CLEAR FINS AND BUOYS. GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
+  txt(['FLY THROUGH 7 HOOPS. AVOID THE BOATS.','CLEAR FINS AND BUOYS. GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
   txt(bonusGuide(b),272,127,1,cream,'center',1);
-  txt(sel===3?(coarse?'HOLD TRICK AND JUMP OFF FOR A BACKFLIP':'HOLD X AND PRESS SPACE TO BACKFLIP OFF THE RAIL'):sel===2?'LEFT FOR WHEELIES. RIGHT FOR SPEED.':sel===1?'CARVE IN THE BARREL FOR 200 POINTS':b.practice?'PRACTICE   /   NO TOUR LIVES AT RISK':'HIT THE TARGET FOR A SHIELD AND 500 PTS',272,150,1,aqua);
+  txt(sel===3?(coarse?'HOLD TRICK AND JUMP OFF FOR A BACKFLIP':'HOLD X AND PRESS SPACE TO BACKFLIP OFF THE RAIL'):sel===2?'LEFT FOR WHEELIES. RIGHT FOR SPEED.':sel===1?'CARVE IN THE BARREL FOR 200 POINTS':'ROLL THROUGH A HOOP FOR DOUBLE POINTS',272,150,1,aqua);
  }else{
   txt(b.total+' '+['HOOPS','NOTES','NOTES','NOTES'][sel]+'    +'+b.pts+' POINTS',272,112,1,cream,'center',1);
   txt(b.practice?'PRACTICE COMPLETE':success?'SHIELD EARNED!':'KEEP YOUR POINTS AND CONTINUE',272,141,1,aqua,'center',1)
@@ -2524,7 +2692,7 @@ function startTally(side){
  let items=side?b.total:notes-levelStats.notes;
  let rows=side?[
   [['GOLD HOOPS','MUSIC NOTES','MUSIC NOTES','MUSIC NOTES'][sel],items],
-  ...(sel===3?[['SKATING AND NOTES',points-extra-b.grindPoints],['RAIL GRINDS',b.grindPoints]]:[['GAME POINTS',points-extra]]),['GOAL BONUS',extra]
+  ...(sel===3?[['SKATING AND NOTES',points-extra-b.grindPoints],['RAIL GRINDS',b.grindPoints]]:sel===0?[['HOOPS WITH A ROLL',b.rollHoops],['GAME POINTS',points-extra]]:[['GAME POINTS',points-extra]]),['GOAL BONUS',extra]
  ]:[['MUSIC NOTES',items],['AUTOGRAPHS',signed-levelStats.signed],['FINISH BONUS',extra]];
  tally={side,won,at:clock,points,rows,beat:0,next:(audio?.currentTime||0)+.09,
   title:side?(won?'BONUS CLEAR!':'BONUS RESULTS'):'STAGE '+(stage+1)+' CLEAR!',
