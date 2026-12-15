@@ -624,15 +624,6 @@ function songwriter(x,y,scale=1,writing=true,speaking=false){
 // on the street and in the beach close-up.
 function beachGuest(x,y,scale,reply=false,smile=false){
  c.save();c.translate(x,y);c.scale(scale,scale);
- // A stripe of coral on a cream longboard
- for(let j=0;j<51;j++){
-  const w=round(8*sqrt(max(0,1-((j-26)/26)**2))),a=23+round((50-j)*.18);
-  R(a-w-1,j-51,2*w+3,1,K);
-  if(j>0&&j<50){
-   R(a-w,j-51,2*w+1,1,j>32&&j<37?'#f86862':j===39?'#ffb13b':cream);
-   R(a,j-51,1,1,'#df8b73')
-  }
- }
  const ink='#201a31',shade='#40334e',skin='#ffbb85',rim='#ad557a';
  for(let d of [-1,1]){
   const u=d*5;
@@ -647,7 +638,7 @@ function beachGuest(x,y,scale,reply=false,smile=false){
   line(d*9,-22,d*5,-15,shade,2);R(d*7,-15,1,5,'#77627e');
   line(d*7,-23,d*11,-16,K,6);line(d*7+1,-22,d*11+1,-17,ink,4)
  }
- R(10,-21,2,4,rim);box(11,-14,5,6,skin,K,1);R(11,-13,4,1,gold);
+ R(10,-21,2,4,rim);
  const dip=smile&&!instantText?1:0;
  c.save();c.translate(0,dip);
  // Side-parted, chin-length bob with curled ends.
@@ -681,6 +672,23 @@ function beachGuest(x,y,scale,reply=false,smile=false){
   R(u,v,2,3,'#ffdf91');R(u+2,v+2,2,1,'#ffdb80')
  }
  c.restore();
+ // Bent elbow and a takeaway coffee, with the fingers in front of the sleeve.
+ line(11,-15,17,-19,K,6);line(12,-14,18,-18,skin,4);
+ line(14,-15,16,-12,gold,1);
+ c.save();c.translate(21,-20);
+ R(-5,-5,11,6,K);R(-4,1,9,6,K);
+ R(-4,-5,9,5,'#fffdf2');R(-3,0,7,6,cream);R(3,-5,1,10,'#e0b69b');
+ R(-4,-3,9,3,'#bd643b');R(-3,0,7,3,'#bd643b');
+ R(-1,-2,4,4,'#562833');R(-1,-2,1,1,'#bd643b');R(2,1,1,1,'#bd643b');
+ line(0,1,1,-2,'#ffcb7d');
+ R(-6,-7,13,2,K);R(-5,-9,11,2,K);R(-4,-8,7,1,'#72617c');
+ box(-7,-2,6,6,skin,K,1);R(-5,-1,4,1,'#ffe1a8');R(-4,1,3,1,'#da835e');
+ for(let j=0;j<2;j++){
+  const f=instantText?.4:(clock*.75+.5*j)%1;
+  c.globalAlpha=.9*(1-f);
+  for(let i=0;i<5;i++)R(-2+5*j+sin(i*1.25+5*f),-10-i-f*5,1,1,cream)
+ }
+ c.restore();
  // Lift the mic as Taya replies, then lower it while she listens.
  const rise=reply?min(1,songTime*6):mode==='song'&&songPage===2?max(0,1-songTime*6):0;
  const hand=-14-round(6*rise);
@@ -702,7 +710,7 @@ function oceanPostcard(){
   R(x,y+2,2,94,'#ffcf89');R(x,y+3,2,5,'#ec9c66');
   R(x,y+23+r*26,2+7*r,1,'#e9a96f')
  }
- oval(150,254,50,5,'#b36957');oval(381,254,79,5,'#b36957');
+ oval(150,254,50,5,'#b36957');oval(352,254,50,5,'#b36957');
 }
 function beachConversation(times){
  const moving=!instantText;
