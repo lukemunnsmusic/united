@@ -30,6 +30,7 @@ main.sidegame:not(.riding) #touch{justify-content:flex-end}
 main.riding #touch button{min-width:42px;height:clamp(36px,10vh,66px);width:clamp(48px,9vw,85px)}
 main.riding.surfing button[data-k=play]:after{content:"CARVE";font-size:13px}
 main.riding.surfing.airborne button[data-k=play]:after{content:"TRICK"}
+main.sidegame.grinding button[data-k=play]:after{content:"GRIND";color:#ffde51}
 main.flying button[data-k=jump]{font-size:0}main.flying button[data-k=jump]:after{content:"LIFT";font-size:16px}
 main.sidegame button[data-k=play]{font-size:0}main.sidegame button[data-k=play]:after{content:"TRICK";font-size:15px}
 #about-open{position:absolute;left:21.8%;top:1.63%;width:11.4%;height:9.15%;border:0;min-width:0;margin:0;padding:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer}
@@ -110,7 +111,7 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false){
  c.translate(0,-bob);
  box(-8,-25,16,15,shirt,K,1);R(-7,-23,3,11,shade);R(-6,-13,13,2,shade);R(0,-24,5,2,tan);R(-1,-20,6,2,k===3?'#ef6154':cream);R(0,-17,4,1,accent);
  if(!bare&&(k==1||k==2))line(-6,-24,1,-12,'#141329',2);
- for(let d of [-1,1]){let dx=d*9,dy=d==1&&hit?-29:d==1&&k==0?-21:-15;
+ if(!bare||k!==3)for(let d of [-1,1]){let dx=d*9,dy=d==1&&hit?-29:d==1&&k==0?-21:-15;
  line(d*6-2,-23,dx-2,dy-1,K,6);line(d*6-1,-22,dx-1,dy,skin,4);R(d*7-2,-23,5,k<2?8:5,d<0?shade:shirt);box(dx-2,dy,6,5,skin,K,1)}
  // Head, jaw, ears and layered hair
  R(-8,-39,16,16,K);R(-6,-36,16,11,K);R(-4,-26,11,4,K);R(-7,-36,15,10,skin);R(0,-35,9,9,sun);R(-4,-27,11,4,skin);R(-6,-32,3,7,tan);R(-8,-30,3,4,skin);R(-7,-29,2,2,tan);
@@ -561,6 +562,7 @@ function render(){buttons=[];
  main.classList.toggle('play',mode=='play'||mode=='bonus'&&bonus.state=='run');
  main.classList.toggle('sidegame',mode=='bonus');
  main.classList.toggle('riding',mode==='bonus'&&(sel===1||sel===2));
+ main.classList.toggle('grinding',mode==='bonus'&&sel===3&&!!bonus.rail);
  main.classList.toggle('surfing',mode==='bonus'&&sel===1);
  main.classList.toggle('airborne',mode==='bonus'&&!bonus.grounded);
  main.classList.toggle('flying',mode=='bonus'&&sel==0);
@@ -810,7 +812,8 @@ function openBonus(practice){tally=null;
    b.things.push({x:center,type:'cone'});
    for(let k=-2;k<=2;k++)b.things.push({x:center+k*29,type:'note',up:round(125-k*k*20)})
   }
-  if(sel===3)for(let j=0;j<12;j+=2)b.things.push({type:'rail',x:113+(2+j*1.79)*b.speed+57});
+  b.grindPoints=0;b.grind=null;b.exitTrick=false;
+  for(let j=0;j<6;j++)b.things.push({type:'rail',x:113+(2+j*3.58)*b.speed+51,len:[214,196,226,206,220,226][j]});
   for(let j=0;j<3;j++)b.things.push({x:201+j*32,type:'note',up:28})
  }
  tone(554,.25,'triangle',.25);tone(831,.26,'triangle',.22,.1)
@@ -839,12 +842,13 @@ function bonusInput(k){
  if(sel===0){if(k==='jump')b.vy=min(-108,b.vy);return}
  if(sel!==3)return;
  if(k==='jump'){
-  if(!b.height||b.rail){b.trick=false;b.air=0}
-  b.rail=null;b.stun=0;
+  if(!b.height||b.rail||b.contact){b.trick=false;b.air=0;b.contact=null}
+  if(b.rail)finishGrind(b,true);
+  b.stun=0;
   b.vy=max(b.vy,min(442,sqrt(1996*max(0,121-b.height))));
   b.lastJump=b.time;tone(330,.2,'triangle',.26,0,840)
  }
- if(k=='play'&&!b.rail&&b.height>18&&!b.trick){b.trick=true;b.spin=b.air;if(sel===3)startTrick(b);tone(890,.18,'triangle',.22,0,420)}
+ if(k=='play'&&canSkateTrick(b)){b.trick=true;b.spin=b.air;startTrick(b);tone(890,.18,'triangle',.22,0,420)}
 }
 function earn(pts,x,y,what,counts=true){
  let b=bonus;
@@ -875,24 +879,7 @@ function tickBonus(dt){
  }else if(sel===1||sel===2){
   tickRide(b,dt)
  }else{
-  if(b.rail&&b.rail.x+101<b.x){b.rail=null;b.vy=-38}
-  if(!b.rail&&(b.vy||b.height>0)){
-   let prev=b.height;
-
-   if(sel===3&&!b.trick&&b.height>18&&keys.play)bonusInput('play');
-   b.air+=dt;b.vy-=dt*998;b.height=max(0,b.height+dt*b.vy);
-   if(sel===3&&prev>23&&b.height<=23){
-    let rail=b.things.find(o=>o.type==='rail'&&b.x>=o.x-8&&b.x<=o.x+90&&!o.used);
-    if(rail){
-     rail.used=true;b.rail=rail;b.height=23;b.vy=0;
-     if(!b.trick)landTrick(b,true);tone(2800,.26,'noise',.1);
-    }
-   }
-   if(!b.height||b.rail){
-    if(sel===3&&b.trick)landTrick(b,!!b.rail);
-    b.land=b.time;b.vy=0;b.trick=false
-   }
-  }
+  tickSkate(b,dt);
   b.y=deckY(b.x,b.time)-b.height;
  }
  for(let o of b.things){
@@ -1699,11 +1686,10 @@ function ferry(x,top){
 }
 function paintThings(b){
  for(let o of b.things){
-  if(o.done||o.x<-35||o.x>W+30||b.time<o.start)continue;
+  if(o.done||o.x+(o.len||0)<-35||o.x>W+30||b.time<o.start)continue;
   let x=round(o.x),y=round(o.y??(deckY(x,b.time)-(o.up||0)));
   if(o.type=='rail'){
-   R(x,216,100,6,D);R(x+1,216,98,2,aqua);
-   for(let i of [5,90]){R(x+i,222,5,18,D);R(x+i,222,2,18,cream)}
+   skateRail(b,o,x)
   }else if(o.type=='ring'){
    c.save();c.translate(x,y);c.scale(.48,1);
    ring(0,0,36,D,9);ring(0,0,36,'#fb880f',6);ring(0,-1,36,gold,4);c.restore();
@@ -1722,7 +1708,8 @@ function bonusGuide(b){
  if(sel==0)return tap?'HOLD LIFT TO CLIMB. RELEASE TO DIVE.':'HOLD SPACE TO CLIMB. RELEASE TO DIVE.';
  if(sel==2)return tap?'TAP JUMP ANYTIME. TRICK IN THE AIR.':'SPACE JUMPS ANYTIME. X TRICKS IN THE AIR.';
  if(sel===1)return tap?'HOLD CARVE. JUMP THEN TAP TRICK.':'HOLD X TO CARVE. SPACE JUMPS. X TRICKS.';
- return tap?'JUMP THEN TRICK. LINK TRICKS FOR A COMBO.':'SPACE JUMPS. X IN THE AIR CHAINS TRICKS.'
+ if(b.rail)return tap?'JUMP OFF FOR A TRICK':'SPACE  JUMP OFF    RELEASE X  FINISH GRIND';
+ return tap?'JUMP THEN HOLD TRICK TO GRIND.':'SPACE JUMP    TAP X TRICK    HOLD X GRIND'
 }
 function drawBonus(){
  let b=bonus;
@@ -1753,7 +1740,7 @@ function drawBonus(){
  if(ready||paused){
   txt(['FLY THROUGH 7 HOOPS. MISS THE BOATS','CLEAR FINS AND BUOYS. GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
   txt(bonusGuide(b),272,127,1,cream,'center',1);
-  txt(sel===2?'LEFT FOR WHEELIES. RIGHT FOR SPEED.':sel===1?'CARVE IN THE BARREL FOR 200 POINTS':b.practice?'PRACTICE   /   NO TOUR LIVES AT RISK':'HIT THE TARGET FOR A SHIELD AND 500 PTS',272,150,1,aqua);
+  txt(sel===3?(coarse?'HOLD TRICK AND JUMP OFF FOR A BACKFLIP':'HOLD X AND PRESS SPACE TO BACKFLIP OFF THE RAIL'):sel===2?'LEFT FOR WHEELIES. RIGHT FOR SPEED.':sel===1?'CARVE IN THE BARREL FOR 200 POINTS':b.practice?'PRACTICE   /   NO TOUR LIVES AT RISK':'HIT THE TARGET FOR A SHIELD AND 500 PTS',272,150,1,aqua);
  }else{
   txt(b.total+' '+['HOOPS','NOTES','NOTES','NOTES'][sel]+'    +'+b.pts+' POINTS',272,112,1,cream,'center',1);
   txt(b.practice?'PRACTICE COMPLETE':success?'SHIELD EARNED!':'KEEP YOUR POINTS AND CONTINUE',272,141,1,aqua,'center',1)
@@ -1766,33 +1753,133 @@ function drawBonus(){
 }
 
 const tricks=['KICKFLIP','360 SHOVE-IT','BACKFLIP','DOUBLE FLIP'];
-function startTrick(b){
- b.stunt=b.landed%4;
- b.duration=clamp((b.vy+sqrt(b.vy*b.vy+1996*max(0,b.height-23)))/998,.18,.56);
- b.tag=null;tone(370,.31,'triangle',.27,0,1110)
+// Hold through touchdown to lock the trucks onto the rail. Late presses
+// in the last part of the descent should not start a second air trick.
+function canSkateTrick(b){
+ return !b.rail&&!b.contact&&!b.trick&&b.height>18&&(b.vy>0||b.height>66)
 }
-function landTrick(b,rail){
- let landed=b.trick&&b.air-b.spin>=.16;
- if(!landed&&!rail){b.combo=0;return}
- if(landed)b.landed++;
- b.combo=min(5,b.combo+1);b.bestCombo=max(b.bestCombo,b.combo);
- const value=((landed?150:0)+(rail?200:0))*b.combo;
- b.pts+=value;b.tag={time:b.time,name:(landed?tricks[b.stunt]:'')+(rail?(landed?' + GRIND':'GRIND'):''),value};
+function startTrick(b){
+ b.stunt=b.exitTrick?2:b.landed%4;
+ b.duration=clamp((b.vy+sqrt(b.vy*b.vy+1996*max(0,b.height-23)))/998,.18,.56);
+ b.tag=null
+}
+function skateCombo(b){
+ b.combo=min(5,b.combo+1);b.bestCombo=max(b.bestCombo,b.combo);b.land=b.time;
+}
+function landTrick(b){
+ if(b.air-b.spin<.16){b.combo=0;return}
+ skateCombo(b);b.landed++;
+ const value=150*b.combo;
+ b.pts+=value;b.tag={time:b.time,name:(b.exitTrick?'50-50 + ':'')+tricks[b.stunt],value};
  drums(0);tone(330+b.combo*100,.22,'triangle',.26);tone(660+b.combo*100,.22,'triangle',.22,.08)
 }
+function startGrind(b,o,dt){
+ const entry=b.trick&&b.air-b.spin>=.16;
+ if(entry)landTrick(b);
+ skateCombo(b);o.used=true;b.rail=o;b.height=23;b.vy=0;b.trick=false;b.exitTrick=false;
+ b.grind={start:b.time-dt,duration:(o.x+o.len-b.x)/b.speed,next:0,steps:0,value:0,name:(entry?tricks[b.stunt]+' + ':'')+'50-50 GRIND'};
+ tone(1284,.17,'triangle',.18);tone(2170,.14,'sine',.11);tone(2450,.18,'noise',.16)
+}
+function finishGrind(b,jump){
+ const g=b.grind;
+ b.tag={time:b.time,name:g.name,value:g.value};
+ b.grind=null;b.rail=null;b.exitTrick=jump;b.land=b.time;b.air=0;b.vy=-38;
+ tone(520,.13,'triangle',.2,0,jump?1040:780)
+}
+function tickSkate(b,dt){
+ if(b.rail&&(!keys.play||b.x>=b.rail.x+b.rail.len))finishGrind(b,false);
+ // Briefly let the wheels roll on contact for a just-in-time press.
+ // No score or sparks until X engages the grind.
+ if(b.contact){
+  const o=b.contact;
+  if(b.time>=b.catchUntil||b.x>=o.x+o.len){b.contact=null;b.vy=-42}
+  else if(keys.play){b.contact=null;startGrind(b,o,dt)}
+  else return
+ }
+ if(!b.rail&&(b.vy||b.height>0)){
+  if(keys.play&&canSkateTrick(b))bonusInput('play');
+  const prev=b.height;
+  b.air+=dt;b.vy-=dt*998;b.height=max(0,b.height+dt*b.vy);
+  if(prev>23&&b.height<=23){
+   const rail=b.things.find(o=>o.type==='rail'&&!o.used&&b.x>=o.x-10&&b.x<o.x+o.len-8);
+   if(rail){
+    if(keys.play)startGrind(b,rail,dt);
+    else{
+     if(b.trick)landTrick(b);
+     b.trick=false;b.exitTrick=false;b.height=23;b.vy=0;
+     b.contact=rail;b.catchUntil=b.time+.10
+    }
+   }
+  }
+  if(!b.height){
+   if(b.trick)landTrick(b);
+   b.land=b.time;b.vy=0;b.trick=false;b.exitTrick=false
+  }
+ }
+ if(!b.rail)return;
+ const g=b.grind,elapsed=b.time-g.start;
+ // Score at fixed time intervals so 30 and 144 Hz displays pay equally.
+ const steps=1+floor(min(elapsed,g.duration)*10+1e-6);
+ if(steps>g.steps){
+  const points=(steps-g.steps)*25*b.combo;
+  b.pts+=points;b.grindPoints+=points;g.value+=points;g.steps=steps
+ }
+ if(elapsed>=g.next){
+  g.next=elapsed+.05;
+  tone(1850+350*sin(elapsed*29),.115,'noise',.085);
+  tone(935+55*sin(elapsed*47),.075,'triangle',.048,0,840);
+  if(g.steps%3===0)tone(2210,.08,'sine',.028)
+ }
+}
+function skateRail(b,o,x){
+ const width=o.len,locked=b.rail===o,col=locked?gold:aqua;
+ for(let i=0;i<=3;i++){
+  let u=x+7+round(i*(width-19)/3);
+  R(u,220,6,20,K);R(u+1,221,2,17,'#9b9bcb');R(u-4,237,14,3,K)
+ }
+ box(x,215,width,7,'#645987',K,1);
+ R(x+1,216,width-2,2,col);R(x+3,216,width-6,1,cream);
+ for(let i=7;i<width-5;i+=28)R(x+i,218,9,1,'#c7baef');
+ for(let i of [0,width-12]){R(x+i,215,12,7,K);for(let j=0;j<2;j++)line(x+i+j*5,220,x+i+3+j*5,216,gold,2)}
+ if(!o.used&&x+width>b.x&&x<460){
+  const cx=x+width/2;
+  box(cx-39,224,78,13,D,col,1);txt(coarse?'HOLD TRICK':'HOLD X',cx,227,1,col,'center',1)
+ }
+}
+function truckSparks(b){
+ const x=b.x,y=b.y-1,t=b.time-b.grind.start;
+ for(let d of [-1,1]){
+  const u=x+d*18;
+  glow(u,y,16,'#ff9b2088');star(u,y,3,cream);
+  for(let i=0;i<12;i++){
+   const age=(t*4.5+i/12)%1,seed=i+12*d;
+   if(t<age*.22)continue;
+   let px=u-age*(35+rand(seed)*65),py=y-age*(16+rand(seed+8)*43)+age*age*34;
+   line(px,py,px+1+(1-age)*6,py-1,age>.63?'#ff7133':i%3?gold:cream,age>.54?1:2)
+  }
+ }
+}
 function trickHUD(b){
+ if(b.rail){
+  const g=b.grind,remaining=clamp((b.rail.x+b.rail.len-b.x)/b.rail.len,0,1);
+  box(182,44,302,53,D,gold,2);
+  label(g.name,333,51,g.name.length>22?1:2,gold);
+  txt(b.combo+'X COMBO   +'+g.value+' PTS',333,72,1,cream,'center',1,2);
+  R(191,86,284,4,'#59467c');R(191,86,284*remaining,4,aqua);
+  return
+ }
  const on=b.tag&&b.time-b.tag.time<.94;
  if(!b.trick&&!on)return;
- let name=b.trick?tricks[b.stunt]:b.tag.name;
- box(196,45,278,44,D,b.trick?aqua:gold);
- label(name,335,52,2,b.trick?cream:gold);
+ let name=b.trick?(b.exitTrick?'50-50 + ':'')+tricks[b.stunt]:b.tag.name;
+ box(180,45,310,44,D,b.trick?aqua:gold);
+ label(name,335,52,name.length>23?1:2,b.trick?cream:gold);
  txt(b.trick?'IN THE AIR':('LANDED!  '+b.combo+'X COMBO   +'+b.tag.value),335,74,1,aqua,'center',1)
 }
 function skater(b){
  const x=b.x,y=b.y-7,on=b.trick,f=on?clamp((b.air-b.spin)/b.duration,0,1):0,
  a=2*PI*f,arch=sin(PI*f),back=on&&b.stunt===2;
  oval(x,241,30-round(b.height*.15),3,'#563854');
- if(on||b.rail||b.land&&b.time-b.land<.27){
+ if(!b.rail&&(on||b.land&&b.time-b.land<.27)){
   for(let i=0;i<18;i++){
    let v=(b.time*2.4+rand(i))%1;
    star(x-18-65*v,y-5+v*(rand(i+40)-.5)*52,round(3*(1-v)),[gold,aqua,cream][i%3])
@@ -1810,12 +1897,13 @@ function skater(b){
  else c.rotate(b.stun?-.25:clamp(-b.vy*.00043,-.2,.18));
  c.translate(0,32);
  const tuck=back?3:arch*12;
- c.save();c.translate(0,-6-tuck);c.scale(1.42,1.42);
- sprite(0,0,3,1,0,b.height>0&&!b.rail,1,false,true);
+ const balance=b.rail?sin((b.time-b.grind.start)*7):0;
+ c.save();c.translate(0,-6-tuck);c.rotate(balance*.07);c.scale(1.42,b.rail?1.34:1.42);
+ sprite(0,0,3,1,0,b.height>0&&!b.rail&&!b.contact,1,false,true);
  for(let d of [-1,1]){
-  let ty=-20-7*d-arch*9;
-  line(d*7-2,-22,d*18-2,ty,K,5);line(d*7-1,-21,d*18-1,ty+1,'#ffc48a',3);
-  R(d*7-2,-23,5,5,cream)
+  const ty=b.rail?-25+d*balance*6:-20-7*d-arch*9,tx=d*(b.rail?24:18);
+  line(d*7-2,-22,tx-2,ty,K,5);line(d*7-1,-21,tx-1,ty+1,'#ffc48a',3);
+  box(tx-2,ty-1,6,6,'#ffce9b',K,1);R(d*7-2,-23,5,5,cream)
  }
  c.restore();
  c.translate(0,back?0:arch*8);
@@ -1826,7 +1914,7 @@ function skater(b){
  }
  c.scale(1.42,1.42);board(0,0,true,false);
  R(-16,-5,32,3,aqua);R(-10,-5,19,3,pink);R(-4,-5,9,3,gold);
- c.restore()
+ c.restore();if(b.rail)truckSparks(b)
 }
 
 let tally=null;
@@ -1839,7 +1927,7 @@ function startTally(side){
  let items=side?b.total:notes-levelStats.notes;
  let rows=side?[
   [['GOLD HOOPS','MUSIC NOTES','MUSIC NOTES','MUSIC NOTES'][sel],items],
-  ['GAME POINTS',points-extra],['GOAL BONUS',extra]
+  ...(sel===3?[['SKATING AND NOTES',points-extra-b.grindPoints],['RAIL GRINDS',b.grindPoints]]:[['GAME POINTS',points-extra]]),['GOAL BONUS',extra]
  ]:[['MUSIC NOTES',items],['AUTOGRAPHS',signed-levelStats.signed],['FINISH BONUS',extra]];
  tally={side,won,at:clock,points,rows,beat:0,next:(audio?.currentTime||0)+.09,
   title:side?(won?'BONUS CLEAR!':'BONUS RESULTS'):'STAGE '+(stage+1)+' CLEAR!',
@@ -1901,7 +1989,7 @@ function drawTally(){
  box(194,93,307,140,'#1c153c',col,2);
  const roll=(v,start,duration)=>round(v*(1-(1-clamp((u-start)/duration,0,1))**2));
  a.rows.forEach(([name,n],j)=>{
-  let y=108+j*20;
+  let y=a.rows.length===4?102+j*16:108+j*20;
   txt(name,210,y,1,cream,'left',1);
   txt(roll(n,.15+j*.52,.64),483,y-3,2,aqua,'right',1)
  });
