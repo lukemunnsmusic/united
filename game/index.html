@@ -471,19 +471,19 @@ const songLines=[
  ['REUBEN',["MIGHTY TO SHAVE."]],
  ['MARTY',["HMM... MAYBE KEEP","WORKING ON IT, BROTHER."]]
 ];
-let songPage=0,heardSong=false;
+let songPage=0,heardSong=false,songBeat=0;
 function songNearby(){
  return mode==='play'&&stage===0&&sel===0&&!heardSong&&abs(hero.x-benchX)<=103&&hero.ground&&hero.y===ground
 }
 function openSong(){
  if(!songNearby())return;
  clearKeys();hero.buffer=0;hero.v=0;hero.run=0;
- mode='song';songPage=0;tone(392,.15,'triangle',.23)
+ mode='song';songPage=0;songBeat=clock;tone(392,.15,'triangle',.23)
 }
 function advanceSong(cancel=false){
  if(mode!=='song')return;
  if(!cancel&&++songPage<songLines.length){
-  tone(songPage%2?440:392,.09,'triangle',.16);return
+  songBeat=clock;tone(songPage%2?440:392,.09,'triangle',.16);return
  }
  clearKeys();mode='play';
  if(cancel)return;
@@ -491,9 +491,10 @@ function advanceSong(cancel=false){
  spark(hero.x,hero.y-26,pink,16);tell('+1 HEART',pink,1.55);
  [392,493.88,587.33,783.99].forEach((hz,i)=>tone(hz,.38,'triangle',.27,i*.085))
 }
-// Original still illustration. The notebook and acoustic stay legible at world scale.
-function drawSongwriter(){
- const denim='#41557a',skin='#ffc58d',pine='#25626b',light='#4d9991';
+// The early tour look from the supplied cover. Cache a small set of hand,
+ // head and pencil poses so the close-up stays on the same pixel grid.
+function drawSongwriter(writing,pose){
+ const denim='#565069',skin='#ffc58d',leather='#703732',light='#cc7746';
  for(let x of [6,62]){
   R(x,17,4,30,K);R(x+1,18,1,26,'#716187');R(x-2,44,9,3,K)
  }
@@ -501,47 +502,88 @@ function drawSongwriter(){
   box(1,y,72,6,'#a64d40',K,1);R(2,y+1,70,1,'#ffb965');R(2,y+4,70,1,'#763446');
   for(let x of [7,64])R(x,y+2,2,1,'#fec777')
  }
- // Jeans, trainers and shirt
+ // Faded denim and the tan shoes from the cover
  for(let d of [1,0]){
-  let x=13+d*12;
-  line(x+4,30,x,40,K,8);line(x+5,31,x+1,40,denim,6);
-  R(x+3,34,2,6,'#697aa0');box(x-3,41,12,6,K,K,1);
-  R(x-2,44,10,2,cream);R(x+2,42,4,1,'#bbaac6')
+  let x=10+d*14;
+  line(x+6,30,x,40,K,9);line(x+7,31,x+1,40,denim,7);
+  line(x+7,33,x+3,39,'#9b9190',2);R(x+1,40,7,2,'#bbb1a1');
+  box(x-3,42,12,5,'#b86638',K,1);R(x-2,44,10,1,'#ffbf61');
+  R(x+1,42,5,1,'#e2a456');R(x+2,43,3,1,'#ffdc91')
  }
- box(20,17,20,16,pine,K,1);R(24,19,9,11,cream);R(25,18,7,4,'#cc7256');
+ box(19,17,21,16,leather,K,1);R(24,19,9,11,'#99c759');
+ R(25,18,7,4,'#cc7256');R(25,22,7,1,'#e4f689');R(26,25,5,2,cream);R(28,25,2,2,pink);
+ line(20,20,24,26,light,1);line(36,20,32,25,light,1);
  R(35,18,2,11,light);R(20,20,2,8,light);
- line(19,21,14,28,K,6);line(20,22,15,28,skin,4);
- // Dark curls, cheek, eyebrows and a little stubble
- R(19,6,20,12,K);R(20,14,15,6,K);
- R(20,7,16,10,skin);R(21,10,10,6,'#ffdfa2');R(21,16,12,3,'#dc875f');
- R(18,12,3,3,K);R(19,12,2,2,skin);
+ line(19,21,14,28,K,6);line(20,22,15,28,leather,4);
+ c.save();if(writing)c.translate(-2,2);
+ R(19,6,19,12,K);R(20,14,15,6,K);R(22,19,11,2,K);
+ R(20,7,16,10,skin);R(21,10,10,6,'#ffdfa2');R(21,16,12,3,'#efaa75');
+ R(23,19,8,1,'#d27955');R(18,12,3,3,K);R(19,12,2,2,skin);
  R(34,11,4,5,skin);R(35,12,2,2,'#d27955');
- for(let x of [21,28]){R(x,11,3,3,cream);R(x,12,2,2,K);R(x,10,3,1,'#713445')}
- R(24,16,5,1,K);R(25,16,3,1,cream);R(32,15,2,3,'#ae574c');
- for(let i=0;i<5;i++)R(22+i*2,18,1,1,'#994745');
- const locks=[[18,4,5,5],[20,2,6,5],[24,0,5,6],[28,2,5,5],[32,1,5,7],[36,4,4,6],[34,7,5,5],[31,5,4,5],[21,5,4,4],[25,4,5,4]];
- for(let [x,y,w,h] of locks)R(x-1,y,w+2,h+1,K);
- for(let [x,y,w,h] of locks){R(x,y+1,w,h-1,'#492337');R(x+1,y+1,w-2,1,'#995344')}
- // Open ruled notebook, red binding and pencil
+ for(let x of [21,28]){
+  if(!writing&&pose!==2){R(x,11,3,4,cream);R(x,12,2,3,K)}
+  else R(x,13,3,1,K);
+  R(x,10,3,1,'#713445')
+ }
+ R(24,16,5,1,K);
+ if(!writing&&pose===1){R(24,16,5,2,K);R(25,17,3,1,'#df6751')}
+ R(32,15,2,3,'#ae574c');
+ // Asymmetric fringe with copper highlights and a flick at the crown
+ const hair=[
+ '        #   #          ',
+ '     #  ## ## ##       ',
+ '      ###########      ',
+ '   ###############     ',
+ '  ##################   ',
+ ' ####################  ',
+ ' ##################### ',
+ ' ####   ############## ',
+ ' ###      ############ ',
+ ' ##        ## ######## ',
+ ' #             ####### ',
+ '                ###### ',
+ '                 ##### ',
+ '                  ###  ',
+ '                   ##  ',
+ '                   ##  ',
+ '                    #  '
+ ];
+ for(const edge of [true,false])hair.forEach((row,y)=>{
+  for(let i=0;i<row.length;i++)if(row[i]==='#'){
+   const x=17+i,shade=(i-y+32)%5;
+   if(edge)R(x-1,y-1,3,3,K);
+   else R(x,y,1,1,y<7&&y>2&&shade===1&&i<17?'#8a4534':shade===2?'#49252b':'#2c1726')
+  }
+ });
+ c.restore();
+ // Left hand holds a ruled notebook. The right hand writes in short strokes.
  box(7,26,23,10,'#db4654',K,1);R(8,26,21,7,cream);R(17,26,1,7,'#ec9b84');
  for(let y of [28,30]){R(10,y,6,1,'#8c7190');R(20,y,5,1,'#a6818d')}
- line(35,23,28,27,K,6);line(36,24,29,28,skin,4);
- box(33,21,8,6,pine,K,1);R(35,22,5,2,light);
- line(23,30,29,21,K,3);line(24,30,30,22,gold,1);R(29,21,2,2,pink);
- box(26,25,6,5,skin,K,1);
- // Natural acoustic propped against the end of the bench
+ R(7,29,3,3,skin);
+ const dx=writing?[-2,0,1,2,1,-1][pose]:3,dy=writing?[1,0,1,0,1,-1][pose]:-3;
+ line(35,23,28+dx,27+dy,K,6);line(36,24,29+dx,28+dy,leather,4);
+ box(34,21,7,6,leather,K,1);R(35,22,5,1,light);
+ c.save();c.translate(dx,dy);line(21,30,27,21,K,3);line(22,30,28,22,gold,1);R(27,21,2,2,pink);
+ box(24,25,6,5,skin,K,1);c.restore();
+ // Black hollow body, ivory binding, paired f-holes and chrome pickups
  for(let j of [2,1,0]){
-  let col=[ '#eba048','#ffdd8c',K ][j];
-  oval(52,38,8+j,7+j,col);oval(54,30,6+j,5+j,col)
+  let col=['#21182c','#ffe2ac',K][j];
+  oval(53,38,9+j,7+j,col);oval(55,29,7+j,6+j,col)
  }
- line(53,32,60,12,K,5);line(54,32,61,13,'#823f3c',3);
- line(54,34,62,12,cream);box(60,8,6,8,'#ad583c',K,1);
- for(let y of [9,11,13]){R(59,y,2,1,gold);R(65,y,2,1,gold)}
- oval(54,33,4,4,cream);oval(54,33,3,3,K);R(48,39,8,2,'#5f2730');R(49,39,6,1,cream)
+ line(53,34,60,10,K,5);line(54,34,61,11,'#654048',3);
+ box(60,5,6,8,'#241b30',K,1);
+ for(let y of [6,8,10]){R(59,y,2,1,cream);R(65,y,2,1,cream)}
+ for(let j=0;j<4;j++)R(60-j,14+j*3,3,1,'#e6c9a1');
+ for(let x of [48,60]){R(x,34,1,4,'#ead1ae');R(x+1,33,1,2,cream);R(x-1,37,1,2,cream)}
+ R(53,29,6,2,'#c2b8c2');R(51,34,6,2,'#cdcccf');R(50,39,6,2,'#b99779');
+ line(53,40,62,11,'#fff8d5');R(57,40,2,2,gold);R(59,38,1,1,gold)
 }
-function songwriter(x,y,scale=1){
+function songwriter(x,y,scale=1,writing=true,speaking=false){
+ const pose=writing?floor(clock*9)%6:clock%3.8<.10?2:speaking&&floor(clock*8)%2?1:0;
  c.save();c.translate(x,y);c.scale(scale,scale);
- layer('songwriter',75,48,drawSongwriter,-29,-47);c.restore()
+ layer('reuben'+(writing?'write':'talk')+pose,75,50,()=>{
+  c.save();c.translate(0,2);drawSongwriter(writing,pose);c.restore()
+ },-29,-49);c.restore()
 }
 function benchStop(){
  songwriter(benchX,ground);
@@ -551,7 +593,7 @@ function benchStop(){
  if(near)button(benchX-round(cam)-43,169,92,79,openSong)
 }
 function songPanel(){
- // Static sunset postcard with alternating speech bubbles.
+ // Leave the bench out of the background cache for the writing frames.
  layer('benchScene',W,H,()=>{
   c.imageSmoothingEnabled=false;skyline(0);venue(184,210,false);
   for(const x of [15,54,512,542])tree(x,221,99-x%31);
@@ -561,9 +603,11 @@ function songPanel(){
   for(let i=0;i<80;i++)R(rand(i+38)*W,222+rand(i)*49,4+rand(i+7)*16,1,'#ffb3a226');
   lamp(47,239);lamp(506,239);
   oval(153,254,58,6,'#170d32');oval(372,254,120,7,'#170d32');
-  sprite(150,253,0,3);songwriter(352,254,3)
+  sprite(150,253,0,3)
  });
  const [who,lines]=songLines[songPage],marty=who==='MARTY';
+ const age=clock-songBeat;
+ songwriter(352,254,3,songPage===3&&age>.93,!marty&&age<(songPage===0?1.7:.9));
  const x=marty?48:146,tail=marty?149:352,mid=x+175,col=marty?aqua:gold;
  // Stepped border, short tail and offset shadow.
  for(let n of [2,1,0]){
@@ -571,7 +615,7 @@ function songPanel(){
   for(let j=0;j<4;j++){
    const pad=[9,5,2,0][j];R(x+pad-w,26+off+j*3-w,350-pad*2+w*2,66-j*6+w*2,ink)
   }
-  for(let i=0;i<5;i++)R(tail-12+i*2-w,89+i*3+off,24-4*i+w*2,3+w,ink)
+  for(let i=0;i<4;i++)R(tail-11+i*2-w,89+i*3+off,22-4*i+w*2,3+w,ink)
  }
  box(x+17,13,101,24,D,col,2);txt(who,x+67,18,2,col,'center',1);
  lines.forEach((s,i)=>txt(s,mid,lines.length===1?54:43+i*22,2,D,'center',1));
