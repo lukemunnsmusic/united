@@ -144,22 +144,28 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
 }
 const layers={};
 function layer(id,w,h,paint,x=0,y=0){if(!layers[id]){let a=document.createElement('canvas');a.width=w;a.height=h;let prev=c;c=a.getContext('2d');paint();c=prev;layers[id]=a}c.drawImage(layers[id],round(x),round(y))}
-function skyline(z){
+function skyline(z){skyLight(z);skyClouds(z);cityHills(W)}
+function skyLight(z){
  let dark=z==2;
  R(0,0,W,H,grad(0,190,dark?['#101132','#352269','#633884','#bd5082','#fb8a72']:z==1?['#1a336d','#4e68b8','#af91e4','#f68dac','#ffdf97']:['#221754','#52329b','#b74cba','#ff7795','#ffc674','#ffed9d']));
  for(let i=0;i<94;i++){let x=rand(i)*W,y=rand(i+53)*100;star(x,y,i%14?0:2,i%3?'#ffdee6':'#acbfff')}
  let X=435,Y=119;glow(X,Y,98,'#ffd26399');
  for(let j=-39;j<=39;j++){if(j>4&&j%7==0||j>21&&j%7==1)continue;let w=round(sqrt(39*39-j*j));R(X-w,Y+j,w*2,1,j<5?'#fff7bf':'#ffde83')}
+}
+function skyClouds(z){
+ const dark=z==2;
  for(let i=0;i<41;i++){
  let x=rand(i+98)*650-65,y=round(38+rand(i+31)*105),w=10+rand(i)*80;
  let cols=y<90?['#dc65bc','#8d46aa','#6a3c9d']:['#ffbe88','#ff8d8f','#de639d'];
  if(dark)cols=['#ba628c','#723e84','#553783'];
  for(let j=0;j<7;j++){let h=1+floor(rand(i+4*j)*6),u=x+j*w/9;R(u,y-h,w/3,h,cols[0]);R(u-3,y-h+2,w/3,h,cols[1]);R(u-5,y+1,w/3,2,cols[2])}
  R(x-11,y+5,w*.8,1,cols[1]);R(x+w/2,y+8,w,1,cols[0])}
- for(let j=0;j<3;j++)for(let x=0;x<W;x+=2){let y=floor(153+j*14+9*sin(x*.035+j)+7*sin(x*.019+j*4)+rand(x)*3);R(x,y,2,H-y,['#a95596','#7b4791','#493679'][j])}
- for(let i=0;i<52;i++){let x=floor(rand(117+i)*W),y=round(143+rand(i+409)*29),w=6+round(rand(i)*15);R(x,y,w,43,'#623c86');R(x,y,2,43,'#994f93');if(i%4==0)R(x+4,y-6,1,6,D);for(let a=2;a<w-1;a+=3)for(let b=3;b<34;b+=5)if(rand(i*a+b)>.72)R(x+a,y+b,1,2,'#ffb582')}
+}
+function cityHills(width){
+ for(let j=0;j<3;j++)for(let x=0;x<width;x+=2){let y=floor(153+j*14+9*sin(x*.035+j)+7*sin(x*.019+j*4)+rand(x)*3);R(x,y,2,H-y,['#a95596','#7b4791','#493679'][j])}
+ for(let i=0;i<52*Math.ceil(width/W);i++){let x=floor(i/52)*W+floor(rand(117+i)*W),y=round(143+rand(i+409)*29),w=6+round(rand(i)*15);R(x,y,w,43,'#623c86');R(x,y,2,43,'#994f93');if(i%4==0)R(x+4,y-6,1,6,D);for(let a=2;a<w-1;a+=3)for(let b=3;b<34;b+=5)if(rand(i*a+b)>.72)R(x+a,y+b,1,2,'#ffb582')}
  R(360,123,2,51,'#6c397f');R(356,129,10,4,'#643373');R(357,134,8,2,'#7e448c');R(361,114,1,13,'#6c397f');R(361,113,1,1,cream);
- for(let i=0;i<28;i++){let x=i*21,y=179+rand(i+7)*9;oval(x,y,24,11,'#382b65');R(x,y,23,100,'#382b65')}
+ for(let i=0;i*21<width+24;i++){let x=i*21,y=179+rand(i+7)*9;oval(x,y,24,11,'#382b65');R(x,y,23,100,'#382b65')}
 }
 function scenery(z,x){layer('sky'+z,W,H,()=>skyline(z));for(let i=0;i<8;i++){let a=(i*93+clock*5-x*.05+4000)%660-65;R(a,117+i*5,15+i*2,1,'#ffc19c66')}
  for(let i=0;i<9;i++){let a=(i*63+32),y=20+rand(i+154)*64;if(sin(clock*2+i)>.6)star(a,y,1,cream)}
@@ -1705,19 +1711,45 @@ function plane(x,y,scale=1,pilot=true,vy=0,bank=0){
 }
 
 function park(b){
- scenery(0,b.time*85);
- layer('skateBack',W,H,()=>{
-  for(let i=0;i<7;i++)tree(i*93,220,40+round(rand(i)*12));
-  R(0,208,W,98,'#936d98');R(0,160,W,3,'#251f4a');
-  for(let i=0;i<590;i+=10){line(i,163,i-45,208,'#3b215b80');line(i-45,163,i,208,'#3b215b80');if(i%60==0)R(i,160,3,48,'#27194a')}
-  box(175,156,194,29,'#342356',cream,2);txt('HILLS SKATE PARK',272,165,1,gold,'center',1,3);
-  for(let d=0;d<2;d++)for(let x=0;x<128;x++){
-   let y=round(227-73*(1-x/128)**3);R(d?W-x-1:x,y,1,242-y,'#6b5081');R(d?W-x-1:x,y,1,4,'#ffcf9a')
-  }
-  R(0,240,W,66,grad(240,H,['#b087ae','#342154']));R(0,240,W,3,'#f8cf91');R(0,244,W,2,'#42285c')
+ const distance=b.time*b.speed;
+ // Paint each strip once, long enough for the full run, so nothing wraps
+ // or jumps at the edges. The same clock as the rails freezes on pause.
+ function pan(id,rate,top,bottom,paint){
+  const width=W+Math.ceil(roundTime*b.speed*rate);
+  layer(id,width,bottom-top,()=>{
+   c.translate(0,-top);paint(width)
+  },-distance*rate,top)
+ }
+ layer('parkSun',W,208,()=>skyLight(0));
+ pan('parkClouds',.018,0,160,()=>skyClouds(0));
+ pan('parkTown',.04,110,208,cityHills);
+ pan('parkTrees',.08,140,208,w=>{
+  for(let i=0;i*93<w+45;i++)tree(i*93,220,40+round(rand(i)*12))
  });
- for(let j=0;j<9;j++){let x=80*j-(b.time*b.speed)%80;line(x,246,x-44,H,'#50335c');R(x+10,252,25,2,'#e39eae')}
-
+ pan('parkFence',.12,156,208,w=>{
+  R(0,160,w,3,'#251f4a');
+  for(let i=0;i<w+45;i+=10){
+   line(i,163,i-45,208,'#3b215b80');line(i-45,163,i,208,'#3b215b80');
+   if(i%60===0)R(i,160,3,48,'#27194a')
+  }
+  for(let x=272;x<w+97;x+=540){
+   box(x-97,156,194,29,'#342356',cream,2);txt('HILLS SKATE PARK',x,165,1,gold,'center',1,3)
+  }
+ });
+ pan('parkBanks',.15,154,240,w=>{
+  R(0,208,w,32,'#936d98');
+  for(let joint=0;joint<w+144;joint+=W){
+   R(joint-16,154,32,86,'#6b5081');R(joint-16,154,32,4,'#ffcf9a');
+   for(let x=0;x<128;x++){
+    const y=round(227-73*(1-x/128)**3);
+    for(let u of [joint-17-x,joint+16+x]){
+     R(u,y,1,240-y,'#6b5081');R(u,y,1,4,'#ffcf9a')
+    }
+   }
+  }
+ });
+ R(0,240,W,66,grad(240,H,['#b087ae','#342154']));R(0,240,W,3,'#f8cf91');R(0,244,W,2,'#42285c');
+ for(let j=0;j<9;j++){let x=80*j-distance%80;line(x,246,x-44,H,'#50335c');R(x+10,252,25,2,'#e39eae')}
 }
 function board(x,y,skate,tilt){
  c.save();c.translate(round(x),round(y));
