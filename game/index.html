@@ -25,11 +25,10 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-rat
 #touch{position:absolute;inset:0;pointer-events:none;display:none;align-items:end;justify-content:space-between;padding:0 3vw max(8px,env(safe-area-inset-bottom))}button{pointer-events:auto;min-width:50px;height:clamp(40px,10vh,74px);width:clamp(52px,9vw,86px);border:2px solid #fff9;background:#131432c9;color:white;box-shadow:0 3px #090825;border-radius:13px;font:900 clamp(12px,2.5vh,18px) monospace;margin:3px}button:active,.held{background:#ffbc42;color:#18203c}#touch div{display:flex}button[data-k=jump]{color:#ffde58}#rotate{display:none}
 @media(pointer:coarse){main.play #touch{display:flex}}
 @media(orientation:portrait){main{align-content:center}#rotate{display:block;text-align:center;position:absolute;top:12%;font-size:13px;color:#eccbff}main.play #touch{padding-bottom:12vh}}
-main.sidegame:not(.moto) #touch>div:first-child,main.flying button[data-k=play]{display:none}
-main.sidegame:not(.moto) #touch{justify-content:flex-end}
+main.sidegame #touch>div:first-child,main.flying button[data-k=play]{display:none}
+main.sidegame #touch{justify-content:flex-end}
 main.flying button[data-k=jump]{font-size:0}main.flying button[data-k=jump]:after{content:"LIFT";font-size:16px}
 main.sidegame button[data-k=play]{font-size:0}main.sidegame button[data-k=play]:after{content:"TRICK";font-size:15px}
-main.moto button[data-k=play]:after{content:"FWD"}main.moto button[data-k=jump]{font-size:0}main.moto button[data-k=jump]:after{content:"BACK";font-size:15px}
 #about-open{position:absolute;left:21.8%;top:1.63%;width:11.4%;height:9.15%;border:0;min-width:0;margin:0;padding:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer}
 #about-open:is(:hover,:focus-visible){outline:2px solid #ffde51;outline-offset:-2px}
 #game-info{background:#17102f;color:#fff5d7;border:3px solid #ac87db;width:min(94vw,610px);max-height:90dvh;padding:clamp(16px,3vw,28px);font:400 clamp(15px,2vh,18px)/1.45 system-ui,sans-serif;overscroll-behavior:contain}
@@ -557,7 +556,6 @@ function render(){buttons=[];
  }
  main.classList.toggle('play',mode=='play'||mode=='bonus'&&bonus.state=='run');
  main.classList.toggle('sidegame',mode=='bonus');
- main.classList.toggle('moto',mode=='bonus'&&sel==2);
  main.classList.toggle('flying',mode=='bonus'&&sel==0);
  const showMain=mode=='menu'||mode=='pause'||mode=='over'||mode=='win'||(mode=='bonus'&&bonus.state=='paused');
  if(mainLink.hidden===showMain)mainLink.hidden=!showMain;
@@ -780,7 +778,7 @@ function openBonus(practice){tally=null;
  if(sel===0){
   for(let j=0;j<15;j++)b.things.push({type:'ring',x:113+(1.6+j*1.56)*b.speed,y:round(144+sin(j*1.56)*59)})
  }else if(sel===2){
-  Object.assign(b,{wx:60,vx:90,cam:0,air:false,a:0,w:0,p:0,rot:0,airT:0,crash:0,flips:0,wheel:0,finishAt:-1,inv:0});
+  Object.assign(b,{wx:60,vx:220,cam:0,air:false,a:0,airT:0,crash:0,flips:0,finishAt:-1,inv:0,airTricks:[],trickOn:null,lastTrick:-1});
   for(const [x,y] of motoNotes)b.things.push({type:'note',x,y})
  }else{
   for(let j=0;j<13;j++){
@@ -812,6 +810,7 @@ function bonusKey(a,k){
 }
 function bonusInput(k){
  let b=bonus;keys[k]=true;
+ if(sel===2){if(k=='jump')motoJump(b);if(k=='play')motoTrick(b);return}
  if(sel!=1&&sel!=3)return;
  if(k=='jump'&&(b.height===0||b.rail)&&b.stun<=0){
   b.rail=null;b.charged=sel==1&&b.carve>.45;b.carve=0;
@@ -1036,59 +1035,61 @@ function motoSegIndex(x){const p=motoTrack;let lo=0,hi=p.length-1;if(x<=p[0][0])
 function motoG(x){const p=motoTrack,i=motoSegIndex(x),[u,v]=p[i],[q,r]=p[i+1];return v+(r-v)*clamp((x-u)/(q-u),0,1)}
 // Slope under the wheels. A 2px step is a cliff face, not a surface, so use the surface before it.
 function motoSeg(x){const p=motoTrack;let i=motoSegIndex(x),s=0;do{s=(p[i+1][1]-p[i][1])/(p[i+1][0]-p[i][0])}while(abs(s)>3&&i-->0);return s}
-function wrapA(a){return ((a+PI)%(2*PI)+2*PI)%(2*PI)-PI}
+const motoTricks=[['SUPERMAN',200],['NO HANDER',150],['HEEL CLICKER',175],['BACKFLIP',250],['CAN CAN',175],['NAC NAC',150]];
 function motoCrash(b,what){
- b.crash=.85;b.combo=0;b.air=false;b.w=0;b.rot=0;b.wheel=0;b.pts=max(0,b.pts-50);
+ b.crash=.85;b.combo=0;b.air=false;b.trickOn=null;b.trick=false;b.airTricks=[];b.pts=max(0,b.pts-50);
  b.pops.push({x:clamp(b.x,46,W-46),y:clamp(b.y-60,60,200),what,time:.8});
  tone(152,.3,'sawtooth',.2,0,45);tone(900,.25,'noise',.2)
 }
-function motoLand(b,ang,diff){
- b.air=false;b.y=motoG(b.wx);b.vy=0;b.w=0;b.p=clamp(diff,-.45,.3);b.a=ang+b.p;b.vx*=abs(diff)>.4?.8:.95;
- const n=floor((abs(b.rot)+.7)/(2*PI));
- if(n>0){
-  b.combo=min(5,b.combo+1);b.bestCombo=max(b.bestCombo,b.combo);b.flips+=n;
-  const name=(n>2?'TRIPLE ':n>1?'DOUBLE ':'')+(b.rot<0?'BACKFLIP':'FRONT FLIP'),value=(b.rot<0?300:350)*n*b.combo;
+function motoAir(b,vy){b.air=true;b.vy=vy;b.airT=0;b.airTricks=[];b.trickOn=null;b.trick=false}
+function motoJump(b){if(b.air||b.crash>0)return;motoAir(b,min(0,b.vx*motoSeg(b.wx))-330);tone(330,.2,'triangle',.26,0,840)}
+function motoTrick(b){
+ if(!b.air||b.trickOn||b.crash>0)return;
+ let i;do i=floor(random()*motoTricks.length);while(i===b.lastTrick);
+ b.lastTrick=i;b.trickOn={i,t:0,dur:i===3?.55:.42};b.trick=true;b.trickName=motoTricks[i][0];
+ tone(370,.31,'triangle',.27,0,1110)
+}
+function motoLand(b){
+ b.air=false;b.y=motoG(b.wx);b.vy=0;
+ if(b.trickOn&&b.trickOn.t>=b.trickOn.dur*.7){b.airTricks.push(b.trickOn.i);b.trickOn=null;b.trick=false}
+ if(b.trickOn){
+  b.trickOn=null;b.trick=false;b.combo=0;b.airTricks=[];b.stun=.35;
+  b.pops.push({x:b.x,y:b.y-62,what:'TOO LATE!',time:.6});tone(152,.18,'triangle',.22,0,57)
+ }else if(b.airTricks.length){
+  const n=b.airTricks.length;b.combo=min(5,b.combo+n);b.bestCombo=max(b.bestCombo,b.combo);b.flips+=n;
+  const value=b.airTricks.reduce((t,i)=>t+motoTricks[i][1],0)*b.combo;
+  let name=b.airTricks.map(i=>motoTricks[i][0]).join(' + ');if(name.length>22)name=n+' TRICK COMBO';
   b.pts+=value;b.tag={time:b.time,name,value};b.land=b.time;
   drums(0);tone(330+b.combo*100,.22,'triangle',.26);tone(660+b.combo*100,.22,'triangle',.22,.08)
- }else if(b.airT>.7)earn(50,b.x,b.y-60,'BIG AIR +50',false);
+ }else if(b.airT>.9)earn(50,b.x,b.y-60,'BIG AIR +50',false);
  else tone(120,.12,'sine',.3,0,60);
- b.rot=0;b.airT=0
+ b.airTricks=[];b.airT=0
 }
 function tickMoto(b,dt){
- b.inv=max(0,b.inv-dt);
+ b.inv=max(0,b.inv-dt);b.vx=b.stun>0?165:220;
  if(b.crash>0){
-  b.crash-=dt;b.a+=dt*9;b.wx+=b.vx*dt*.3;b.vx*=1-dt*3;
+  b.crash-=dt;b.a+=dt*9;b.wx+=b.vx*dt*.3;
   if(b.crash<=0){
    const cp=motoCps.filter(x=>x<b.wx-10).pop()||0;
-   Object.assign(b,{wx:cp,vx:170,air:false,a:Math.atan(motoSeg(cp)),w:0,p:0,rot:0,vy:0,inv:1.2,y:motoG(cp)})
+   Object.assign(b,{wx:cp,air:false,a:Math.atan(motoSeg(cp)),vy:0,inv:1.2,y:motoG(cp)})
   }
  }else if(!b.air){
-  const gas=keys.right?1:0,brake=keys.left?1:0,lean=(keys.play?1:0)-(keys.jump?1:0);
-  const s=motoSeg(b.wx),ang=Math.atan(s);
-  b.vx+=(gas*240-brake*420)*dt-b.vx*.22*dt+MOTO_G*Math.sin(ang)*Math.cos(ang)*dt;
-  b.vx=clamp(b.vx,0,250);
-  b.p+=((lean<0?-.45:lean>0?.12:0)-b.p)*min(1,dt*7);b.a=ang+b.p;
-  if(b.p<-.3&&gas&&b.vx>60){b.wheel+=dt;if(b.wheel>=1){b.wheel-=1;earn(50,b.x,b.y-60,'WHEELIE +50',false)}}else b.wheel=0;
-  const nx=b.wx+b.vx*dt,gy=motoG(nx),vy=b.vx*s;
-  if(gy<b.y-10)motoCrash(b,'BONK!')
+  const s=motoSeg(b.wx),nx=b.wx+b.vx*dt,gy=motoG(nx),vy=b.vx*s;
+  b.a+=(Math.atan(s)-b.a)*min(1,dt*18);
+  if(gy<b.y-10)motoCrash(b,'BONK!');
   else if(gy>b.y+vy*dt+MOTO_G*dt*dt+.5){
    // The ground falls away faster than the bike drops: take off. Kickers give a little extra pop.
-   b.air=true;b.vy=vy*(s<-.6?1.3:s<-.3?1.2:1);b.w=0;b.rot=0;b.airT=0;b.wx=nx;b.y+=b.vy*dt
+   motoAir(b,vy*(s<-.6?1.3:s<-.3?1.2:1));b.wx=nx;b.y+=b.vy*dt
   }else{b.wx=nx;b.y=gy}
  }else{
-  const lean=(keys.play?1:0)-(keys.jump?1:0);
   b.airT+=dt;b.vy+=MOTO_G*dt;
-  if(lean)b.w+=lean*30*dt;else b.w+=(-wrapA(b.a)*7-b.w*8)*dt;
-  b.w=clamp(b.w,-15,15);b.a+=b.w*dt;b.rot+=b.w*dt;
+  b.a+=(clamp(b.vy*.0012,-.35,.35)-b.a)*min(1,dt*6);
+  if(b.trickOn&&(b.trickOn.t+=dt)>=b.trickOn.dur){b.airTricks.push(b.trickOn.i);b.trickOn=null;b.trick=false}
+  if(keys.play&&!b.trickOn&&!b.airTricks.length&&motoG(b.wx)-b.y>18)motoTrick(b);
   const py=b.y;b.wx+=b.vx*dt;b.y+=b.vy*dt;
   const gy=motoG(b.wx);
   if(b.y>H+30)motoCrash(b,'WIPEOUT!');
-  else if(b.y>=gy){
-   const ang=Math.atan(motoSeg(b.wx)),diff=wrapA(b.a-ang);
-   if(gy<py-12)motoCrash(b,'BONK!');
-   else if(abs(diff)>.9)motoCrash(b,'CRASH!');
-   else motoLand(b,ang,diff)
-  }
+  else if(b.y>=gy){if(gy<py-12)motoCrash(b,'BONK!');else motoLand(b)}
  }
  b.cam=max(0,b.wx-150);b.x=b.wx-b.cam;
  if(b.crash<=0)for(let o of b.things)if(!o.done&&abs(o.x-b.wx)<20&&abs(o.y-(b.y-18))<26){o.done=true;earn(30,o.x-b.cam,o.y-20,'+30')}
@@ -1151,15 +1152,29 @@ function finishLine(x){
  for(let i=0;i<17;i++)for(let j=0;j<2;j++)R(x-34+i*4,168+j*4,4,4,(i+j)%2?D:cream);
  box(x-30,178,60,14,gold,D,1);txt('FINISH',x,182,1,D,'center',1)
 }
-function moto(x,y,a,t,rider=true){
- c.save();c.translate(round(x),round(y));c.rotate(a);
- if(rider){c.save();c.translate(-9,-36);c.rotate(-.8);c.scale(.6,.6);guitar(0,0,2);c.restore()}
+function moto(x,y,a,t,rider=true,trick=null){
+ const f=trick?clamp(trick.t/trick.dur,0,1):0,arch=sin(PI*f),k=trick?trick.i:-1;
+ c.save();c.translate(round(x),round(y-14));c.rotate(a+(k===3?-2*PI*f:0));c.translate(0,14);
  R(-22,-17,8,3,'#ff8462');R(12,-18,7,2,'#ff8462');
  line(-15,-8,-3,-16,'#c9cde3',3);line(-3,-16,9,-16,'#c9cde3',3);line(15,-8,10,-25,'#e4e7f5',3);
  R(-20,-13,12,3,'#9aa0b8');R(-22,-13,3,2,K);
  box(-7,-23,15,8,'#ff8462',K,1);R(-5,-22,8,2,'#ffc2a8');R(-17,-22,12,3,K);R(6,-28,9,2,K);
  for(let d of [-1,1]){let u=d*15;oval(u,-8,8,8,K);oval(u,-8,6,6,'#4a4566');oval(u,-8,3,3,'#b9bdd6');let s=t*12+d;R(u+round(4*cos(s)),-8+round(4*sin(s)),1,1,cream)}
- if(rider){sprite(-6,-15,2,1,0,true,1,false,true);line(-1,-35,8,-28,K,4);line(-1,-35,8,-28,'#ffc18f',2)}
+ if(rider){
+  // Each trick moves the rider off the seat and back by the end of the move.
+  const pose=[[-10,-11,-1.3],[0,-9,0],[5,-12,.5],[0,0,0],[-2,-6,-.3],[-7,-5,-.25]][k]||[0,0,0];
+  const dx=round(pose[0]*arch),dy=round(pose[1]*arch),rot=pose[2]*arch;
+  c.save();c.translate(-6+dx,-15+dy);c.rotate(rot);
+  c.save();c.translate(-3,-21);c.rotate(-.8);c.scale(.6,.6);guitar(0,0,2);c.restore();
+  sprite(0,0,2,1,0,true,1,false,true);
+  if(k===1&&arch>.2)for(let d of [-1,1]){line(d*3,-20,d*8,-31-round(4*arch),K,4);line(d*3,-20,d*8,-31-round(4*arch),'#ffc18f',2)}
+  else{
+   // Reach for the bars, worked out in the rider's own tilted frame.
+   const bx=14-dx,by=-13-dy,cs=cos(rot),sn=sin(rot),lx=round(bx*cs+by*sn),ly=round(by*cs-bx*sn);
+   line(4,-20,lx,ly,K,4);line(4,-20,lx,ly,'#ffc18f',2)
+  }
+  c.restore()
+ }
  c.restore()
 }
 function tourBack(b){
@@ -1181,7 +1196,7 @@ function drawTour(b){
  if(vis(1690))deckerBus(1620-cam,240);
  for(let o of b.things)if(!o.done&&vis(o.x)){let x=o.x-cam,y=o.y+round(2*sin(clock*4+o.x*.04));glow(x,y,14,'#ffdb5066');note(x,y)}
  if(b.inv>0&&floor(b.time*14)%2)return;
- moto(b.x,b.crash>0?b.y-6:b.y,b.a,b.time)
+ moto(b.x,b.crash>0?b.y-6:b.y,b.a,b.time,true,b.trickOn)
 }
 function rider(b){if(sel===3){skater(b);return}
  let skate=sel===3,x=b.x,y=b.y-(skate?7:2);
@@ -1231,7 +1246,7 @@ function paintThings(b){
 function bonusGuide(b){
  let tap=coarse;
  if(sel==0)return tap?'HOLD LIFT TO CLIMB. RELEASE TO DIVE.':'HOLD SPACE TO CLIMB. RELEASE TO DIVE.';
- if(sel==2)return tap?'HOLD > FOR GAS. BACK AND FWD TO FLIP.':'D GAS. A BRAKE. SPACE AND X FLIP THE BIKE.';
+ if(sel==2)return tap?'JUMP THEN TRICK. LAND IT FOR POINTS.':'SPACE JUMPS. X IN THE AIR DOES A TRICK.';
  if(sel===1)return tap?'HOLD TRICK TO CARVE. JUMP FOR DOUBLE POINTS.':'HOLD X TO CARVE. SPACE TO JUMP FOR 2X NOTES.';
  return tap?'JUMP THEN TRICK. LINK TRICKS FOR A COMBO.':'SPACE JUMPS. X IN THE AIR CHAINS TRICKS.'
 }
@@ -1299,7 +1314,7 @@ function landTrick(b,rail){
 function trickHUD(b){
  const on=b.tag&&b.time-b.tag.time<.94;
  if(!b.trick&&!on)return;
- let name=b.trick?tricks[b.stunt]:b.tag.name;
+ let name=b.trick?(sel===2?b.trickName:tricks[b.stunt]):b.tag.name;
  box(196,45,278,44,D,b.trick?aqua:gold);
  label(name,335,52,2,b.trick?cream:gold);
  txt(b.trick?'IN THE AIR':('LANDED!  '+b.combo+'X COMBO   +'+b.tag.value),335,74,1,aqua,'center',1)
@@ -1428,7 +1443,7 @@ function drawTally(){
  if(a.side)msg=bonus.practice?'PRACTICE':a.won?'SHIELD EARNED':'POINTS KEPT';
  else msg='TOUR '+(score-a.points+roll(a.points,.33,rollTime-.33))+' PTS';
  if(a.side&&sel==3)msg+='   BEST COMBO '+bonus.bestCombo+'X';
- if(a.side&&sel==2)msg+='   FLIPS '+bonus.flips;
+ if(a.side&&sel==2)msg+='   TRICKS '+bonus.flips;
  if(!a.side&&levelStats.bonus)msg+='   INCL BONUS '+levelStats.bonus;
  txt(msg,348,211,1,cream,'center',1);
  if(done){
