@@ -22,5 +22,6 @@ Status: deployed on Vercel (project `united`). history.unitednights.com is live;
 Source for game.unitednights.com, a single self-contained page (`game/index.html`) plus its share image, icons, robots.txt and sitemap.xml. No build step.
 
 - Built in Codex on 15 Dec 2026 and deployed to its own Vercel project (prj_jXJ8LNoYt2Y2mcEDnmfHJfXETOg0, domain game.unitednights.com). This folder is the version-controlled copy; the first commit matches the live site byte for byte.
-- `game` is in `.vercelignore`, so the unitednights.com build does not serve a second copy. Deploy this folder to the game project.
+- The `united-soundcheck` Vercel project is linked to this repo with Root Directory `game`, so merging to `main` deploys the game. It only rebuilds when files in `game/` change.
+- On unitednights.com, `/game` redirects to game.unitednights.com (see `vercel.json`), so the main site never serves a second copy.
 - Changes go through a pull request, the same as the rest of the site.

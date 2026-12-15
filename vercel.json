@@ -27,6 +27,16 @@
       "source": "/story",
       "destination": "/history",
       "permanent": false
+    },
+    {
+      "source": "/game",
+      "destination": "https://game.unitednights.com/",
+      "permanent": true
+    },
+    {
+      "source": "/game/:path*",
+      "destination": "https://game.unitednights.com/:path*",
+      "permanent": true
     }
   ]
 }
