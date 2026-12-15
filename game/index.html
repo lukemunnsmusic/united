@@ -564,9 +564,10 @@ function render(){buttons=[];
  main.classList.toggle('surfing',mode==='bonus'&&sel===1);
  main.classList.toggle('airborne',mode==='bonus'&&!bonus.grounded);
  main.classList.toggle('flying',mode=='bonus'&&sel==0);
- const showMain=mode=='menu'||mode=='pause'||mode=='over'||mode=='win'||(mode=='bonus'&&bonus.state=='paused');
+ const showMain=!miniOnly&&(mode=='menu'||mode=='pause'||mode=='over'||mode=='win'||(mode=='bonus'&&bonus.state=='paused'));
  if(mainLink.hidden===showMain)mainLink.hidden=!showMain;
- if(mode=='bonus'){drawBonus();if(showMain)drawMainLink();return}
+ if(mode==='minis'){miniScreen();return}
+ if(mode=='bonus'){drawBonus();if(showMain&&!miniOnly)drawMainLink();return}
  if(mode=='menu'||mode=='help'&&lastMenu=='menu'){menu();controls(true)}
  else{c.save();if(shake>0&&mode=='play')c.translate(round(random()*3-1.5),round(random()*3-1.5));drawWorld();c.restore()}
  if(mode!='play'&&mode!='menu'){buttons=[];modal()}
@@ -578,6 +579,21 @@ const mappings={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Key
 window.addEventListener('keydown',e=>{
  if(gameInfo.open||(e.target===aboutButton&&['Enter','Space'].includes(e.code)))return;
  if(e.ctrlKey||e.metaKey||e.altKey||(e.target===mainLink&&e.code==='Enter'))return;let a=e.code,k=mappings[a];
+ if(miniOnly){
+  if(/^Digit[1-4]$/.test(a)||a==='KeyR'||a==='Escape'){
+   e.preventDefault();if(e.repeat)return;
+   if(a==='Escape')return miniChoose();
+   unlock();if(a==='KeyR')return miniRetry();
+   return miniGo(Number(a.slice(-1))-1)
+  }
+  if(mode==='minis'){
+   if(k||a==='Enter'){e.preventDefault();if(e.repeat)return;
+    if(k==='left'||k==='right')choose(sel+(k==='left'?-1:1));
+    else if(k==='jump'||a==='Enter')miniGo(sel)
+   }
+   return
+  }
+ }
  if(!k&&!['KeyB','Enter','Escape','KeyP','KeyM','KeyF','KeyH'].includes(a))return;
  e.preventDefault();if(e.repeat)return;unlock();
  if(a=='KeyM')return toggleSound();if(a=='KeyF')return full();
@@ -802,7 +818,7 @@ function openBonus(practice){tally=null;
 function playBonus(){clearKeys();bonus.state='run';riff(330)}
 function closeBonus(){tally=null;
  let b=bonus;clearKeys();bonus=null;
- if(b.practice){home();return}
+ if(b.practice){if(miniOnly)miniChoose();else home();return}
  if(b.state=='ready'){mode='play';return}
  mode='play';doorUsed=true;score+=b.pts;levelStats.bonus=b.pts;levelStats.extraNotes=sel>0?b.total:0;
  hero.inv=max(1.35,hero.inv);hero.v=0;
@@ -814,14 +830,20 @@ function bonusKey(a,k){
  if(b.state=='run'){if(k)down(k);return}
  if(a=='KeyP'||a=='Escape')return;
  if(a!='Enter'&&a!='Space')return;
- if(b.state=='ready')playBonus();else if(b.state=='paused')pause();else closeBonus()
+ if(b.state=='ready')playBonus();else if(b.state=='paused')pause();else return closeBonus();
+ if(a==='Space')down('jump')
 }
 function bonusInput(k){
  let b=bonus;keys[k]=true;
  if(sel===1||sel===2){rideInput(b,k);return}
+ if(sel===0){if(k==='jump')b.vy=min(-108,b.vy);return}
  if(sel!==3)return;
- if(k=='jump'&&(b.height===0||b.rail)&&b.stun<=0){
-  b.rail=null;b.vy=442;b.trick=false;b.lastJump=b.time;b.air=0;tone(330,.2,'triangle',.26,0,840)}
+ if(k==='jump'){
+  if(!b.height||b.rail){b.trick=false;b.air=0}
+  b.rail=null;b.stun=0;
+  b.vy=max(b.vy,min(442,sqrt(1996*max(0,121-b.height))));
+  b.lastJump=b.time;tone(330,.2,'triangle',.26,0,840)
+ }
  if(k=='play'&&!b.rail&&b.height>18&&!b.trick){b.trick=true;b.spin=b.air;if(sel===3)startTrick(b);tone(890,.18,'triangle',.22,0,420)}
 }
 function earn(pts,x,y,what,counts=true){
@@ -1028,7 +1050,7 @@ const movesBike=['SUPERMAN','NO HANDER','HEEL CLICKER','CAN CAN','BACKFLIP','FRO
 const movesSurf=['INDY GRAB','AERIAL 360','AIR REVERSE','RODEO FLIP','BACKFLIP','FRONT FLIP'];
 function rideStart(b){
  const bike=sel===2;
- Object.assign(b,{bike,trickValue:0,x:bike?143:171,wx:0,cam:0,vx:bike?128:156,angle:0,buffer:0,
+ Object.assign(b,{bike,trickValue:0,x:bike?143:171,wx:0,cam:bike?-143:-171,vx:bike?128:156,angle:0,
   wheels:0,shock:0,load:0,lean:0,pose:null,spin:0,chain:0,flips:0,cycle:0,crash:0,
   splashes:[],finishAt:-1,grounded:true,charge:0,tube:0,barrel:-1,msg:null,
   airTime:0,readyX:false,shimmer:0,scoreFlash:0});
@@ -1052,7 +1074,20 @@ function rampY(x){
  return 240
 }
 function seaY(x){return 222+10*sin(.018*x+.65)+5*sin(.035*x)-15*Math.exp(-(((x-(jumps[rampAt(x)]||9999))/53)**2))}
-function rideFloor(b,x){return b.bike?rampY(x):seaY(x)}
+function rideFloor(b,x){
+ if(!b.bike)return seaY(x);
+ const i=rampAt(x),g=b.gates?.[i],h=rampY(x);
+ if(!g||x<=g.lip)return h;
+ const d=x-g.lip;
+ // The front wheel takes the step before the rear wheel. Move the chassis
+ // across the tyre edge over the wheelbase, even after a failed trick.
+ if(g.kind==='bus'&&d<=164)return 198+9*max(0,1-d/21);
+ if(g.kind==='tyres'&&d>24&&d<=133){
+  const u=min(1,(d-24)/36);
+  return 240-27*u*u*(3-2*u)
+ }
+ return h
+}
 function slopeAt(b,x){
  if(!b.bike)return Math.atan((seaY(x+14)-seaY(x-14))/28);
  let lip=jumps[rampAt(x)];
@@ -1073,18 +1108,30 @@ function callRide(b,name,sub,col=gold,len=.83){
  b.msg={name,sub,col,at:b.time,len}
 }
 function rideInput(b,k){
- if(b.crash>0||b.finishAt>=0)return;
- if(k==='jump'){b.buffer=.15;if(b.grounded||b.bike&&!b.manual&&b.airTime<.27)launchRide(b,true)}
+ if(b.finishAt>=0)return;
+ if(k==='jump'){
+  if(b.crash>0){b.crash=0;b.msg=null}
+  if(b.grounded||!b.manual)launchRide(b,true);
+  else{
+   // Keep the trick and the current angle intact when jumping a second time.
+   // Reduce the impulse near the HUD instead of allowing off-screen flight.
+   const room=max(0,b.y-(b.bike?114:95));
+   b.vy=min(b.vy,-min(b.bike?319:346,sqrt(2*780*room)));
+   b.readyX=!b.pose;b.airTime=0;
+   tone(390,.14,'triangle',.15,0,730);
+   burstRide(b,b.x,b.y,7,.6,'gold')
+  }
+ }
  if(k==='play'&&!b.grounded)doMove(b)
 }
 function launchRide(b,press){
  const i=rampAt(b.wx),gap=jumps[i]-b.wx;
  const boost=press&&(b.bike?gap>=-22&&gap<90:b.charge>.42);
- b.grounded=false;b.buffer=0;b.chain=0;b.pose=null;b.airTime=0;b.manual=press;b.spin=0;
+ b.grounded=false;b.chain=0;b.pose=null;b.airTime=0;b.manual=press;b.spin=0;
  b.boost=boost?1:0;b.charge=0;b.queued=false;b.readyX=true;
- // A jump near the lip gets lift from the ramp, with some grace for an early press.
  let speed=(b.vx-185)*.27;
- b.vy=press?-(b.bike?(boost?351:326):boost?408:363)-speed:-(93+heights[i]*.9+speed);
+ const lift=press?(b.bike?(boost?351:326):boost?408:363):93+heights[i]*.9;
+ b.vy=-min(lift+speed,sqrt(1560*max(1,b.y-(b.bike?114:95))));
  if(press){tone(b.bike?112:280,.26,'triangle',.23,0,b.bike?425:860);burstRide(b,b.x-14,b.y,14,1.1)}
  b.lean*=.8
 }
@@ -1100,14 +1147,15 @@ function doMove(b){
 }
 function wipeRide(b){
  if(b.crash>0)return;
- b.crash=.68;b.vy=-145;b.stun=.5;b.manual=false;b.chain=b.combo=b.buffer=b.charge=b.boost=0;b.pose=null;b.pts=max(0,b.pts-50);
- b.grounded=false;b.spin=0;b.vx*=.64;
- burstRide(b,b.x,b.y,38,1.6);callRide(b,b.bike?'BAIL!':'WIPEOUT!','-50 PTS',pink,.66);
+ b.crash=.36;b.stun=.25;b.manual=false;b.chain=b.combo=b.charge=b.boost=0;
+ b.pose=null;b.queued=false;b.trickValue=0;b.pts=max(0,b.pts-50);
+ b.grounded=false;b.spin=0;b.vx=max(128,b.vx*.82);b.vy=-118;b.airTime=0;b.readyX=false;
+ burstRide(b,b.x,b.y,38,1.6);callRide(b,b.bike?'BUMP!':'WIPEOUT!','-50 PTS',pink,.66);
  tone(126,.32,'sawtooth',.11,0,42);tone(1250,.3,'noise',.18)
 }
 function landRide(b,y){
  b.grounded=true;b.y=y;b.shock=min(1,b.vy/370);b.load=0;
- b.spin=0;b.pose=null;b.boost=0;b.vy=0;b.angle=slopeAt(b,b.wx)*.65;
+ b.spin=0;b.pose=null;b.boost=0;b.vy=0;
  burstRide(b,b.x-14,y,16,1.1);tone(b.bike?115:1700,.19,b.bike?'triangle':'noise',.18,0,b.bike?43:0);
  if(b.chain){
   b.flips+=b.chain;b.combo=min(5,b.combo+1);b.bestCombo=max(b.combo,b.bestCombo);b.land=b.time;
@@ -1123,7 +1171,7 @@ function tickRide(b,dt){
  for(let p of b.splashes){p.life-=dt;p.x+=(p.vx-b.vx*.83)*dt;p.y+=p.vy*dt;p.vy+=390*dt}
  b.splashes=b.splashes.filter(p=>p.life>0&&p.x>0);
  if(b.finishAt>=0){if(b.time-b.finishAt>.82)b.time=roundTime;return}
- b.buffer=max(0,b.buffer-dt);
+ b.crash=max(0,b.crash-dt);
  let before=b.wx,ang=slopeAt(b,b.wx);
  b.lean=approach(b.lean,dir,dt*7);
  if(!bike){
@@ -1137,18 +1185,17 @@ function tickRide(b,dt){
   }else b.charge=max(0,b.charge-dt*2.8)
  }
  let speed=bike?201+dir*44:188+dir*26+b.charge*34;
- if(b.crash>0){
-  b.crash-=dt;b.wx+=b.vx*dt;b.y=min(rideFloor(b,b.wx),b.y+b.vy*dt);b.vy+=620*dt;b.spin+=dt*8;
-  if(b.crash<=0){
-   b.crash=0;b.grounded=true;b.manual=false;b.vx=139;b.y=rideFloor(b,b.wx);b.vy=b.spin=b.angle=b.trickValue=0;b.shock=.75
-  }
- }else{
+ {
   if(ground){
    b.vx=clamp(b.vx+((speed-b.vx)*2.9+sin(ang)*(bike?124:77))*dt,120,264);
-   if(b.buffer>0)launchRide(b,true)
+
   }
   b.wx+=b.vx*dt;
   let i=rampAt(before),lip=jumps[i],floorY=rideFloor(b,b.wx);
+  // Roll off a bus or stack without snapping the wheels back onto the road.
+  if(bike&&b.grounded&&floorY>b.y+6&&before>lip){
+   b.grounded=false;b.manual=false;b.readyX=false;b.vy=0;b.airTime=0
+  }
   if(ground&&bike&&b.grounded&&before<=lip&&b.wx>lip){
    b.y=rampY(lip);b.wx=lip;launchRide(b,false);b.wx=before+b.vx*dt
   }
@@ -1157,7 +1204,7 @@ function tickRide(b,dt){
    // Damped suspension reacts to landings and changes in slope.
    b.load+=(-184*b.shock-14*b.load)*dt;b.shock+=b.load*dt;
    let wheel=bike&&dir<0&&abs(ang)<.13;
-   b.angle=approach(b.angle,ang-(wheel?.47:0),dt*15);
+   b.angle=approach(b.angle,ang-(wheel?.47:0),dt*19);
    if(wheel){b.wheels+=dt;if(b.wheels>.68){b.wheels=0;b.pts+=60;callRide(b,'WHEELIE','+60 PTS',aqua,.5)}}else b.wheels=0;
    if(random()<dt*(bike?24:81))burstRide(b,b.x-24,b.y-4,bike?1:3,bike?.52:1+b.charge*.62)
   }else{
@@ -1175,6 +1222,9 @@ function tickRide(b,dt){
     }
    }
    if((b.pose||b.boost)&&random()<dt*48)burstRide(b,b.x-18,b.y-4,1,.22,'gold')
+   // Repeated presses must never push the rider or the flip through the HUD.
+   let ceiling=bike?114:95;
+   if(b.y<ceiling){b.y=ceiling;b.vy=max(0,b.vy)}
    if(b.vy>0&&b.y>=floorY){
     if(b.pose&&b.pose.f<.73)wipeRide(b);
     else{if(b.pose){b.chain++;b.trickName=(bike?movesBike:movesSurf)[b.pose.k];b.trickValue=(b.trickValue||0)+160}landRide(b,floorY)}
@@ -1182,12 +1232,14 @@ function tickRide(b,dt){
   }
   for(let g of b.gates){
    if(g.passed)continue;
-   let r=g.at-b.wx;
-   if(r<=0){
-    g.passed=true;
-    if(b.y>(bike?g.kind==='bus'?190:211:seaY(g.at)-32)){wipeRide(b);break}
-    else{b.pts+=75;b.shimmer=.15}
+   const gate=bike?(g.kind==='bus'?g.lip+23:g.kind==='tyres'?g.lip+48:g.at):g.at;
+   if(b.wx<gate)continue;
+   g.passed=true;
+   let clearance=bike?(g.kind==='bus'?198:g.kind==='tyres'?213:222):seaY(g.at)-28;
+   if(!b.manual||b.grounded||b.y>clearance){
+    wipeRide(b);break
    }
+   b.pts+=75;b.shimmer=.15
   }
   for(let o of b.things)if(!o.done&&abs(o.x-b.wx)<19&&abs(o.y-(b.y-(bike?31:25)))<(o.x===b.gates[o.gate].at?26:30)&&b.crash<=0&&!b.grounded&&b.manual){
    o.done=true;b.total++;b.pts+=b.boost?60:30;b.scoreFlash=.2;
@@ -1231,7 +1283,7 @@ function tyreRide(x,y,a){
 function moto(x,y,a,t,rider=true,b=null){
  let up=b?.shock||0,lean=b?.lean||0,p=b?.pose,k=p?p.k:-1,F=p?sin(PI*p.f)**.75:0;
  const crouch=up*5,turn=b?.spin||0;
- let raised=b?.grounded?max(0,-sin(a-slopeAt(b,b.wx))*23):0;
+ let raised=b?.grounded?clamp(-sin(a-slopeAt(b,b.wx))*23,0,11):0;
  c.save();c.translate(round(x),round(y-31-raised));c.rotate(a+turn);c.translate(0,31);
  const rear=-24,front=24,rim=b?.anim||0;
  tyreRide(rear,-15,rim);tyreRide(front,-15,rim);
@@ -1325,7 +1377,7 @@ function particlesRide(b){
  }
 }
 function stuntRoad(b){
- const cam=b.cam;
+ const cam=round(b.cam);
  tourBack(b);
  if(b.wx>motoSwap-80){
   let bx=-round(b.cam*.34)%710;
@@ -1334,23 +1386,33 @@ function stuntRoad(b){
    for(let j=0;j<4;j++)R(x+235+j*19,185,3,39,'#4c2744')
   }
  }
- // Long shadows and lane markings move at ground speed.
- for(let px=0;px<W;px+=2){
+ const page=floor(cam/544);
+ for(let n=page;n<=page+1;n++){
+  layer('pavement'+n,544,H,()=>paintPavement(b,n*544),n*544-cam,0)
+ }
+ for(let g of b.gates){
+  let x=g.lip-cam;if(x< -240||x>W+160)continue;
+  if(g.kind==='bus')deckerBus(x+24,240)
+ }
+ drawRoadObjects(b,cam)
+}
+function paintPavement(b,cam){
+ for(let px=0;px<544;px++){
   let wx=px+cam,desert=wx>motoSwap,i=rampAt(wx),gap=wx-jumps[i];
   if((i===5||i===7)&&gap>4&&gap<133){
-   R(px,242,2,65,'#4a2040');R(px,255+round(5*sin(wx/11)),2,74,'#291633');continue
+   R(px,242,1,65,'#4a2040');R(px,255+round(5*sin(wx/11)),1,74,'#291633');continue
   }
   let y=round(rampY(wx));
-  R(px,y,2,H-y,desert?'#87363e':'#35284f');R(px,y,2,2,desert?'#ffe78f':'#b0c4e9');
-  R(px,y+2,2,5,desert?'#d26645':'#5b5377');R(px,y+7,2,2,desert?'#ff9958':'#181731');
+  R(px,y,1,H-y,desert?'#87363e':'#35284f');R(px,y,1,2,desert?'#ffe78f':'#b0c4e9');
+  R(px,y+2,1,5,desert?'#d26645':'#5b5377');R(px,y+7,1,2,desert?'#ff9958':'#181731');
   if(desert){
-    R(px,y+13+round(sin(wx*.04)*3),2,3,'#b74c3e');R(px,y+31+round(sin(wx*.05)*4),2,48,'#5a2740')
+    R(px,y+13+round(sin(wx*.04)*3),1,3,'#b74c3e');R(px,y+31+round(sin(wx*.05)*4),1,48,'#5a2740')
   }else{
-    for(let e=0;e<4;e++)R(px,y+14+e*10,2,2,'#241e3a');
-    if(floor(wx/6)%5===0)R(px,y+10,2,6,'#211a33')
+    for(let e=0;e<4;e++)R(px,y+14+e*10,1,2,'#241e3a');
+    if(floor(wx/6)%5===0)R(px,y+10,1,6,'#211a33')
   }
   if(gap<0&&gap> -126){
-    R(px,y,2,5,floor(wx/10)%2?gold:K);R(px,y+6,2,2,'#eb6342')
+    R(px,y,1,5,floor(wx/10)%2?gold:K);R(px,y+6,1,2,'#eb6342')
   }
  }
  for(let g of b.gates){
@@ -1359,7 +1421,7 @@ function stuntRoad(b){
    let px=x-94+j*27,Y=rampY(g.lip-94+j*27)+10;
    for(let k=0;k<3;k++)line(px+k,Y+11,px+k+7,Y+2,gold,2)
   }
-  if(g.kind==='bus')deckerBus(x+24,240);
+
   if(g.kind==='tyres'){
    for(let e=0;e<3;e++)for(let r=0;r<(e===1?3:2);r++){
     let X=x+57+e*23,Y=231-r*9;
@@ -1369,18 +1431,14 @@ function stuntRoad(b){
   }
   if(g.kind==='gap')for(let u of [0,134]){R(x+u,233,4,69,'#ffa759');R(x+u+4,238,3,66,'#cf5240')}
  }
+}
+function drawRoadObjects(b,cam){
  if(291-cam>-60&&291-cam<600)roadSign(291-cam,'LONDON','#116348');
  if(2540-cam>-60&&2540-cam<600)roadSign(2540-cam,'USA','#116348');
  if(legEnd-cam<600)finishLine(legEnd-cam);
  paintLoot(b);
- if(b.crash>0){
-  let f=1-b.crash/.68;
-  moto(b.x+f*36,b.y-8,b.spin,b.time,false);
-  c.save();c.translate(round(b.x-17-f*45),round(b.y-24-sin(PI*f)*41));c.rotate(-f*PI*2);sprite(0,22,2,1,0,true,1,false,true);c.restore()
- }else{
-  if(b.grounded)oval(b.x,b.y+1,35,2,'#1d1423');
-  moto(b.x,b.y,b.angle,b.time,true,b)
- }
+ if(b.grounded)oval(b.x,b.y+1,35,2,'#1d1423');
+ moto(b.x,b.y,b.angle-.18*sin(PI*b.crash/.36),b.time,true,b)
  particlesRide(b)
 }
 function beaches(){
@@ -1519,7 +1577,7 @@ function rideHUD(b){
   let w=max(150,title.length*14+22);
   box(531-w,42,w,36,D,col,1);label(title,531-w*.5,47,2,col);txt(sub,531-w*.5,66,1,cream,'center',1)
  }
- if((b.grounded||!b.manual&&b.airTime<.14)&&dist<.92&&dist>.33&&b.crash<=0){
+ if((b.grounded||!b.manual)&&dist<.81&&dist>.26&&b.crash<=0){
   box(b.x-29,b.y-102,58,16,gold,D,1);txt('JUMP!',b.x,b.y-97,1,D,'center',1)
  }
  if(b.scoreFlash>0){R(249,28,98,2,gold);star(342,19,2,cream)}
@@ -1623,7 +1681,7 @@ function finishLine(x){
  box(x-30,178,60,14,gold,D,1);txt('FINISH',x,182,1,D,'center',1)
 }
 function tourBack(b){
- const f=clamp((b.cam+272-motoSwap+250)/500,0,1),mid=-round(b.cam*.45)%620;
+ const f=clamp((b.cam+272-motoSwap+250)/500,0,1),mid=-((round(b.cam*.45)%620+620)%620);
  if(f<1){layer('motoUK',W,H,ukSky);for(let j=0;j<2;j++)layer('motoUKmid',620,250,ukMid,mid+j*620)}
  if(f>0){c.save();c.globalAlpha=f;layer('motoUS',W,H,usSky);for(let j=0;j<2;j++)layer('motoUSmid',620,250,usMid,mid+j*620);c.restore()}
 }
@@ -1662,7 +1720,7 @@ function paintThings(b){
 function bonusGuide(b){
  let tap=coarse;
  if(sel==0)return tap?'HOLD LIFT TO CLIMB. RELEASE TO DIVE.':'HOLD SPACE TO CLIMB. RELEASE TO DIVE.';
- if(sel==2)return tap?'JUMP AT STRIPES. TAP TRICK IN THE AIR.':'SPACE JUMPS. X TRICKS. ARROWS + X FLIP.';
+ if(sel==2)return tap?'TAP JUMP ANYTIME. TRICK IN THE AIR.':'SPACE JUMPS ANYTIME. X TRICKS IN THE AIR.';
  if(sel===1)return tap?'HOLD CARVE. JUMP THEN TAP TRICK.':'HOLD X TO CARVE. SPACE JUMPS. X TRICKS.';
  return tap?'JUMP THEN TRICK. LINK TRICKS FOR A COMBO.':'SPACE JUMPS. X IN THE AIR CHAINS TRICKS.'
 }
@@ -1701,9 +1759,10 @@ function drawBonus(){
   txt(b.practice?'PRACTICE COMPLETE':success?'SHIELD EARNED!':'KEEP YOUR POINTS AND CONTINUE',272,141,1,aqua,'center',1)
  }
  primary(175,ready?'LET\'S GO':paused?'RESUME':b.practice?'PLAYERS':'CONTINUE',ready?playBonus:paused?pause:closeBonus,183);
- if(ready||paused)secondary(215,b.practice?'PLAYER SELECT':'BACK TO TOUR',closeBonus);
+ if(ready||paused)secondary(215,miniOnly?'MINI GAMES':b.practice?'PLAYER SELECT':'BACK TO TOUR',closeBonus);
  else if(b.practice)secondary(215,'PLAY AGAIN',()=>openBonus(true));
  else txt('BACK TO CASTLE TOWERS',272,221,1,gold);
+ if(miniOnly&&!coarse)txt('R RESTART   1-4 SWITCH GAME',272,247,1,gold);
 }
 
 const tricks=['KICKFLIP','360 SHOVE-IT','BACKFLIP','DOUBLE FLIP'];
@@ -1794,7 +1853,7 @@ function advanceTally(){
  if(!tally)return;
  if(clock-tally.at<rollTime){tally.at=clock-rollTime;tally.beat=24;tally.next=(audio?.currentTime||0)+.01;return}
  const side=tally.side;endTally();
- if(side)closeBonus();else if(mode==='clear')forward()
+ if(side){if(miniOnly)miniRetry();else closeBonus()}else if(mode==='clear')forward()
 }
 // Two original victory cues. The last downbeat lands on the completed count.
 function playFanfare(){
@@ -1862,15 +1921,41 @@ function drawTally(){
    star(56+j*430+cos(i*2.4)*r,55+sin(i*2.4)*r+v*v*19,v<1?2:1,i%2?aqua:gold)
   }
  }
- let action=a.side?(bonus.practice?'PLAYERS':'CONTINUE'):stage==2?'SHOWTIME':'NEXT STAGE';
+ let action=miniOnly?'PLAY AGAIN':a.side?(bonus.practice?'PLAYERS':'CONTINUE'):stage==2?'SHOWTIME':'NEXT STAGE';
  primary(249,done?action:'SKIP COUNT',advanceTally,178);
- if(a.side&&bonus.practice)secondary(281,'PLAY AGAIN',()=>openBonus(true));
+ if(miniOnly)secondary(281,'MINI GAMES',miniChoose);
+ else if(a.side&&bonus.practice)secondary(281,'PLAY AGAIN',()=>openBonus(true));
  else txt(done?'ENTER TO CONTINUE':'COUNTING POINTS',272,287,1,cream)
 }
 
-// Direct practice links never alter the saved campaign unlock.
-if(typeof location!=='undefined'){
- const take=[ '#marty','#joel','#michael','#luke' ].indexOf(location.hash.toLowerCase());
- if(take>=0){sel=take;unlocked=true;openBonus(true)}
+// Practice pages stay separate from campaign progress, including after a retry.
+const games=['marty','joel','michael','luke'];
+const requested=typeof location==='undefined'?'':(new URLSearchParams(location.search).get('mini')||location.hash.slice(1)).toLowerCase();
+const miniOnly=games.includes(requested)||requested==='all';
+function miniGo(n){
+ clearKeys();tally=null;sel=n;openBonus(true);
+ if(typeof history!=='undefined')history.replaceState(null,'','?mini='+games[n]);
+ if(typeof document!=='undefined')document.title=band[n][0]+' / '+titles[n]+' | UNITED Soundcheck Game'
 }
+function miniChoose(){
+ clearKeys();tally=null;mode='minis';bonus=null;
+ if(typeof history!=='undefined')history.replaceState(null,'','?mini=all');
+ document.title='Mini Games | UNITED Soundcheck Game'
+}
+function miniScreen(){
+ scenery(0,0);R(0,0,W,H,'#1009298e');mark(210,18,124);
+ label('MINI GAMES',272,56,3,gold);
+ for(let n=0;n<4;n++){
+  const x=25+n*125,focus=n===sel,A=band[n][4];
+  box(x,96,119,147,focus?'#332453':'#191634',focus?gold:'#8068ac',2);
+  txt(String(n+1),x+12,105,1,A,'center',1);
+  glow(x+59,156,49,A+'66');sprite(x+59,195,n,2);
+  txt(band[n][0],x+59,202,1,cream,'center',1,2);
+  txt(titles[n],x+59,223,1,focus?gold:aqua,'center',1);
+  button(x,96,119,147,()=>miniGo(n))
+ }
+ label(coarse?'TAP A GAME':'PRESS 1 TO 4 OR PICK A GAME',272,269,1,cream)
+}
+function miniRetry(){openBonus(true);playBonus()}
+if(miniOnly){if(requested==='all')miniChoose();else miniGo(games.indexOf(requested))}
 </script></body></html>
