@@ -477,6 +477,14 @@ const conversations=[
   ['JOEL',["HEY TAYA, YOU WANNA","SING ON A SONG?"],1.98],
   ['TAYA',["YEAH, SURE.","WHAT'S IT CALLED?"],1.76],
   ['JOEL',["OCEANS.","NOTHING MAJOR."],2.16]
+ ],
+ null, // Michael has no guest yet.
+ [
+  ['LUKE',["WHAT ARE WE OPENING","WITH TONIGHT?"],2.04],
+  ['JD',["ONE WAY."],1.29],
+  ['LUKE',["AND CLOSING WITH?"],1.47],
+  ['JD',["ONE WAY."],1.91],
+  ['LUKE',["RIGHTO."],1.42]
  ]
 ];
 const instantText=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -494,7 +502,7 @@ function pageTiming(lines){
  }
  return times
 }
-const revealTimes=conversations.map(scene=>scene.map(([,lines])=>pageTiming(lines)));
+const revealTimes=conversations.map(scene=>scene?.map(([,lines])=>pageTiming(lines)));
 function typingEnd(){return revealTimes[sel][songPage].at(-1)}
 function pageEnd(){return typingEnd()+conversations[sel][songPage][2]}
 function stepSong(){
@@ -724,8 +732,113 @@ function beachConversation(times){
  sprite(150,253,1,3,0,false,1,moving&&songPage!==1&&talking&&floor(songTime*8)%2===1);
  beachGuest(352,254,3,songPage===1,songPage===2&&songTime>typingEnd()+.24)
 }
+// JD holds the microphone low until he answers. The same drawing is used in
+// Hills District and in the dressing room, with integer pixel coordinates.
+function drawJD(x,y,scale=1,answer=false){
+ const black='#191523',tee='#272234',rim='#695178',skin='#ffbb86',light='#ffe2ad';
+ const live=mode==='song'&&!instantText;
+ const lift=answer?(live?min(1,songTime*7):1):0;
+ const speaking=live&&answer&&songTime<typingEnd()+.12;
+ const blink=!instantText&&clock%3.5<.095;
+ c.save();c.translate(round(x),y);c.scale(scale,scale);
+ for(let d of [-1,1]){
+  let u=d*5;
+  line(d*3-3,-13,u-3,-5,K,7);line(d*3-2,-12,u-2,-5,'#34334d',5);
+  box(u-6,-5,10,5,K,K,1);R(u-5,-4,6,2,'#473952');R(u-5,-2,8,1,cream)
+ }
+ // Long oversized tee, sleeve folds, watch and wrist band.
+ box(-10,-25,21,17,black,K,1);R(-8,-23,16,12,tee);
+ R(-8,-15,2,5,'#43334c');R(6,-18,2,9,black);R(-6,-10,8,1,'#423548');
+ R(-5,-24,9,3,skin);R(-4,-21,6,1,rim);
+ for(let d of [-1,1]){
+  line(7*d-3,-24,11*d-3,-19,K,7);line(7*d-2,-23,11*d-2,-19,tee,5)
+ }
+ box(9,-15,6,9,skin,K,1);R(10,-11,5,3,black);R(11,-11,2,1,'#a8bacb');
+ // Curls are shaded in overlapping locks, with warm edges under the lights.
+ c.save();c.translate(0,answer&&live&&songTime<.25?-1:0);
+ const locks=[[-6,-39,5,5],[-10,-34,3,6],[-11,-28,3,5],[-9,-23,4,5],[-7,-18,3,3],
+  [0,-41,6,4],[5,-39,5,5],[9,-34,4,6],[10,-28,4,5],[12,-23,3,5],[8,-21,4,6],[6,-17,3,4]];
+ for(let edge of [1,0])for(const [u,v,w,h] of locks){
+  oval(u,v,w+edge,h+edge,edge?K:'#412135');
+  if(!edge){
+   oval(u-1,v-1,w-1,h-1,'#593040');
+   R(u-2,v-2,2,3,'#864336');R(u,v,2,2,'#aa603b');R(u-1,v+2,2,1,'#763738')
+  }
+ }
+ R(-10,-37,17,12,K);R(-8,-28,14,7,K);
+ R(-9,-36,15,10,skin);R(-7,-29,12,7,skin);R(-8,-36,11,8,light);
+ R(5,-31,3,5,skin);R(6,-30,2,2,'#da8155');
+ for(let j=0;j<4;j++){
+  R(-10+j,-36-j,5,2,'#412135');R(1+j,-39+j,5,3,'#412135');
+  R(6+j,-27+j*2,2,4,'#713942')
+ }
+ R(-6,-40,5,1,'#b36239');R(-8,-39,3,1,'#8d4d36');
+ // Round wire frames and a narrow bridge.
+ R(-5,-32,6,1,K);R(4,-32,4,1,K);
+ for(let u of [-7,1]){
+  R(u-2,-35,5,1,K);R(u-2,-29,5,1,K);
+  R(u-3,-34,1,5,K);R(u+3,-34,1,5,K);
+  R(u-2,-34,5,5,'#ffe2c2');R(u+1,-34,2,1,'#fffdf3');
+  R(u-1,-33,2,blink?1:3,K);R(u-2,-34,2,1,'#b5e9e9')
+ }
+ R(-6,-27,7,1,'#763c34');R(-6,-26,7,2,K);
+ R(-5,-26,5,1,cream);R(-4,-23,4,1,'#9f5843');
+ if(speaking&&floor(songTime*11)%2){R(-5,-25,5,2,K);R(-4,-24,3,1,'#f17c60')}
+ c.restore();
+ const my=-15-round(6*lift);
+ line(-13,-16,-17,my,K,6);line(-12,-15,-16,my+1,skin,4);
+ line(-17,my-5,-13,my+7,K,3);line(-16,my-4,-12,my+6,'#6f6683',1);
+ oval(-16,my-5,4,4,K);R(-18,my-7,4,2,'#514862');R(-18,my-3,5,1,aqua);
+ box(-18,my,6,5,skin,K,1);R(-17,my+1,4,1,light);
+ c.restore()
+}
+function sideStage(){
+ R(0,0,W,H,grad(0,235,['#0b0924','#30215b','#7f3473','#281d4c']));
+ for(let x=0;x<W;x+=16){R(x,0,7,229,'#130d352e');R(x,0,2,229,'#ffc0d917')}
+ for(let d of [-1,1]){
+  const x=272+d*227;
+  for(let y=0;y<215;y+=18){
+   line(x,y,x+16,y+16,'#64577d',2);line(x+16,y,x,y+16,'#64577d',2)
+  }
+  for(let j of [0,16]){R(x+j,0,3,215,'#252243');R(x+j,0,1,215,'#b5b2d7')}
+  for(let y of [31,73,115]){
+   box(x+1,y,16,14,K,K,1);oval(x+9,y+7,5,5,d<0?aqua:pink);
+   glow(x+9,y+7,30,d<0?'#2ef9fda8':'#ff629ca8')
+  }
+  for(let j=0;j<186;j++)R(x+9-(d===1?.77:-.36)*j,37+j,3+.41*j,1,d<0?'#6cfaff19':'#ffbcb328');
+ }
+ for(let x of [4,431]){
+  for(let i=0;i<3;i++)amp(x,167+i*19,108);
+ }
+ R(0,224,W,82,grad(224,273,['#544376','#221a43','#150f2b']));
+ R(0,224,W,3,'#9982ad');
+ for(let x=0;x<W;x+=43)line(x,227,x+(x-270)*.33,271,'#221835',2);
+ for(let i=0;i<82;i++)R(rand(i)*W,228+rand(i+22)*38,5+rand(i+8)*26,1,'#d1bfff21');
+ // A handwritten setlist taped to the front of a wheeled road case.
+ for(let x of [218,289])oval(x,239,5,5,K);
+ box(204,167,100,70,'#242040',K,2);
+ for(let y of [170,186,232]){R(206,y,96,3,'#817a9f');R(206,y,96,1,'#c8c8e1')}
+ for(let x of [208,294]){R(x,170,3,65,'#867997');box(x-2,183,8,12,'#c2b7d0',K,1)}
+ box(216,174,76,51,cream,'#4a3151',1);R(242,171,23,6,'#da9363');
+ txt('SETLIST',254,181,1,D,'center',1);R(225,192,58,1,'#df9d79');
+ for(let y of [197,211]){txt(y===197?'1.':'2.',221,y,1,'#805070','left');R(236,y+7,49,1,'#decdbd')}
+ mark(211,119,86);
+ oval(142,254,53,6,K);oval(366,254,54,6,K)
+}
+function setlistScene(){
+ layer('sideStage',W,H,sideStage);
+ const answer=songPage===1||songPage===3;
+ const talking=!instantText&&!answer&&songTime<typingEnd()&&floor(songTime*9)%2===1;
+ sprite(142,254,3,3,0,false,1,talking);
+ drawJD(366,254,3,answer);
+ for(let n=0;n<2;n++){
+  const page=1+n*2;
+  if(songPage>page||songPage===page&&songTime>typingEnd()+.1)txt('ONE WAY',260,197+n*14,1,D,'center',1)
+ }
+}
 function guestStop(){
- if(sel===1)beachGuest(guestX,ground,1);
+ if(sel===3)drawJD(guestX,ground);
+ else if(sel===1)beachGuest(guestX,ground,1);
  else songwriter(guestX,ground);
  if(heardSong)return;
  const near=songNearby();
@@ -734,7 +847,8 @@ function guestStop(){
 }
 function songPanel(){
  // Leave the bench out of the background cache for the writing frames.
- if(sel===1)layer('oceanScene',W,H,oceanPostcard);
+ if(sel===3)setlistScene();
+ else if(sel===1)layer('oceanScene',W,H,oceanPostcard);
  else layer('benchScene',W,H,()=>{
   c.imageSmoothingEnabled=false;skyline(0);venue(184,210,false);
   for(const x of [15,54,512,542])tree(x,221,99-x%31);
@@ -749,8 +863,8 @@ function songPanel(){
  const scene=conversations[sel],[who,lines]=scene[songPage],player=who===band[sel][0];
  const times=revealTimes[sel][songPage],typing=!instantText&&songTime<typingEnd();
  if(sel===0)songwriter(352,254,3,songPage===3&&songTime>typingEnd()+.42,!player&&songTime<typingEnd());
- else beachConversation(times);
- const width=350,x=player?48:sel===1?76:146,tail=player?149:352,mid=x+width/2,col=player?aqua:gold;
+ else if(sel===1)beachConversation(times);
+ const width=350,x=player?48:sel===1?76:146,tail=sel===3?(player?142:366):(player?149:352),mid=x+width/2,col=player?aqua:gold;
  c.save();
  if(!instantText)c.translate(0,round(5*max(0,1-songTime/.105)**2));
  // Stepped border, short tail and offset shadow.
@@ -2388,7 +2502,7 @@ if(miniOnly){if(requested==='all')miniChoose();else miniGo(games.indexOf(request
 else if(typeof location!=='undefined'){
  // Deep links open the tour within talking distance. Wait for Up or a tap.
  const guest=new URLSearchParams(location.search).get('guest');
- const player=['reuben','taya'].indexOf(guest);
+ const player=conversations.findIndex(scene=>scene?.some(([name])=>name.toLowerCase()===guest&&!games.includes(guest)));
  if(player>=0){sel=player;start();hero.x=guestX-70}
 }
 </script></body></html>
