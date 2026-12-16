@@ -851,7 +851,7 @@ function finish(){
  reportLevel();
  startTally(false);
 }
-function saveBest(){if(!showcase&&!arena?.practice&&!((wingPlayer>=0||foodPlayer>=0||curtainPlayer>=0)&&!tourRun)&&score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
+function saveBest(){if(!showcase&&!arena?.practice&&!((wingPlayer>=0||foodPlayer>=0||curtainPlayer>=0||impPlayer>=0)&&!tourRun)&&score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
 function retry(){if(loss)cutBand();loss=null;if(showcase)return playScene();if(arena)return enterArena(arena.practice,arena.save);({score,notes,signed,gear,elapsed}=levelStats);begin()}
 function forward(){if(tally){advanceTally();return}if(mode=='clear'){stage++;begin()}else if(mode=='over')retry();else if(mode=='win')showcase==='victory'?playScene():arena?.practice?bossSelect():home();else if(mode=='pause')pause();else if(mode=='help')mode=lastMenu;else if(mode=='menu')start()}
 function pause(){clearKeys();if(mode==='cinema')return moviePause();if(mode==='peak')return pausePeak();if(mode=='bonus'){bonus.state=bonus.state=='run'?'paused':bonus.state=='paused'?'run':bonus.state;return}if(mode=='play'){
@@ -1307,6 +1307,44 @@ function wingAudio(){
  if(random()<.035+.08*peak)tone(900+random()*330,.37,'sine',.019*swell,.01,1450+random()*360)
 }
 
+// One warning or flying red note at a time. A new stage starts with fresh foes.
+const redNote=4,impRed='#ff273e';
+function impSafeSpot(){
+ return nearDoor()||hero.ground&&hero.y===ground&&(byArcade()||byCinema())
+}
+function impAttack(){
+ const h=hero;
+ let e=foes.find(f=>!f.dead&&f.windup);
+ const safe=h.inv>0||h.y>ground+5||impSafeSpot();
+ if(e){
+  const dx=h.x-e.x,dy=h.y-20-e.y,d=Math.hypot(dx,dy);
+  if(safe||e.x<cam+16||e.x>cam+W-16||d<62||d>315){
+   e.windup=null;e.ready=t+.65;return
+  }
+  if(t<e.windup)return;
+  // Aim once on release. Jumping or changing direction can dodge the note.
+  e.windup=null;e.ready=t+2.3-stage*.2;
+  const speed=158+stage*23;
+  shots.push({kind:redNote,x:e.x,y:e.y,v:dx*speed/d,vy:dy*speed/d,life:330/speed});
+  tone(590,.17,'sawtooth',.065,0,155);
+  return
+ }
+ if(safe||shots.some(a=>a.kind===redNote))return;
+ let nearest=268;
+ for(const f of foes){
+  if(f.dead||f.type!=='imp'||f.ready>t||f.x<cam+20||f.x>cam+W-20)continue;
+  const d=Math.hypot(h.x-f.x,h.y-20-f.y);
+  if(d>=106&&d<nearest){e=f;nearest=d}
+ }
+ if(e){
+  e.windup=t+.63-stage*.08;
+  tone(330,.14,'triangle',.14,0,660)
+ }
+}
+function blockNote(p){
+ if(p.life<=0)return;
+ p.life=0;spark(p.x,p.y,aqua,6);tone(1046,.1,'triangle',.13,0,1568)
+}
 function update(dt){
  if(showcase==='fall'&&cp===hero.x&&hero.ground&&hero.inv<.85)return sceneMenu();
  if(arena&&arena.state!=='fight'){stackTick(dt);return}
@@ -1356,18 +1394,26 @@ function update(dt){
  }else if(e.type=='imp'){
  e.x=e.home+sin(t*2+e.phase)*54;e.y=e.base+sin(t*3+e.phase)*36;
  if(abs(dx)<21&&abs(h.y-20-e.y)<29){if(h.vy>0&&h.y<e.y+8){hit(e);h.vy=-270;h.jumps=1}else hurt(false,e.x)}
-
-
-
-
  }}
  if(loss)return;
- for(let a of shots){if(loss)return;a.age+=dt;if(a.kind===0){swingMic(a,dt);continue}a.life-=dt;a.x+=dt*a.v;a.y+=dt*(a.vy||0);if(a.rate)a.r+=dt*a.rate;
- if(a.kind==4){if(abs(a.x-h.x)<16&&abs(a.y-h.y+20)<22){a.life=0;hurt(false,a.x)}continue}
+ impAttack();
+ // Resolve all four instruments before checking red notes against the player.
+ for(let a of shots){
+  if(a.kind===redNote)continue;
+  a.age+=dt;if(a.kind===0){swingMic(a,dt);continue}
+  a.life-=dt;a.x+=dt*a.v;a.y+=dt*(a.vy||0);if(a.rate)a.r+=dt*a.rate;
  for(let e of foes){if(e.dead||a.seen.includes(e))continue;
  let dx=abs(e.x-a.x),dy=abs(e.y-(e.type=='press'?22:0)-a.y);
  if(dx*dx+dy*dy<(a.r+18)**2||a.kind==1&&dx<a.r&&dy<66||a.kind==2&&dx<27&&dy<43){hit(e);a.seen.push(e)}}
- for(let p of shots)if(p.kind==4&&Math.hypot(p.x-a.x,p.y-a.y)<a.r+9)p.life=0
+  for(let p of shots)if(p.kind===redNote&&Math.hypot(p.x-a.x,p.y-a.y)<a.r+9)blockNote(p)
+ }
+ for(const p of shots){
+  if(p.kind!==redNote||p.life<=0)continue;
+  p.life-=dt;p.x+=p.v*dt;p.y+=p.vy*dt;
+  if(p.life<=0||p.y>ground+6||p.y<0||p.x<cam-12||p.x>cam+W+12||impSafeSpot()){p.life=0;continue}
+  if(abs(p.x-h.x)<14&&abs(p.y-h.y+20)<21){
+   p.life=0;hurt(false,p.x);if(loss)return
+  }
  }
  shots=shots.filter(a=>a.life>0);
  for(let a of fx){a.x+=a.v*dt;a.y+=a.vy*dt;if(!a.str)a.vy+=dt*310;a.life-=dt}fx=fx.filter(a=>a.life>0);
@@ -1420,10 +1466,19 @@ function person(x,y,press,done){
  else{R(6,-34,4,15,'#673348');R(-12,-22,11,11,cream);R(-11,-20,8,1,pink);if(done)heart(0,-51+sin(clock*4)*2);else R(-14,-26,2,10,gold)}
  c.restore()
 }
+function drawRedNote(p){
+ for(let j=1;j<=4;j++)R(p.x-p.v*.035*j-2,p.y-p.vy*.035*j-2,6-j,6-j,j<3?impRed:'#ff7651');
+ glow(p.x,p.y,21,'#ff142bbd');note(p.x,p.y,impRed,1.35)
+}
 function imp(e){
+ if(e.windup){
+  glow(e.x,e.y,27,'#ff1529d0');
+  const y=e.y-26;
+  box(e.x-6,y-7,13,15,K,impRed,1);txt('!',e.x+1,y-4,1,cream,'center',1)
+ }
  c.save();c.translate(round(e.x),round(e.y));
  for(let i of [-1,1]){c.save();c.scale(i,1);let y=round(5*sin(13*clock));for(let j=0;j<10;j++)R(7+j,-6-j*.49+y,2,11-j%4,'#36143b');line(7,-4+y,16,-10+y,'#ee4874',2);R(6,-13,4,8,K);R(8,-15,2,5,'#ff924d');c.restore()}
- oval(0,0,11,11,K);oval(0,0,9,9,e.inv>0?cream:'#9d245f');R(-9,-4,19,8,'#411845');line(-7,-4,-3,-2,gold,3);line(6,-4,2,-2,gold,3);R(-4,5,2,2,cream);R(2,5,2,2,cream);
+ oval(0,0,11,11,K);oval(0,0,9,9,e.windup?impRed:e.inv>0?cream:'#9d245f');R(-9,-4,19,8,'#411845');line(-7,-4,-3,-2,gold,3);line(6,-4,2,-2,gold,3);R(-4,5,2,2,cream);R(2,5,2,2,cream);
 
  c.restore()
 }
@@ -2118,7 +2173,8 @@ function drawWorld(){
  }
  for(let a of shots){
  if(a.kind===0){drawMic(a);continue}
- let col=[aqua,'#fd985e',gold,'#cef3ff',pink][a.kind];if(a.kind>=2&&a.kind!=3){glow(a.x,a.y,18,col+'bb');note(a.x,a.y,col);if(a.kind==2)line(a.x,a.y,a.x-22*Math.sign(a.v),a.y,cream,2)}
+ if(a.kind===redNote){drawRedNote(a);continue}
+ let col=[aqua,'#fd985e',gold,'#cef3ff'][a.kind];if(a.kind===2){glow(a.x,a.y,18,col+'bb');note(a.x,a.y,col);line(a.x,a.y,a.x-22*Math.sign(a.v),a.y,cream,2)}
  else{c.globalAlpha=min(1,a.life*4);ring(a.x,a.y,a.r,col);ring(a.x,a.y,max(1,a.r-9),cream,1);
  for(let i=0;i<6;i++)note(a.x+a.r*cos(i*PI/3+t),a.y+a.r*sin(i*PI/3+t),col);c.globalAlpha=1}}
  if(passingDock)dockForeground();
@@ -2180,8 +2236,9 @@ function modal(){
  label('HOW TO PLAY',272,51,2,gold);
  txt(coarse?'STAGE 1   TAP THE GOLDEN BONUS DOOR':'STAGE 1   PRESS UP AT THE GOLDEN BONUS DOOR',272,77,1,cream,'center',1);
  let tips=coarse?['HOLD LEFT OR RIGHT TO RUN. TAP JUMP TWICE.','HOLD PLAY TO ATTACK AND SIGN AUTOGRAPHS.']:['A D OR ARROWS TO RUN. SPACE TO DOUBLE JUMP.','HOLD X TO ATTACK AND SIGN AUTOGRAPHS.'];
- tips.push('JUMP OVER FLASHES. BOUNCE ON KITS AND IMPS.','1 CD SHIELD PER STAGE. 25 NOTES HEAL YOU.');
- tips.forEach((s,i)=>txt(s,272,94+i*13,1,i<2?aqua:cream,'center',1));
+ tips.push('DODGE RED NOTES OR HIT THEM WITH YOUR INSTRUMENT.',
+  'JUMP OVER FLASHES. BOUNCE ON KITS AND IMPS.','1 CD SHIELD PER STAGE. 25 NOTES HEAL YOU.');
+ tips.forEach((s,i)=>txt(s,272,90+i*12,1,i<2?aqua:i===2?'#ff858b':cream,'center',1));
  R(87,151,370,1,'#67497d');
  let names=['MIC + BLUE TELECASTER','ERNIE BALL MUSIC MAN STINGRAY 5','GRETSCH WHITE FALCON','BLACK PEARL MASTERS'];
  for(let k=0;k<4;k++){let y=164+k*16;txt(band[k][0],83,y,1,gold,'left',1);txt(names[k],146,y,1,cream,'left');txt(band[k][3],460,y,1,aqua,'right',1)}
@@ -2452,7 +2509,7 @@ function swingMic(a,dt){
    hit(p);a.seen.push(p);spark(a.x,a.y,aqua,4)
   }
  }
- for(let p of shots)if(p.kind==4&&Math.hypot(p.x-a.x,p.y-a.y)<17)p.life=0
+ for(let p of shots)if(p.kind===redNote&&Math.hypot(p.x-a.x,p.y-a.y)<17)blockNote(p)
 }
 function drawMic(a){
  let sx=hero.x+hero.f*10,sy=hero.y-22;
@@ -6272,6 +6329,7 @@ function miniRetry(){openBonus(true);playBonus()}
 const foodPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('food'));
 const wingPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('backstage'));
 const curtainPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('curtain'));
+const impPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('imp'));
 const doorPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('door'));
 const clipRequest=typeof location==='undefined'?'':new URLSearchParams(location.search).get('scene');
 if(foodPlayer>=0&&!miniOnly){
@@ -6284,6 +6342,11 @@ if(foodPlayer>=0&&!miniOnly){
 }else if(wingPlayer>=0&&!miniOnly){
  // Unranked Stage 3 link for playtesting the full route, from truck to encore.
  sel=wingPlayer;start(true);stage=gear=2;begin()
+}else if(impPlayer>=0&&!miniOnly){
+ // Unranked practice at the first checkpoint. Wait for Resume before firing.
+ sel=impPlayer;start(true);
+ const flag=items.find(p=>p.type==='flag');flag.done=true;cp=flag.x;
+ hero.x=cp+46;cam=hero.x-176;pause()
 }else if(doorPlayer>=0&&!miniOnly){
  // Unranked shortcut for trying the approach without starting a scored tour.
  sel=doorPlayer;start(true);hero.x=doorX-198;cam=hero.x-176;
