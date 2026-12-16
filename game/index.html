@@ -3387,11 +3387,20 @@ function jumpPeak(ramp=false){
  if(ramp){b.points+=200;peakCall('BIG AIR +200',aqua)}
 }
 function finishPeak(win){
- const b=race;b.state='done';b.win=win;b.end=clock;clearKeys();
+ const b=race;
+ if(b.state!=='go')return;
+ b.state='done';b.win=win;b.end=clock;clearKeys();
  if(win)b.points+=1000+floor(b.time)*50;
  b.record=b.points>peakBest;
  if(showcase)b.record=false;
  if(b.record){peakBest=b.points;try{localStorage.peakBest=peakBest}catch{}}
+ // The cabinet record spans tours. Only this visit to Castle Towers counts here.
+ if(!room.direct&&!showcase){
+  const previous=levelStats.peak||0;
+  b.added=max(0,b.points-previous);
+  score+=b.added;
+  levelStats.peak=previous+b.added
+ }
  if(win){
   Object.assign(b,{state:'victory',roll:0,atLine:b.speed,coast:0,lane:b.x,boost:false});
   victorySound();return
@@ -3731,6 +3740,10 @@ function drawPeak(){
  if(b.state==='ready'){
   peakBack();peakLogo(274,13,5);label('SYDNEY HARBOUR',272,62,1,cream);
   box(446,9,94,21,D,gold,1);txt('BEST '+peakBest,493,16,1,gold,'center',1);
+  if(!room.direct){
+   box(170,78,204,19,D,aqua,1);
+   txt(levelStats.peak?'BEAT '+levelStats.peak+' TO ADD POINTS':'BEST RUN COUNTS TOWARDS TOUR',272,84,1,cream,'center',1)
+  }
   primary(251,coarse?'RACE':'SPACE  RACE',startPeak,184);
   R(0,282,W,24,'#100d28ee');
   txt(coarse?'STEER   /   JUMP OVER CARS   /   HOLD NITRO':'A D  STEER    SPACE  JUMP    HOLD X  NITRO',272,291,1,cream,'center',1);
@@ -3744,8 +3757,9 @@ function drawPeak(){
   if(done){
    txt(b.notes+' NOTES     '+b.passed+' PASSED     '+floor(b.z)+' M',272,132,1,aqua,'center',1);
    let v=instantText?1:clamp((clock-b.end)*1.1,0,1);
-   label(round(b.points*v)+' PTS',272,152,2,cream);
-   txt(showcase?'PREVIEW   /   SCORE NOT SAVED':(b.record?'NEW BEST ':'BEST ')+peakBest,272,177,1,gold,'center',1);
+   label(round(b.points*v)+' PTS',272,b.added==null?152:148,2,cream);
+   txt(showcase?'PREVIEW   /   SCORE NOT SAVED':(b.record?'NEW PERSONAL BEST ':'PERSONAL BEST ')+peakBest,272,b.added==null?177:168,1,gold,'center',1);
+   if(b.added!=null)txt('+'+b.added+' TO TOUR   /   TOUR BEST '+levelStats.peak,272,182,1,aqua,'center',1);
    if(won&&!instantText)for(let i=0;i<46;i++){
     let u=rand(i+7)*105;R(i%2?u:W-u,((clock-b.end)*91+rand(i)*H)%H,3,5,[gold,pink,aqua][i%3])
    }
@@ -4857,7 +4871,7 @@ function reportLevel(){
  const run=tourRun;
  if(!run||arena?.practice||miniOnly)return;
  sendStage(run,{action:'stage',stage,gear,counts:stage===2?run.last:levelCounts(),hp:hero.hp,
-  bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,points:score});
+  bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,peak:levelStats.peak||0,points:score});
  if(stage===2){
   run.table=scoreRequest().catch(()=>null);
   run.table.then(board=>{run.board=board})
