@@ -63,13 +63,16 @@ function advance(r,b,now) {
   const meal=b.meal===undefined?0:b.meal;
   const backstage=b.backstage===undefined?0:b.backstage;
   if(!valid(youth,i===0?3:0)||!valid(meal,i===1?3:0)||!valid(backstage,i===2?3:0))return false;
+  // One stage manager sign-off is available backstage. Older clients omit it.
+  const signOff=b.signOff===undefined?0:b.signOff;
+  if(!valid(signOff,i===2?1:0))return false;
   const collected=youth+meal+backstage;
   if(collected>0&&cymbals>2)return false;
   const comboPoints=collected*250+(collected===3?1000:0);
   const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
   if(now-r.at<minimum) return false;
   const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
-    comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
+    signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
   if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
