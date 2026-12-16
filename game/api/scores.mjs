@@ -1,0 +1,124 @@
+// Only the function sees the private store. Preview games have their own standings.
+import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+
+const realm = process.env.VERCEL_ENV === 'production' ? 'live' : 'preview';
+const path = 'tour/v1/' + realm + '.json';
+const lifetime = 24 * 3600000;
+const offset = 10 * 3600000; // Brisbane is UTC+10 year round.
+function season(now) {
+  const dt = new Date(now + offset);
+  const month = dt.toISOString().slice(0,7);
+  const reset = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth()+1, 1) - offset;
+  return {now, month, reset};
+}
+const valid = (n, max, min=0) => Number.isSafeInteger(n) && n >= min && n <= max;
+function checkName(s) {
+  if (typeof s !== 'string' || !/^[A-Z0-9!?' -]{1,8}$/.test(s) || s !== s.trim() || !/[A-Z0-9]/.test(s)) return false;
+  const normal = s.replace(/[0123456789!]/g,c=>'OIZEASGTBGI'['0123456789!'.indexOf(c)]);
+  return ![s,normal,normal.replace(/I/g,'L'),s.replace(/[^A-Z0-9]/g,'').replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S')].some(t=>{
+    const letters=t.replace(/[^A-Z]/g,'');
+    if(/^(ASS|BOOBS?|TURD|CRAP)$/.test(letters)) return true;
+    const word=letters.replace(/(.)\1+/g,'$1');
+    return /F[UVO]C?K|FCK|SH[IY]T|BITCH|CUNT|WANK|DICK|COCK|PENIS|PUSY|TITS|TITY|PORN|SLUT|WHORE|BLOWJOB|DILDO|SEX|NIG[AE]|NIGR|FAG|RETARD|K[IY]KE|CHINK|NAZI|HITLER|AS[HO]+LE|BASTARD|^KYS$/.test(word);
+  });
+}
+// Signed checkpoint receipts bind player, totals, order and server time to a run.
+function mac(s) {
+  return createHmac('sha256',process.env.BLOB_READ_WRITE_TOKEN).update('soundcheck/'+realm+'/v1/'+s).digest();
+}
+function sign(run) {
+  const s=Buffer.from(JSON.stringify(run)).toString('base64url');
+  return s+'.'+mac(s).toString('base64url');
+}
+function verify(ticket, now) {
+  if(typeof ticket !== 'string' || ticket.length>600) return;
+  const [s,signature,...tail]=ticket.split('.');
+  if(!signature || tail.length) return;
+  const buf=Buffer.from(signature,'base64url');
+  if(buf.length!==32 || !timingSafeEqual(mac(s),buf)) return;
+  const run=JSON.parse(Buffer.from(s,'base64url').toString());
+  if(now>=run.at && now-run.start<lifetime) return run;
+}
+// Level limits for notes, fans, photographers, imps, cymbals and hearts.
+const limits=[[97,4,2,3,3,1],[125,9,4,8,6,1],[128,9,5,8,6,2]];
+function advance(r,b,now) {
+  const i=r.stage;
+  if(i>=3 || b.stage!==i || b.gear!==i+1 || !Array.isArray(b.counts) || b.counts.length!==6 ||
+     !limits[i].every((m,j)=>valid(b.counts[j],m))) return false;
+  const [notes,fans,press,imps,cymbals,hearts]=b.counts;
+  const milestones=Math.floor((notes+r.notes)/25)-Math.floor(r.notes/25);
+  const maxHP=(r.player===1?5:4)+(i===0?1:0);
+  if(!valid(b.hp,maxHP,1) || !valid(b.bonus,i===1?[16000,95000,95000,75000][r.player]:0) ||
+     !valid(b.cinema,i===1?65000:0) || b.bonus%5 || b.cinema%50) return false;
+  const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema)/5;
+  if(now-r.at<minimum) return false;
+  const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
+    500+500+b.hp*100+b.bonus+b.cinema+(i===2?2000:0);
+  if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
+  Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
+  return true;
+}
+async function read() {
+  const blob=await get(path,{access:'private',useCache:false});
+  if(!blob) return {state:{months:{},all:[],used:{}}};
+  if(!blob.blob.etag || !blob.stream) throw Error('Incomplete standings');
+  return {state:await new Response(blob.stream).json(),etag:blob.blob.etag};
+}
+function standings(state,now,id) {
+  const info=season(now), monthly=state.months[info.month]||[];
+  const show=rows=>rows.map(({player,name,points})=>({player,name,points}));
+  return {...info,monthly:show(monthly),all:show(state.all),
+    ranks:[monthly,state.all].map(rows=>rows.findIndex(row=>row.id===id))};
+}
+function place(rows,entry) {
+  // Stable sort preserves the first player to achieve a tied score.
+  return [...rows,entry].sort((a,b)=>b.points-a.points).slice(0,10);
+}
+async function record(r,name) {
+  for(let attempt=0;attempt<5;attempt++) {
+    const {state,etag}=await read(), now=Date.now(), {month}=season(now);
+    if(now-r.start>=lifetime) return {error:'run'};
+    if(state.used[r.id]) return standings(state,now,r.id);
+    const row={id:r.id,player:r.player,name,points:r.points};
+    state.months[month]=place(state.months[month]||[],row);
+    state.all=place(state.all,row);
+    const result=standings(state,now,r.id);
+    if(result.ranks.every(i=>i<0)) return result;
+    for(const [id,until] of Object.entries(state.used)) if(now>=until) delete state.used[id];
+    state.used[r.id]=r.start+lifetime;
+    try {
+      await put(path,JSON.stringify(state),{access:'private',contentType:'application/json',
+        addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})});
+      return result;
+    } catch(e) {
+      // Two first-place claims can arrive together, even on an empty store.
+      if(etag && !(e instanceof BlobPreconditionFailedError)) throw e;
+    }
+  }
+  throw Error('Scores busy');
+}
+export default async function handler(req,res) {
+  res.setHeader('Cache-Control','private, no-store');
+  const reject=(error,status=400)=>res.status(status).json({error});
+  try {
+    if(req.method==='GET') return res.json(standings((await read()).state,Date.now()));
+    if(req.method!=='POST') return reject('method',405);
+    if(req.headers['sec-fetch-site']==='cross-site' || !/^application\/json\b/i.test(req.headers['content-type']||'') ||
+       Number(req.headers['content-length'])>2048) return reject('request');
+    const b=req.body,now=Date.now();
+    if(!b || JSON.stringify(b).length>2048) return reject('request');
+    if(b.action==='start' && valid(b.player,3)){
+      return res.json({ticket:sign({id:randomUUID(),player:b.player,start:now,at:now,stage:0,points:0,notes:0})});
+    }
+    const run=verify(b.ticket,now);
+    if(!run) return reject('run');
+    if(b.action==='stage' && advance(run,b,now)) return res.json({ticket:sign(run)});
+    if(b.action==='save' && run.stage===3) {
+      if(!checkName(b.name)) return reject('name');
+      const result=await record(run,b.name);
+      return result.error?reject(result.error):res.json(result);
+    }
+    return reject('run');
+  } catch {return reject('offline',503)}
+}
