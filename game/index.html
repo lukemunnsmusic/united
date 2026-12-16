@@ -302,7 +302,7 @@ function tone(hz,d=.1,w='square',v=.08,delay=0,to=0){
 }
 function riff(root=392){[1,1.25,1.5,2].forEach((r,i)=>tone(root*r,.25,'triangle',.32,.07*i))}
 function drums(i,s=0){if(i==0||i==3||i==4||i==7)tone(140,.19,'sine',.52,s,38);if(i==2||i==6){tone(174,.13,'triangle',.24,s,98);tone(1600,.17,'noise',.2,s)}tone(7000,i==7?.13:.05,'noise',.08,s)}
-function music(){if(arena&&mode==='play'&&arena.state!=='concert')return;if(mode==='cinema')return movieMusic();if(mode==='arcade'||mode==='peak')return arcadeMusic();if(tally){playFanfare();return}if(!audio||!sound||!['play','win','clear'].includes(mode)&&!(mode=='bonus'&&bonus.state=='run'))return;
+function music(){if(mode==='bonus'&&bonus.finishAt>=0&&!tally)return;if(arena&&mode==='play'&&arena.state!=='concert')return;if(mode==='cinema')return movieMusic();if(mode==='arcade'||mode==='peak')return arcadeMusic();if(tally){playFanfare();return}if(!audio||!sound||!['play','win','clear'].includes(mode)&&!(mode=='bonus'&&bonus.state=='run'))return;
  let time=audio.currentTime;if(nextBeat<time)nextBeat=time;
  while(nextBeat<time+.09){
  if(mode==='play'&&arena?.state==='concert'&&step>=concertBars*8)break;
@@ -1391,10 +1391,10 @@ const guestX=245;
 // Last number on each line is the reading pause after the final letter.
 const conversations=[
  [
-  ['REUBEN',["HEY MARTY, I THINK I'VE","GOT SOMETHING SPECIAL HERE."],2.08],
-  ['MARTY',["WHAT'S IT CALLED?"],1.45],
-  ['REUBEN',["MIGHTY TO SHAVE."],2.00],
-  ['MARTY',["HMM... MAYBE KEEP","WORKING ON IT BROTHER."],2.10]
+  ['MARTY',["HEY REUBS, DID YOU","GET MY EMAIL?"],1.65],
+  ['REUBEN',["YEAH. YOU'RE MY","BEST FRIEND TOO, MARTS."],2.00],
+  ['MARTY',["DID YOU LISTEN TO","THE DEMO?"],1.60],
+  ['REUBEN',["THERE WAS A DEMO?"],2.10]
  ],
  [
   ['JOEL',["HEY TAYA, YOU WANNA","SING ON A SONG?"],1.98],
@@ -1905,13 +1905,13 @@ function guestStop(){
 function benchConversation(player){
  const beat=songTime-typingEnd();
  let reaction=0;
- if(!instantText&&songPage===2&&beat>=.38){
+ if(!instantText&&songPage===1&&beat>=.38){
   if(beat<.51||beat>=1.50&&beat<1.61)reaction='blink';
   else reaction=beat<1.50?'glance':'hesitate'
  }
- if(!instantText&&songPage===3&&songTime<.45)reaction='hesitate';
+ if(!instantText&&songPage===2&&songTime<.45)reaction='hesitate';
  sprite(150,253,0,3,0,false,1,false,false,reaction);
- songwriter(352,254,3,songPage===3&&beat>.42,!player&&beat<0)
+ songwriter(352,254,3,songPage===0||songPage===3&&beat>.42,!player&&beat<0)
 }
 function songPanel(){
  // Leave the bench out of the background cache for the writing frames.
@@ -1932,7 +1932,7 @@ function songPanel(){
  const times=revealTimes[sel][songPage],typing=!instantText&&songTime<typingEnd();
  if(sel===0)benchConversation(player);
  else if(sel===1)beachConversation(times);
- const width=sel===0&&songPage===0?386:350,x=player?48:sel===1?76:321-width/2,tail=sel===3?(player?142:366):(player?149:352),mid=x+width/2,col=player?aqua:gold;
+ const width=350,x=player?48:sel===1?76:146,tail=sel===3?(player?142:366):(player?149:352),mid=x+width/2,col=player?aqua:gold;
  c.save();
  if(!instantText)c.translate(0,round(5*max(0,1-songTime/.105)**2));
  // Stepped border, short tail and offset shadow.
@@ -2444,7 +2444,7 @@ function collectSkyNote(b,o){
 }
 function openBonus(practice){tally=null;
  unlock();clearKeys();mode='bonus';
- bonus={practice,state:'ready',time:0,pts:0,total:0,x:sel==2?150:113,y:sel==2?240:152,vy:0,face:1,anim:0,
+ bonus={practice,state:'ready',finishAt:-1,time:0,pts:0,total:0,x:sel==2?150:113,y:sel==2?240:152,vy:0,face:1,anim:0,
   combo:0,bestCombo:0,landed:0,stunt:0,tag:null,height:0,rail:null,carve:0,charged:false,boost:0,trick:false,air:0,lastJump:-1,land:0,stun:0,things:[],pops:[],speed:sel==3?186:156};
  let b=bonus;
  if(sel===0){
@@ -2473,6 +2473,15 @@ function openBonus(practice){tally=null;
   for(let j=0;j<6;j++)b.things.push({type:'rail',x:113+(2+j*3.58)*b.speed+51,len:[214,196,226,206,220,226][j]});
   for(let j=0;j<3;j++)b.things.push({x:201+j*32,type:'note',up:28})
  }
+ if(practice&&finishPreview){
+  if(b.gates){
+   b.wx=legEnd-640;b.cam=b.wx-b.x;b.y=rideFloor(b,b.wx);
+   for(const g of b.gates)g.passed=g.at<b.wx
+  }else{
+   b.time=roundTime-4;
+   for(const o of b.things)o.x-=b.time*(o.speed||b.speed)
+  }
+ }
  tone(554,.25,'triangle',.25);tone(831,.26,'triangle',.22,.1)
 }
 function playBonus(){clearKeys();bonus.state='run';riff(330)}
@@ -2498,7 +2507,8 @@ function bonusKey(a,k){
  if(a==='Space')down('jump')
 }
 function bonusInput(k){
- let b=bonus;keys[k]=true;
+ let b=bonus;if(b.finishAt>=0)return;
+ keys[k]=true;
  if(sel===1||sel===2){rideInput(b,k);return}
  if(sel===0){if(k==='jump')b.vy=min(-108,b.vy);else if(k==='play')startRoll(b);return}
  if(sel!==3)return;
@@ -2529,8 +2539,44 @@ function earn(pts,x,y,what,counts=true){
  if(counts&&b.total==goals[sel])riff(554)
 }
 function deckY(){return 240}
+// Timed courses use the same clock and scroll rate as their pickups.
+// The bike and surf courses end at the last stretch of terrain, at any pace.
+const runOut=1.45;
+function finishX(b){
+ return b.gates?legEnd-b.cam:b.x+(roundTime-b.time)*b.speed
+}
+function crossFinish(b){
+ b.finishAt=b.time;
+ b.exitSpeed=b.gates?b.vx:b.speed;
+ b.exitX=b.x;
+ b.pops.length=0;
+ clearKeys();
+ if(b.total>=goals[sel])b.pts+=500;
+ riff(440)
+}
+function coastBonus(b,dt){
+ const age=b.time-b.finishAt;
+ // Ease the camera back as the player moves beyond the stripe.
+ b.x=b.exitX+min(1,age/runOut)*min(b.exitSpeed*1.08,178);
+ if(b.gates){
+  tickRide(b,dt)
+ }else{
+  for(const o of b.things)o.x-=dt*(o.speed||b.speed);
+  if(sel===3){
+   tickSkate(b,dt);
+   b.y=deckY()-b.height
+  }else{
+   b.vy=approach(b.vy,(132-b.y)*2.5,dt*6);
+   b.y=clamp(b.y+b.vy*dt,68,236)
+  }
+ }
+ if(age>=runOut-1e-6){
+  b.state='done';clearKeys();startTally(true)
+ }
+}
 function tickBonus(dt){
  let b=bonus;b.time+=dt;if(b.time-b.land>(sel===1||sel===2?3.4:2.75))b.combo=0;b.stun=max(0,b.stun-dt);
+ if(b.finishAt>=0){coastBonus(b,dt);return}
  for(let p of b.pops){p.y-=37*dt;p.time-=dt}
  b.pops=b.pops.filter(p=>p.time>0);
  if(sel==0){
@@ -2583,12 +2629,7 @@ function tickBonus(dt){
    }
   }
  }
- if(b.time>=roundTime-1e-6){
-  b.time=roundTime;
-  b.state='done';clearKeys();
-  if(b.total>=goals[sel])b.pts+=500;
-  startTally(true);
- }
+ if(finishX(b)<=b.x+1e-6)crossFinish(b)
 }
 
 // Daylight bonus backgrounds and props.
@@ -2738,7 +2779,7 @@ function park(b){
  // Paint each strip once, long enough for the full run, so nothing wraps
  // or jumps at the edges. The same clock as the rails freezes on pause.
  function pan(id,rate,top,bottom,paint){
-  const width=W+Math.ceil(roundTime*b.speed*rate);
+  const width=W+Math.ceil((roundTime+runOut+.1)*b.speed*rate);
   layer(id,width,bottom-top,()=>{
    c.translate(0,-top);paint(width)
   },-distance*rate,top)
@@ -2795,7 +2836,7 @@ function rideStart(b){
  const bike=sel===2;
  Object.assign(b,{bike,trickValue:0,x:bike?143:171,wx:0,cam:bike?-143:-171,vx:bike?128:156,angle:0,
   wheels:0,shock:0,load:0,lean:0,pose:null,spin:0,chain:0,flips:0,cycle:0,crash:0,
-  splashes:[],finishAt:-1,grounded:true,charge:0,tube:0,barrel:-1,msg:null,
+  splashes:[],grounded:true,charge:0,tube:0,barrel:-1,msg:null,
   airTime:0,readyX:false,shimmer:0,scoreFlash:0});
  b.y=rideFloor(b,0);
  b.gates=jumps.map((lip,i)=>({i,lip,at:lip+(bike?94:86),kind:bike?(['tyres','tyres','bus','tyres','tyres','gap','tyres','gap','tyres'][i]):i%3===1?'shark':'buoy'}));
@@ -2900,7 +2941,7 @@ function landRide(b,y){
  b.grounded=true;b.y=y;b.shock=min(1,b.vy/370);b.load=0;
  b.spin=0;b.pose=null;b.boost=0;b.vy=0;
  burstRide(b,b.x-14,y,16,1.1);tone(b.bike?115:1700,.19,b.bike?'triangle':'noise',.18,0,b.bike?43:0);
- if(b.chain){
+ if(b.finishAt<0&&b.chain){
   b.flips+=b.chain;b.combo=min(5,b.combo+1);b.bestCombo=max(b.combo,b.bestCombo);b.land=b.time;
   let val=(b.trickValue+(b.chain-1)*100)*b.combo;
   b.pts+=val;callRide(b,b.chain>1?b.chain+' TRICK COMBO':b.trickName,'LANDED  '+b.combo+'X   +'+val);
@@ -2913,7 +2954,6 @@ function tickRide(b,dt){
  b.shimmer=max(0,b.shimmer-dt);b.scoreFlash=max(0,b.scoreFlash-dt);
  for(let p of b.splashes){p.life-=dt;p.x+=(p.vx-b.vx*.83)*dt;p.y+=p.vy*dt;p.vy+=390*dt}
  b.splashes=b.splashes.filter(p=>p.life>0&&p.x>0);
- if(b.finishAt>=0){if(b.time-b.finishAt>.82)b.time=roundTime;return}
  b.crash=max(0,b.crash-dt);
  let before=b.wx,ang=slopeAt(b,b.wx);
  b.lean=approach(b.lean,dir,dt*7);
@@ -2961,7 +3001,7 @@ function tickRide(b,dt){
     if(p.f>=1){
      b.chain++;b.trickName=(bike?movesBike:movesSurf)[p.k];
      b.trickValue=(b.trickValue||0)+(p.k>=4?255:180);b.spin=0;b.pose=null;
-     if(b.queued){b.queued=false;doMove(b)}
+     if(b.finishAt<0&&b.queued){b.queued=false;doMove(b)}
     }
    }
    if((b.pose||b.boost)&&random()<dt*48)burstRide(b,b.x-18,b.y-4,1,.22,'gold')
@@ -2969,7 +3009,7 @@ function tickRide(b,dt){
    let ceiling=bike?114:95;
    if(b.y<ceiling){b.y=ceiling;b.vy=max(0,b.vy)}
    if(b.vy>0&&b.y>=floorY){
-    if(b.pose&&b.pose.f<.73)wipeRide(b);
+    if(b.finishAt<0&&b.pose&&b.pose.f<.73)wipeRide(b);
     else{if(b.pose){b.chain++;b.trickName=(bike?movesBike:movesSurf)[b.pose.k];b.trickValue=(b.trickValue||0)+160}landRide(b,floorY)}
    }
   }
@@ -2991,7 +3031,6 @@ function tickRide(b,dt){
   }
  }
  b.cam=b.wx-b.x;b.anim+=b.vx*dt/14;
- if(b.wx>=legEnd){b.finishAt=b.time;let prize=b.total>=goals[sel]?500:0;b.pts+=prize;callRide(b,'FINISH!',prize?'+500 PTS':b.total+' NOTES',gold,1);riff(440)}
 }
 // Joint positions are interpolated in rider space, with the wheels and board on separate pivots.
 function strokeRide(x,y,X,Y,w,col){
@@ -3178,7 +3217,7 @@ function paintPavement(b,cam){
 function drawRoadObjects(b,cam){
  if(291-cam>-60&&291-cam<600)roadSign(291-cam,'LONDON','#116348');
  if(2540-cam>-60&&2540-cam<600)roadSign(2540-cam,'USA','#116348');
- if(legEnd-cam<600)finishLine(legEnd-cam);
+ bonusGate(b);
  paintLoot(b);
  if(b.grounded)oval(b.x,b.y+1,35,2,'#1d1423');
  moto(b.x,b.y,b.angle-.18*sin(PI*b.crash/.36),b.time,true,b)
@@ -3299,9 +3338,7 @@ function breakWater(b){
   R(x,y,9+rand(j)*33,2,j%3?'#258cae':'#79d5d5')
  }
  for(let g of b.gates){let x=g.at-b.cam;if(x>-42&&x<W+42)seaLife(x,seaY(g.at),g.kind==='shark')}
- if(legEnd-b.cam<540){
-  let x=legEnd-b.cam;R(x,133,4,89,D);for(let i=0;i<8;i++)for(let j=0;j<4;j++)R(x+3+i*5,133+j*5,5,5,(i+j)%2?cream:K)
- }
+ bonusGate(b);
  paintLoot(b);
  if(b.crash>0){
   oval(b.x,b.y-8,18,16,'#c2ffff');oval(b.x+18,b.y-4,13,11,cream);
@@ -3418,10 +3455,80 @@ function deckerBus(x,y){
  for(let d of [24,114]){oval(x+d,y-6,7,7,K);oval(x+d,y-6,3,3,'#9aa0b8')}
 }
 function roadSign(x,str,col){R(x-1,196,3,44,D);let w=str.length*6+14;box(x-w/2,176,w,22,col,cream,2);txt(str,x,183,1,cream,'center',1)}
-function finishLine(x){
- for(let d of [-34,34])R(x+d-2,168,4,72,D);
- for(let i=0;i<17;i++)for(let j=0;j<2;j++)R(x-34+i*4,168+j*4,4,4,(i+j)%2?D:cream);
- box(x-30,178,60,14,gold,D,1);txt('FINISH',x,182,1,D,'center',1)
+function checks(x,y,cols,rows,size=5){
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)
+  R(x+i*size,y+j*size,size,size,(i+j)%2?K:cream)
+}
+function bonusGate(b){
+ const x=round(finishX(b));if(x>W+102||x< -102)return;
+ const sky=sel===0,surf=sel===1,water=sky||surf;
+ const top=sky?41:surf?91:99,trim=[pink,aqua,'#ff8035',aqua][sel];
+ const lit=b.finishAt>=0,light=lit?gold:trim;
+ c.save();c.translate(x,0);
+ // Offshore flags float on the same wave the board will cross.
+ for(let d of [-1,1]){
+  const u=d*67,y=sky?251:surf?round(seaY(legEnd+u)):240;
+  if(sky){
+   line(u,top+26,d*77,top+6,K,2);
+   oval(d*79,top+11,10,13,K);oval(d*79,top+11,8,11,trim);
+   oval(d*79,top+11,4,11,gold);R(d*79-3,top+23,6,4,K);
+   for(let i=0;i<5;i++)R(u-2,top+32+6*i,5,5,i%2?cream:trim)
+  }else{
+   R(u-5,top-4,10,y-top+4,K);R(u-3,top,6,y-top,trim);
+   R(u-3,top,2,y-top,cream);
+   for(let i=top+36;i<y-13;i+=22)checks(u-4,i,2,3,4);
+   box(u-7,top-7,14,10,K,D,1);R(u-4,top-5,8,4,light);
+  }
+  if(water){
+   const v=sky?d*14:u;
+   oval(v,y+2,17,3,'#136089');oval(v,y,15,2,cream);
+   box(v-10,y-11,20,12,'#f24957',K,2);R(v-8,y-7,16,3,cream);
+   R(v-3,y-18,6,7,K);R(v-2,y-20,4,4,gold)
+  }else{
+   box(u-10,y-13,20,13,K,D,1);R(u-9,y-10,18,3,trim);
+   for(let i=-8;i<7;i+=6)line(u+i,y-3,u+i+3,y-6,gold,2)
+  }
+ }
+ if(!water){
+  R(-10,240,20,31,K);checks(-8,241,4,7,4)
+ }else{
+  const end=sky?248:seaY(legEnd);
+  for(let i=top+35;i<end-3;i+=11){
+   R(-2,i,4,7,'#11123288');R(-1,i,2,5,cream)
+  }
+ }
+ // A marquee with large checkered wings and a lit crossing stripe.
+ box(-72,top,144,32,D,K,2);
+ R(-69,top+2,138,2,light);R(-69,top+28,138,2,light);
+ for(const u of [-67,47])checks(u,top+6,4,4);
+ box(-46,top+3,92,26,lit?aqua:gold,K,2);
+ R(-43,top+5,86,2,cream);R(-43,top+25,86,2,lit?'#1a9eac':'#ef8828');
+ txt('FINISH',0,top+9,2,D,'center',1);
+ for(let d of [-1,1]){
+  if(!instantText)glow(d*67,top-3,13,lit?'#ffdc56c0':'#fffbae80');
+  star(d*67,top-3,instantText?2:2+round(sin(b.time*8+d)),cream)
+ }
+ c.restore()
+}
+function finishBurst(b){
+ const age=b.time-b.finishAt;
+ if(!instantText){
+  for(let i=0;i<84;i++){
+   const t=age-.32*rand(i+11);if(t<0)continue;
+   const d=i%2?1:-1;
+   const x=b.exitX+60*d+t*(d*(30+rand(i+6)*170)+72);
+   const y=238-(230+210*rand(i+37))*t+217*t*t;
+   if(y<36||y>268)continue;
+   const col=[gold,aqua,pink,cream,'#ff933c'][i%5];
+   if(i%6===0)star(x,y,2,col);
+   else R(x,y,2+round(2*sin(i+t*13)**2),4,col)
+  }
+ }
+ const won=b.total>=goals[sel];
+ box(322,51,192,48,D,gold,2);
+ label('FINISH!',418,59,2,gold);
+ txt(won?'GOAL BONUS  +500':'RUN COMPLETE',418,82,1,aqua,'center',1);
+ for(let x of [342,494])star(x,67,3,cream)
 }
 function tourBack(b){
  const f=clamp((b.cam+272-motoSwap+250)/500,0,1),mid=-((round(b.cam*.45)%620+620)%620);
@@ -3555,13 +3662,13 @@ function skyPickups(b){
    const a=j*PI/4,r=5+18*p;
    star(x+cos(a)*r,y+sin(a)*r,1+j%2,j%2?cream:gold)
   }
-  label('+10',423,45-(instantText?0:p*7),1,gold);
+  label('+10',423,abs(finishX(b)-423)<100?82:45-(instantText?0:p*7),1,gold);
   c.restore()
  }
  const t=b.time-b.perfectAt;
  if(t>=.72)return;
  c.save();c.globalAlpha=min(1,(.72-t)*7);
- c.translate(272,49-(instantText?0:round(4*sin(PI*min(1,t/.21)))));
+ c.translate(272,(abs(finishX(b)-272)<165?94:49)-(instantText?0:round(4*sin(PI*min(1,t/.21)))));
  box(-61,-10,122,21,D,gold,2);
  txt('PERFECT! +50',0,-3,1,gold,'center',1);
  for(let side of [-1,1]){
@@ -3613,18 +3720,21 @@ function bonusGuide(b){
 function drawBonus(){
  let b=bonus;
  if(sel===3)park(b);else if(sel===2)stuntRoad(b);else if(sel===1)breakWater(b);else skyBonus(b);
- if(sel===0||sel===3)paintThings(b);
+ if(!b.gates){bonusGate(b);paintThings(b)}
  if(sel===0){flyJet(b);skyPickups(b)}else if(sel===3)skater(b);
  for(let p of b.pops)label(p.what,p.x,p.y,1,p.what.startsWith('CLIPPED!')||['BUMP!','TOO LATE!','BONK!','CRASH!','WIPEOUT!'].includes(p.what)?pink:gold);
  box(8,8,156,25,D,'#aa8ad5',1);const flash=sel===0&&b.hoopFlash&&b.time-b.hoopFlash.at<.7;
  txt(flash?(b.hoopFlash.rolling?'BARREL ROLL +200':'HOOP +100'):titles[sel],86,13,1,flash?gold:cream,'center',1);
- R(15,25,142,3,'#594e84');R(15,25,142*max(0,1-b.time/roundTime),3,aqua);
- box(169,8,64,25,D,'#aa8ad5',1);txt(Math.max(0,Math.ceil(roundTime-b.time))+'S',201,13,2,b.time>20?pink:gold);
+ const progress=b.gates?min(1,b.wx/legEnd):min(1,b.time/roundTime);
+ R(15,25,142,3,'#594e84');R(15,25,142*(b.gates?progress:1-progress),3,aqua);
+ box(169,8,64,25,D,'#aa8ad5',1);
+ txt(b.gates?floor(progress*100)+'%':Math.ceil(max(0,roundTime-b.time-1e-6))+'S',201,13,2,b.finishAt>=0?aqua:progress>.8?pink:gold);
  box(238,8,239,25,D,'#aa8ad5',1);
  if(sel===0)skyHUD(b);
  else txt('NOTES '+b.total+'/'+goals[sel],297,17,1,b.total>=goals[sel]?aqua:cream,'center',1);
  txt('+'+b.pts+' PTS',sel===0?423:414,17,1,gold,'center',1);
  if(b.state=='run'){
+  if(b.finishAt>=0){finishBurst(b);controls(false);return}
   if(sel===3)trickHUD(b);
   controls(false);
   if(sel===1||sel===2)rideHUD(b);
@@ -3637,7 +3747,8 @@ function drawBonus(){
  txt(band[sel][0]+'   /   '+spots[sel],272,56,1,aqua,'center',1);
  label(ready?titles[sel]:paused?'PAUSED':success?'BONUS CLEAR!':'TIME UP!',272,76,2,gold);
  if(ready||paused){
-  txt(['FLY THROUGH 7 HOOPS. AVOID THE BOATS.','CLEAR FINS AND BUOYS. GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
+  if(finishPreview)label('FINISH PREVIEW',272,106,1,aqua);
+  else txt(['FLY THROUGH 7 HOOPS. AVOID THE BOATS.','CLEAR FINS AND BUOYS. GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
   txt(bonusGuide(b),272,127,1,cream,'center',1);
   txt(sel===3?(coarse?'HOLD TRICK AND JUMP OFF FOR A BACKFLIP':'HOLD X AND PRESS SPACE TO BACKFLIP OFF THE RAIL'):sel===2?'LEFT FOR WHEELIES. RIGHT FOR SPEED.':sel===1?'CARVE IN THE BARREL FOR 200 POINTS':'NOTE +10   HOOP +100   ROLL THROUGH +200',272,sel===0?146:150,1,aqua);
   if(sel===0)txt('ALL 5 NOTES IN A TRAIL   PERFECT! +50',272,161,1,gold);
@@ -3712,7 +3823,7 @@ function tickSkate(b,dt){
    }
   }
   if(!b.height){
-   if(b.trick)landTrick(b);
+   if(b.trick&&b.finishAt<0)landTrick(b);
    b.land=b.time;b.vy=0;b.trick=false;b.exitTrick=false
   }
  }
@@ -4858,6 +4969,11 @@ function movieResults(m){
   R(round(rand(i+90)*W),round((rand(i)*H+dt*(42+rand(i+1)*73))%H),3,4,[aqua,pink,gold][i%3])
  }
  box(107,33,330,239,'#1c1136',gold,2);box(112,38,320,229,'#20123d','#a1485d',1);
+ if(done){
+  box(193,20,158,25,D,gold,2);
+  for(let x of [200,320])checks(x,24,6,4,4);
+  txt('THE END',272,29,1,cream,'center',1,3)
+ }
  label(done?m.perfect?'PERFECT!':m.won?'ENCORE!':'CUT!':'PAUSED',272,53,3,gold);
  if(done){
   txt(m.caught+' CAUGHT    '+m.longest+' STREAK    '+m.blocks+' BLOCKS',272,90,1,cream,'center',1);
@@ -5940,9 +6056,11 @@ function drawScene(){
 }
 const requested=typeof location==='undefined'?'':(new URLSearchParams(location.search).get('mini')||location.hash.slice(1)).toLowerCase();
 const miniOnly=games.includes(requested)||requested==='all';
+// Optional practice link to the last few seconds. Never affects a tour.
+const finishPreview=miniOnly&&new URLSearchParams(location.search).get('finish')==='1';
 function miniGo(n){
  clearKeys();tally=null;sel=n;openBonus(true);
- if(typeof history!=='undefined')history.replaceState(null,'','?mini='+games[n]);
+ if(typeof history!=='undefined')history.replaceState(null,'','?mini='+games[n]+(finishPreview?'&finish=1':''));
  if(typeof document!=='undefined')document.title=band[n][0]+' / '+titles[n]+' | UNITED Soundcheck Game'
 }
 function miniChoose(){
