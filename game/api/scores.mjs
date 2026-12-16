@@ -58,14 +58,17 @@ function advance(r,b,now) {
   const peak=b.peak===undefined?0:b.peak;
   const raceLimit=26*250+90*50+18*100+4*200+2*500+1000+43*50;
   if(!valid(peak,i===1?raceLimit:0) || peak%50) return false;
-  // Only Castle Towers has a three-piece meal. Legacy tours omit this count.
+  // Older tours may omit either set. Only one can be scored per stage.
   const meal=b.meal===undefined?0:b.meal;
-  if(!valid(meal,i===1?3:0)||meal>0&&cymbals>2)return false;
-  const foodPoints=meal*250+(meal===3?1000:0);
+  const backstage=b.backstage===undefined?0:b.backstage;
+  if(!valid(meal,i===1?3:0)||!valid(backstage,i===2?3:0))return false;
+  const collected=meal+backstage;
+  if(collected>0&&cymbals>2)return false;
+  const comboPoints=collected*250+(collected===3?1000:0);
   const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
   if(now-r.at<minimum) return false;
   const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
-    foodPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
+    comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
   if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
