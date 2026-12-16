@@ -5216,56 +5216,73 @@ function drawStageShots(a){
 const stackDrop=.16,stackRelease=.61,defeatTitleAt=stackRelease+.16;
 const stackBlackout=defeatTitleAt+3.5,stickStart=stackBlackout+.71,stickBeat=60/164;
 const concertBars=8,concertDuration=concertBars*4*stickBeat; // Eight full bars of SHOWTIME before the tally.
-// The final hit resolves Feedback's D pedal into D major. Two bars and
-// a held tonic take exactly the time between the cabinet split and blackout.
-const victoryHook=[
- // Sixteenths from the downbeat, semitones above D5, length in sixteenths.
- [0,4,2],[2,7,1],[3,9,1],[4,12,3],[8,9,2],[10,7,1],[11,4,1],[12,2,3],
- [16,5,2],[18,9,1],[19,12,1],[20,14,3],[24,12,1],[25,11,1],[26,9,2],[28,7,2],[30,11,2]
+// A short brass call in D. Times are in triplet eighths relative to the
+// gold burst. Each row gives onset, length, trumpet parts and optional bass.
+const brassCall=[
+ [-3,.78,[69,57]],[-2,.78,[69,57]],[-1,.8,[69,57]],
+ [0,5.4,[74,69,66],38],
+ [6,1.16,[74,71,67],43],[7.5,1.16,[76,73,69],45],[9,2.65,[78,74,69],42],
+ [12,4.08,[76,73,69],45],[16.5,1.12,[73,69,64]],
+ [18,10.25,[74,69,66,62],38]
 ];
-function victoryBeat(n,delay){
- const unit=stickBeat/4,bar=floor(n/16),i=n%16;
- const end=32,final=n>=end;
- const hz=k=>587.33*2**(k/12);
- const lead=(key,len,at=delay)=>{
-  const f=hz(key),gate=len*unit*.91;
-  stackVoice(f,gate,'square',.085,at);
-  stackVoice(f/2,gate,'triangle',.21,at);
-  if(len>=3)stackVoice(f,gate*.74,'triangle',.062,at+unit*1.5)
- };
- const bass=bar===1?(i>=8?7:5):0;
- const hit=final?n===end:i===0||i===6||i===8||i===14;
- if(hit){
-  const gate=final?.63:i%8?.126:.29;
-  stackVoice(hz(bass-36),gate,'triangle',.32,delay);
-  stackVoice(hz(bass-24),gate,'sawtooth',.057,delay);
-  for(const k of [0,7,12])stackVoice(hz(bass-24+k),gate,'square',.021,delay);
-  tone(167,.17,'sine',.43,delay,39)
+let brassWave;
+function trumpet(key,part,at,len){
+ // Strong second and third partials, with the bright edge opening on attack.
+ if(!brassWave){
+  const harmonics=new Float32Array([0,.76,1,.85,.69,.52,.4,.29,.2,.14,.09,.06,.04,.025,.014]);
+  brassWave=audio.createPeriodicWave(new Float32Array(harmonics.length),harmonics)
  }
- if(!final){
-  if(i===4||i===12){
-   tone(196,.16,'triangle',.26,delay,112);
-   tone(1520,.19,'noise',.19,delay)
-  }
-  if(i%2===0)tone(6700,i===14?.14:.054,'noise',i%4?.06:.10,delay);
-  const note=victoryHook.find(row=>row[0]===n);
-  if(note)lead(note[1],note[2]);
- }else if(n===end){
-  lead(12,7);
-  for(let key of [0,4,7])stackVoice(hz(key),.59,'triangle',.093,delay);
-  tone(4400,.39,'noise',.26,delay)
- }else if(n-end<=5){
-  tone(hz([0,4,7,12,16,19][n-end]),.21,'sine',.14,delay)
- }
- if(n===0)tone(5300,.31,'noise',.18,delay)
+ const pipe=audio.createOscillator(),bell=audio.createBiquadFilter(),amp=audio.createGain();
+ const hz=440*2**((key-69)/12),end=at+len,level=[.38,.25,.22,.2][part];
+ pipe.setPeriodicWave(brassWave);
+ pipe.frequency.value=hz;
+ const pitch=pipe.detune;
+ pitch.setValueAtTime(-48-part*5,at);
+ pitch.linearRampToValueAtTime(9,at+.027);
+ pitch.linearRampToValueAtTime([0,-4,4,-2][part],at+.064);
+ // A little lip vibrato as the longer notes open up.
+ for(let s=.19;s<len;s+=.093+part*.002)
+  pitch.linearRampToValueAtTime(8*Math.sin(s*32+part),at+s);
+ bell.type='lowpass';bell.Q.value=.65;
+ bell.frequency.setValueAtTime(1050,at);
+ bell.frequency.exponentialRampToValueAtTime(5400,at+.025);
+ bell.frequency.exponentialRampToValueAtTime(3100,at+Math.min(.17,len*.75));
+ bell.frequency.exponentialRampToValueAtTime(1050,end+.068);
+ const g=amp.gain;
+ g.setValueAtTime(0,at);g.linearRampToValueAtTime(level,at+.018);
+ g.linearRampToValueAtTime(level*.78,at+Math.min(.09,len*.6));
+ g.linearRampToValueAtTime(level*(len>1?.97:.72),end-.015);
+ g.exponentialRampToValueAtTime(.0001,end+.09);
+ pipe.connect(bell);bell.connect(amp);amp.connect(bus);
+ pipe.start(at);pipe.stop(end+.1)
 }
-// Only queue the immediate next notes. The animation clock stops on pause.
 function victoryMusic(a){
  if(!audio||!sound)return;
- const time=a.age-stackRelease,unit=stickBeat/4;
- let n=max(a.winNote||0,Math.ceil((time-.055)/unit));
- for(;n<38&&n*unit<time+.115;n++)victoryBeat(n,max(0,n*unit-time));
- a.winNote=n
+ const time=a.age-stackRelease,unit=stickBeat/3;
+ let i=a.winNote||0;
+ while(i<brassCall.length){
+  const [start,beats,parts,bass]=brassCall[i],offset=start*unit-time;
+  if(offset>.11)break;
+  i++;
+  if(offset<-.06)continue;
+  const delay=max(0,offset),at=audio.currentTime+delay,len=beats*unit;
+  parts.forEach((key,j)=>trumpet(key,j,at+j*.006,len));
+  if(start<0){
+   tone(1250,.105,'noise',.12,delay);
+   tone(216,.095,'triangle',.16,delay,148)
+  }
+  if(bass){
+   const root=440*2**((bass-69)/12);
+   tone(root*1.45,.46,'sine',.43,delay,root*.91);
+   stackVoice(root,len,'triangle',.28,delay);
+   stackVoice(root*2,len,'sawtooth',.08,delay)
+  }
+  if(start===18){
+   tone(3400,.4,'noise',.27,delay);
+   tone(5600,.38,'noise',.085,delay+.18)
+  }
+ }
+ a.winNote=i
 }
 function finaleTick(a){
  victoryMusic(a);
@@ -5273,12 +5290,7 @@ function finaleTick(a){
  if(u>=stackDrop&&!a.broken){
   a.broken=true;
   tone(102,.38,'sine',.47,0,30);tone(480,.26,'noise',.18);
-  tone(156,.23,'sawtooth',.12,0,39);
-  // Quick pickup out of the impact, into the hook on the gold notes.
-  for(const [i,key] of [0,7,12,14].entries()){
-   const f=293.665*2**(key/12);
-   stackVoice(f,.084,'triangle',.26,i*.111);tone(f*2,.14,'square',.066,i*.111)
-  }
+  tone(156,.23,'sawtooth',.12,0,39)
  }
  if(u>=stackRelease&&!a.chord){
   a.chord=true;
