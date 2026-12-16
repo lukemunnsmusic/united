@@ -5,10 +5,10 @@
 <link rel="icon" type="image/png" href="/icon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#100f29">
-<meta name="description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of Hillsong UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
+<meta name="description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="UNITED Soundcheck Game">
-<meta property="og:description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of Hillsong UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
+<meta property="og:description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
 <meta property="og:image" content="https://game.unitednights.com/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -16,7 +16,7 @@
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:site_name" content="UNITED Nights">
 <meta property="og:image:alt" content="UNITED Soundcheck pixel art player selection with Marty, Joel, Michael and Luke">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"UNITED Soundcheck Game","alternateName":"UNITED Soundcheck","url":"https://game.unitednights.com/","description":"Play UNITED Soundcheck, a free retro platform game inspired by the early days of Hillsong UNITED. Race through Sydney’s Hills District and unlock four bonus games.","image":"https://game.unitednights.com/share.png","inLanguage":"en-AU","genre":["Platformer","Music"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","playMode":"https://schema.org/SinglePlayer","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"UNITED Nights","url":"https://unitednights.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"UNITED Soundcheck Game","alternateName":"UNITED Soundcheck","url":"https://game.unitednights.com/","description":"Play UNITED Soundcheck, a free retro platform game inspired by the early days of UNITED. Race through Sydney’s Hills District and unlock four bonus games.","image":"https://game.unitednights.com/share.png","inLanguage":"en-AU","genre":["Platformer","Music"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","playMode":"https://schema.org/SinglePlayer","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"UNITED Nights","url":"https://unitednights.com/"}}</script>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#100f29;overflow:hidden;color:white;font:700 16px monospace}main{width:100%;height:100dvh;display:grid;place-items:center;position:relative}#screen{position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9}
 #back-main{position:absolute;left:1.1%;top:1.63%;width:20.22%;height:9.15%;touch-action:manipulation}
@@ -54,9 +54,9 @@ main.sidegame.racing button[data-k=play]:after{content:"NITRO";color:#60faf1}
 <form method="dialog"><button aria-label="Close game info" autofocus>Close</button></form>
 <a href="https://unitednights.com/">UNITED Nights</a>
 <h1 id="info-title">UNITED Soundcheck Game</h1>
-<p>It’s the early 2000s in Sydney. The band is due at soundcheck and the gear is scattered across the Hills District. Collect musical notes, sign autographs and dodge the paparazzi on your way through Castle Towers Shopping Centre and back to Hillsong.</p>
+<p>It’s the early 2000s in Sydney. The band is due at soundcheck and the gear is scattered across the Hills District. Collect musical notes, sign autographs and dodge the paparazzi on your way through Castle Towers Shopping Centre and back to the Hills.</p>
 <h2>Four players, four bonus games</h2>
-<p>Choose a member of the early Hillsong UNITED band. Your pick decides which bonus game is behind the door near the end of Castle Towers, the second stage. Press <strong>Up</strong> or tap the bonus prompt to enter.</p>
+<p>Choose Marty, Joel, Michael or Luke. Your pick decides which bonus game is behind the door near the end of Castle Towers, the second stage. Press <strong>Up</strong> or tap the bonus prompt to enter.</p>
 <ul>
 <li><strong>Marty Sampson</strong> flies a white jet over Sydney Harbour in Sky High. Hold Space to climb and tap X to barrel roll through hoops for double points. Collect all five notes between hoops for a 50-point bonus.</li>
 <li><strong>Joel Houston</strong> rides the barrel and jumps shark fins in Surf Break on Sydney’s Northern Beaches.</li>
@@ -282,7 +282,7 @@ function toggleSound(){sound=!sound;try{localStorage.unitedAudio=sound?'on':'off
 // iPhone Safari has no page fullscreen, so the button is hidden there. iPad Safari uses the webkit-prefixed API.
 const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(main.requestFullscreen||main.webkitRequestFullscreen);
 function full(){if(!canFull)return;try{let p=(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(main.requestFullscreen||main.webkitRequestFullscreen).call(main);p?.catch?.(()=>{})}catch{}}
-const areas=['HILLS DISTRICT','CASTLE TOWERS','BACK TO HILLSONG'],gearNames=['PEARL MASTERS','STINGRAY 5','WHITE FALCON'],powers=['MIC CHECK','BASS QUAKE','FALCON RIFF','DRUM SHOCKWAVE'];
+const areas=['HILLS DISTRICT','CASTLE TOWERS','BACK TO THE HILLS'],gearNames=['PEARL MASTERS','STINGRAY 5','WHITE FALCON'],powers=['MIC CHECK','BASS QUAKE','FALCON RIFF','DRUM SHOCKWAVE'];
 const keys={},hold={},route=[3180,3780,4320],ground=248;
 const vanBody={width:88,height:39,roof:45};
 let vanX;
