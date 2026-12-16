@@ -5,10 +5,10 @@
 <link rel="icon" type="image/png" href="/icon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#100f29">
-<meta name="description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of Hillsong UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
+<meta name="description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="UNITED Soundcheck Game">
-<meta property="og:description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of Hillsong UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
+<meta property="og:description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
 <meta property="og:image" content="https://game.unitednights.com/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -16,7 +16,7 @@
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:site_name" content="UNITED Nights">
 <meta property="og:image:alt" content="UNITED Soundcheck pixel art player selection with Marty, Joel, Michael and Luke">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"UNITED Soundcheck Game","alternateName":"UNITED Soundcheck","url":"https://game.unitednights.com/","description":"Play UNITED Soundcheck, a free retro platform game inspired by the early days of Hillsong UNITED. Race through Sydney’s Hills District and unlock four bonus games.","image":"https://game.unitednights.com/share.png","inLanguage":"en-AU","genre":["Platformer","Music"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","playMode":"https://schema.org/SinglePlayer","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"UNITED Nights","url":"https://unitednights.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"UNITED Soundcheck Game","alternateName":"UNITED Soundcheck","url":"https://game.unitednights.com/","description":"Play UNITED Soundcheck, a free retro platform game inspired by the early days of UNITED. Race through Sydney’s Hills District and unlock four bonus games.","image":"https://game.unitednights.com/share.png","inLanguage":"en-AU","genre":["Platformer","Music"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","playMode":"https://schema.org/SinglePlayer","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"UNITED Nights","url":"https://unitednights.com/"}}</script>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#100f29;overflow:hidden;color:white;font:700 16px monospace}main{width:100%;height:100dvh;display:grid;place-items:center;position:relative}#screen{position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9}
 #back-main{position:absolute;left:1.1%;top:1.63%;width:20.22%;height:9.15%;touch-action:manipulation}
@@ -54,9 +54,9 @@ main.sidegame.racing button[data-k=play]:after{content:"NITRO";color:#60faf1}
 <form method="dialog"><button aria-label="Close game info" autofocus>Close</button></form>
 <a href="https://unitednights.com/">UNITED Nights</a>
 <h1 id="info-title">UNITED Soundcheck Game</h1>
-<p>It’s the early 2000s in Sydney. The band is due at soundcheck and the gear is scattered across the Hills District. Collect musical notes, sign autographs and dodge the paparazzi on your way through Castle Towers Shopping Centre and back to Hillsong.</p>
+<p>It’s the early 2000s in Sydney. The band is due at soundcheck and the gear is scattered across the Hills District. Collect musical notes, sign autographs and dodge the paparazzi on your way through Castle Towers Shopping Centre and back to the Hills.</p>
 <h2>Four players, four bonus games</h2>
-<p>Choose a member of the early Hillsong UNITED band. Your pick decides which bonus game is behind the door near the end of Castle Towers, the second stage. Press <strong>Up</strong> or tap the bonus prompt to enter.</p>
+<p>Choose Marty, Joel, Michael or Luke. Your pick decides which bonus game is behind the door near the end of Castle Towers, the second stage. Press <strong>Up</strong> or tap the bonus prompt to enter.</p>
 <ul>
 <li><strong>Marty Sampson</strong> flies a white jet over Sydney Harbour in Sky High. Hold Space to climb and tap X to barrel roll through hoops for double points. Collect all five notes between hoops for a 50-point bonus.</li>
 <li><strong>Joel Houston</strong> rides the barrel and jumps shark fins in Surf Break on Sydney’s Northern Beaches.</li>
@@ -267,6 +267,7 @@ function drums(i,s=0){if(i==0||i==3||i==4||i==7)tone(140,.19,'sine',.52,s,38);if
 function music(){if(arena&&mode==='play'&&arena.state!=='concert')return;if(mode==='cinema')return movieMusic();if(mode==='arcade'||mode==='peak')return arcadeMusic();if(tally){playFanfare();return}if(!audio||!sound||!['play','win','clear'].includes(mode)&&!(mode=='bonus'&&bonus.state=='run'))return;
  let time=audio.currentTime;if(nextBeat<time)nextBeat=time;
  while(nextBeat<time+.09){
+ if(mode==='play'&&arena?.state==='concert'&&step>=concertBars*8)break;
  let i=step%8,b=floor(step/8)%8,s=nextBeat-time,r=[146.83,110,123.47,98,146.83,164.81,98,110][b],tempo=30/(mode=='bonus'?[154,136,164,172][sel]:148+stage*8);
  if(mode==='bonus'&&(sel===1||sel===2)){rideBeat(i,b,s);step++;nextBeat+=tempo;continue}
  let melody=[[3,0,4,0,5,4,3,0],[4,0,3,4,0,3,2,0],[3,0,4,0,5,4,3,2],[3,0,2,0,0,0,1.5,0]];
@@ -281,7 +282,7 @@ function toggleSound(){sound=!sound;try{localStorage.unitedAudio=sound?'on':'off
 // iPhone Safari has no page fullscreen, so the button is hidden there. iPad Safari uses the webkit-prefixed API.
 const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(main.requestFullscreen||main.webkitRequestFullscreen);
 function full(){if(!canFull)return;try{let p=(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(main.requestFullscreen||main.webkitRequestFullscreen).call(main);p?.catch?.(()=>{})}catch{}}
-const areas=['HILLS DISTRICT','CASTLE TOWERS','BACK TO HILLSONG'],gearNames=['PEARL MASTERS','STINGRAY 5','WHITE FALCON'],powers=['MIC CHECK','BASS QUAKE','FALCON RIFF','DRUM SHOCKWAVE'];
+const areas=['HILLS DISTRICT','CASTLE TOWERS','BACK TO THE HILLS'],gearNames=['PEARL MASTERS','STINGRAY 5','WHITE FALCON'],powers=['MIC CHECK','BASS QUAKE','FALCON RIFF','DRUM SHOCKWAVE'];
 const keys={},hold={},route=[3180,3780,4320],ground=248;
 const vanBody={width:88,height:39,roof:45};
 let vanX;
@@ -3832,20 +3833,83 @@ function enterArena(practice,retryState){
  if(!retryState){tone(133,.8,'sawtooth',.16,0,39);tone(520,1.45,'triangle',.12,.25,1260);
   tone(550,1.28,'sine',.065,.28,1251)}
 }
+// Feedback / Redline. D pedal, flat second and tritone answered by a falling pulse.
+// Keep the eighth-note fight clock intact. The bass and drums subdivide it.
+function stackVoice(pitch,gate,wave,level,delay,slide=0){
+ if(!audio||!sound)return;
+ const at=audio.currentTime+delay,end=at+gate,g=audio.createGain(),o=audio.createOscillator();
+ o.type=wave;o.frequency.setValueAtTime(pitch,at);
+ if(slide)o.frequency.exponentialRampToValueAtTime(slide,end);
+ g.gain.setValueAtTime(0,at);
+ g.gain.linearRampToValueAtTime(level,at+.004);
+ g.gain.exponentialRampToValueAtTime(level*.44,end-.015);
+ g.gain.exponentialRampToValueAtTime(.0001,end+.025);
+ o.connect(g);g.connect(bus);o.start(at);o.stop(end+.03)
+}
+const stackScore=[
+ // One row per bar. Nulls leave room for the player's attack.
+ [24,null,25,24,null,18,null,19],
+ [null,24,null,25,24,null,20,null],
+ [24,null,25,27,null,25,24,null],
+ [18,null,19,null,13,null,12,null],
+ [null,24,24,null,25,null,18,19],
+ [null,27,null,25,24,null,20,null],
+ [31,null,30,27,null,25,24,null],
+ [18,19,null,13,12,null,null,null]
+];
 function stackBeat(a,n){
- const i=n%8,b=floor(n/8)%8;
- const root=[110,82.41,98,73.42,110,130.81,98,82.41][b];
- drums(i);
- if(i===0||i===3||i===6||a.phase===3&&i===5){
-  for(const ratio of [1,1.5,2])tone(root*ratio,i===0?.36:.22,'sawtooth',.052);
-  if(i===0)tone(4900,.35,'noise',.085)
+ if(!audio||!sound)return;
+ const i=n%8,bar=floor(n/8)%8,phase=a.phase,half=beatLength/4;
+ // Correct small frame variations without trying to replay missed beats after pause.
+ const now=audio.currentTime;
+ if(a.nextPulse==null||a.nextPulse<now||a.nextPulse>now+.075)a.nextPulse=now+.025;
+ const delay=a.nextPulse-now;
+ a.nextPulse+=beatLength/2;
+ const hz=semitones=>73.4162*2**(semitones/12);
+ const root=[0,0,1,0,0,6,1,0][bar],accent=i===0||i===3||i===6;
+ const fill=bar%4===3&&i>=5;
+ // Kick and gated snare, with a floor-tom run into every fourth bar.
+ function kick(at){
+  tone(164,.18,'sine',.54,at,36);tone(950,.032,'noise',.09,at)
  }
- tone(root/2,.19,'triangle',.36);
- if(i===2||i===6)tone(255,.095,'noise',.12);
- const lead=[[0,0,0,0,659,784,880,0],[0,0,0,0,784,0,659,587],
-  [0,0,0,0,523,587,659,784],[880,0,659,0,587,0,494,0]][b%4][i];
- if(lead)tone(lead,.24,'square',.052);
- if(a.phase===3)tone(7500,.045,'noise',.055,beatLength/4)
+ if(i===0||i===3||i===4||i===7)kick(delay);
+ if(phase===3&&(i===0||i===4||i===6))kick(delay+half);
+ if(i===2||i===6){
+  tone(205,.18,'triangle',.3,delay,98);tone(1200,.21,'noise',.23,delay);
+  tone(450,.09,'noise',.085,delay+.012)
+ }
+ if(fill){
+  for(let j=0;j<2;j++){
+   const pitch=224-((i-5)*2+j)*23;
+   tone(pitch,.18,'sine',.36,delay+j*half,pitch*.53);
+   tone(900,.065,'noise',.11,delay+j*half)
+  }
+ }
+ tone(6400,i===7?.14:.057,'noise',i%2?.066:.088,delay);
+ if(phase>1&&i%2)tone(6900,.049,'noise',.051,delay+half);
+ if(i===0&&bar%2===0)tone(3600,.39,'noise',.135,delay);
+ // Muted low Ds against shifting fifths. The extra sixteenths arrive in waves.
+ const bass=i===7?(bar%2?1:6):i===6?root:i===3?12:0;
+ stackVoice(hz(bass),accent?.138:.089,'triangle',.245,delay);
+ stackVoice(hz(bass),accent?.112:.066,'sawtooth',.066,delay);
+ if(phase===3&&i!==2||phase===2&&(i===1||i===5)){
+  stackVoice(hz(i===7?1:0),.055,'square',.069,delay+half)
+ }
+ if(accent){
+  const stab=i===3?0:i===6&&bar%2?1:root;
+  for(const k of [0,7])stackVoice(hz(stab+k+12),i===0?.255:.102,'sawtooth',.059,delay)
+ }
+ const lead=stackScore[bar][i];
+ if(lead!==null){
+  const pitch=hz(lead),gate=i===0?.232:.121;
+  stackVoice(pitch,gate,'square',.049,delay);
+  stackVoice(pitch*1.006,gate,'triangle',.081,delay);
+  if(phase===3&&i%2===0)stackVoice(pitch*2,.07,'square',.028,delay+half)
+ }
+ if(phase>=2&&i===0&&bar%2===0){
+  stackVoice(hz(30),.48,'triangle',.075,delay,hz(31));
+  stackVoice(hz(25),.48,'sawtooth',.033,delay,hz(24))
+ }
 }
 function stackBurst(a,x,y,col,n){
  for(let j=0;j<n;j++){
@@ -3862,7 +3926,7 @@ function stackHit(a){
  if(!a.open||a.hits>=2||a.hitTime>0||abs(hero.x-a.x)>188)return;
  a.hits++;a.hp--;score+=100;a.hitTime=.49;a.flash=.15;shake=instantText?0:.075;
  stackBurst(a,a.x,a.y+18,gold,18);
- tone(168,.18,'square',.14,0,51);tone(a.hits===2?988:659,.23,'triangle',.3);
+ tone(168,.18,'square',.14,0,51);tone(a.hits===2?587.33:440,.15,'triangle',.26,0,293.66);
  if(a.hits===2){a.open=false;a.landing=.45}
  if(a.hp>0)return;
  a.state='burst';a.age=0;a.volley=[];a.waves=[];shots=[];a.target=null;
@@ -3900,7 +3964,7 @@ function stackTick(dt){
  }
  if(a.state==='burst'){finaleTick(a);return}
  if(a.state==='concert'){
-  if(a.age>3.25)finish();
+  if(a.age>=concertDuration)finish();
   return
  }
  a.beat=a.age/beatLength;
@@ -3909,7 +3973,8 @@ function stackTick(dt){
   a.turn=turn;a.hits=0;
   const phase=a.hp<=6?3:a.hp<=12?2:1;
   if(phase!==a.phase){
-   a.phaseTurn=turn;a.phase=phase;riff(330);
+   a.phaseTurn=turn;a.phase=phase;
+   tone(294,.36,'sawtooth',.13,0,73.42);tone(84,.42,'sine',.4,0,33);
    if(h.hp<(sel===1?5:4)){h.hp++;a.heal=.85}
   }
   a.from=a.x;a.to=[174,370,258,154,390,204,362,148,330,188][turn%10];
@@ -4209,7 +4274,9 @@ function drawStageShots(a){
  for(let p of a.fx)R(p.x,p.y,3,3,p.col)
 }
 // The cabinets go first, then the head splits and releases the last chord.
-const stackDrop=.16,stackRelease=.61,stackBlackout=2.04,stickStart=2.75,stickBeat=60/164;
+const stackDrop=.16,stackRelease=.61,defeatTitleAt=stackRelease+.16;
+const stackBlackout=defeatTitleAt+3.5,stickStart=stackBlackout+.71,stickBeat=60/164;
+const concertBars=8,concertDuration=concertBars*4*stickBeat; // Eight full bars of SHOWTIME before the tally.
 function finaleTick(a){
  const u=a.age;
  if(u>=stackDrop&&!a.broken){
@@ -4283,15 +4350,17 @@ function stackFinale(a){
   stackWreckage(a);
   if(v>=0){
    glow(a.x,a.y,152,'#ffae4b75');
-   c.save();c.globalAlpha=clamp((stackBlackout-u)*3.5,0,1);
+   c.save();c.globalAlpha=clamp((stackBlackout-u)/.4,0,1);
+   // Keep the initial impact, then let the shower of notes hang behind the score.
+   const drift=max(0,v-.25),noteTime=min(v,.25)+.25*drift+.65*(1-Math.exp(-drift));
    if(!instantText&&v<.48)ring(a.x,a.y,round(15+v*350),gold,2);
    for(let j=0;j<156;j++){
-    const age=instantText?.53:v-rand(j+37)*.13;if(age<0)continue;
+    const age=instantText?.53:noteTime-rand(j+37)*.13;if(age<0)continue;
     const speed=86+rand(j+42)*320,x=a.x+speed*cos(j*2.4)*age,y=a.y+speed*sin(j*2.4)*age+100*age*age;
     if(x<-6||x>W+6||y<-6||y>H+6)continue;
     if(j%3===0)star(x,y,3,cream);else note(x,y,gold,j%2?.68:1)
    }
-   if(v>.16){
+   if(u>=defeatTitleAt){
     box(80,85,384,45,'#130d31ea','#492446',2);
     stackTitle('FEEDBACK DEFEATED!',272,93,3,gold);
     box(228,128,88,28,'#130d31','#492446',2);
@@ -4300,8 +4369,8 @@ function stackFinale(a){
    c.restore()
   }
  }
- if(u>stackBlackout-.22){
-  c.save();c.globalAlpha=clamp((u-stackBlackout+.22)/.22,0,1);
+ if(u>stackBlackout-.4){
+  c.save();c.globalAlpha=clamp((u-stackBlackout+.4)/.4,0,1);
   R(0,0,W,H,'#060419');c.restore()
  }
  if(u<stackBlackout)return;
