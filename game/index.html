@@ -302,7 +302,7 @@ function tone(hz,d=.1,w='square',v=.08,delay=0,to=0){
 }
 function riff(root=392){[1,1.25,1.5,2].forEach((r,i)=>tone(root*r,.25,'triangle',.32,.07*i))}
 function drums(i,s=0){if(i==0||i==3||i==4||i==7)tone(140,.19,'sine',.52,s,38);if(i==2||i==6){tone(174,.13,'triangle',.24,s,98);tone(1600,.17,'noise',.2,s)}tone(7000,i==7?.13:.05,'noise',.08,s)}
-function music(){if(mode==='bonus'&&bonus.finishAt>=0&&!tally)return;if(arena&&mode==='play'&&arena.state!=='concert')return;if(mode==='cinema')return movieMusic();if(mode==='arcade'||mode==='peak')return arcadeMusic();if(tally){playFanfare();return}if(!audio||!sound||!['play','win','clear'].includes(mode)&&!(mode=='bonus'&&bonus.state=='run'))return;
+function music(){if(mode==='song')return loungeMusic();if(mode==='bonus'&&bonus.finishAt>=0&&!tally)return;if(arena&&mode==='play'&&arena.state!=='concert')return;if(mode==='cinema')return movieMusic();if(mode==='arcade'||mode==='peak')return arcadeMusic();if(tally){playFanfare();return}if(!audio||!sound||!['play','win','clear'].includes(mode)&&!(mode=='bonus'&&bonus.state=='run'))return;
  let time=audio.currentTime;if(nextBeat<time)nextBeat=time;
  while(nextBeat<time+.09){
  if(mode==='play'&&arena?.state==='concert'&&step>=concertBars*8)break;
@@ -324,7 +324,10 @@ const areas=['HILLS DISTRICT','CASTLE TOWERS','BACKSTAGE PASS'],gearNames=['PEAR
 // Leave a clear stretch inside security for the setlist and one safe checkpoint.
 // Shift the course beyond it together to preserve all the existing jumps.
 const backstageRunway=192;
-const keys={},hold={},route=[3180,3780,4320+backstageRunway],ground=248;
+// Keep all the pickups in place and give the curtain its own stretch of floor.
+const backstageEnd=4320+backstageRunway,curtainX=backstageEnd+195;
+const lastFlag=backstageEnd-468,stageEntry=curtainX-138;
+const keys={},hold={},route=[3180,3780,curtainX+57],ground=248;
 const vanBody={width:88,height:39,roof:45};
 let vanX;
 let platforms,items,foes,fx,shots,fans,gear,score,notes,signed,cp,goal,shake,notice,elapsed,runStart,levelStats,grabX,atEnd;
@@ -581,7 +584,10 @@ function begin(){loss=null;tally=null;dock=null;
  if(stage>0&&x+220<goal-290){foes.push({type:'imp',x:x+90,y:140,base:140,home:x+90,phase:n+2});fans.push({x:crowd+43,y:ground,home:crowd+43})}
  }
  grabX=pits[1][0]+178;item('gear',grabX,ground-29);
- if(stage==2){startDock();item('flag',goal-468,ground);item('life',goal-400,205);ledge(goal-300,178,94,3);ledge(goal-75,170,88,3)}
+ if(stage==2){
+  startDock();item('flag',lastFlag,ground);item('life',backstageEnd-400,205);
+  ledge(backstageEnd-300,178,94,3);ledge(backstageEnd-75,170,88,3)
+ }
  else {trail(goal-180,220,6);if(stage==1)ledge(goal-265,187,88,3)}
  riff()
 }
@@ -819,7 +825,7 @@ function finish(){
  reportLevel();
  startTally(false);
 }
-function saveBest(){if(!showcase&&!arena?.practice&&!((wingPlayer>=0||foodPlayer>=0)&&!tourRun)&&score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
+function saveBest(){if(!showcase&&!arena?.practice&&!((wingPlayer>=0||foodPlayer>=0||curtainPlayer>=0)&&!tourRun)&&score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
 function retry(){if(loss)cutBand();loss=null;if(showcase)return playScene();if(arena)return enterArena(arena.practice,arena.save);({score,notes,signed,gear,elapsed}=levelStats);begin()}
 function forward(){if(tally){advanceTally();return}if(mode=='clear'){stage++;begin()}else if(mode=='over')retry();else if(mode=='win')showcase==='victory'?playScene():arena?.practice?bossSelect():home();else if(mode=='pause')pause();else if(mode=='help')mode=lastMenu;else if(mode=='menu')start()}
 function pause(){clearKeys();if(mode==='cinema')return moviePause();if(mode==='peak')return pausePeak();if(mode=='bonus'){bonus.state=bonus.state=='run'?'paused':bonus.state=='paused'?'run':bonus.state;return}if(mode=='play'){
@@ -1226,7 +1232,7 @@ function backstage(){
   R(x+9,0,2,68,K);R(x+115,0,2,68,K);
   box(x,61,127,23,K,'#2787a0',2);txt('STAGE ACCESS >',x+64,69,1,aqua,'center',1,2)
  }
- if(cam+W>goal-280)stageCurtain(goal-57,u);
+ if(cam+W>curtainX-150)stageCurtain(curtainX,u);
  c.restore()
 }
 function stageCurtain(x,u){
@@ -1288,7 +1294,7 @@ function update(dt){
  h.jumps=h.coy>0?1:h.jumps-1;h.vy=-(sel==3?410:372);h.buffer=h.coy=0;h.ground=false;
  tone(h.jumps?295:415,.18,'triangle',.26,0,h.jumps?695:980);spark(h.x,h.y,cream,4)}
  if(!arena&&keys.play)attack();
- let prev=h.y;h.x=clamp(h.x+h.v*dt,13,arena?W-13:goal+75);h.vy=min(550,h.vy+dt*895);h.y+=h.vy*dt;h.ground=false;
+ let prev=h.y;h.x=clamp(h.x+h.v*dt,13,arena?W-13:stage===2?curtainX:goal+75);h.vy=min(550,h.vy+dt*895);h.y+=h.vy*dt;h.ground=false;
  for(let p of platforms)if(h.x>p.x-7&&h.x<p.x+p.w+7&&prev<=p.y&&h.y>=p.y&&h.vy>=0){h.y=p.y;h.vy=0;h.ground=true;h.coy=.093;h.jumps=2}
  if(!h.ground&&h.coy<=0&&h.jumps==2)h.jumps=1;
  if(dock&&!arena&&!dock.open){credentials();if(mode==='security')return}
@@ -1340,10 +1346,13 @@ function update(dt){
  shots=shots.filter(a=>a.life>0);
  for(let a of fx){a.x+=a.v*dt;a.y+=a.vy*dt;if(!a.str)a.vy+=dt*310;a.life-=dt}fx=fx.filter(a=>a.life>0);
  if(gear<=stage&&h.x>grabX+60&&!atEnd){atEnd=1;tell('< GET THE '+gearNames[stage],gold,3)}
- if(stage===2&&mode==='play'&&gear>stage&&h.x>=goal-465)return walkToStage(false);
- const reachedExit=stage===2?h.x>=goal-28:touchVan(h,prev);
- if(reachedExit&&mode==='play'){if(gear<=stage){tell('< FIND THE '+gearNames[stage],gold,.85);atEnd=1}
- else finish()}
+ // A jump over the threshold only commits to the walk-on once you land.
+ const reachedExit=stage===2?h.ground&&h.y===ground&&h.x>=stageEntry:touchVan(h,prev);
+ if(reachedExit&&mode==='play'){
+  if(gear<=stage){tell('< FIND THE '+gearNames[stage],gold,.85);atEnd=1}
+  else if(stage===2)walkToStage(false);
+  else finish()
+ }
 }
 
 function van(x,y){
@@ -1424,6 +1433,44 @@ const conversations=[
 ];
 const instantText=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let songPage=0,heardSong=false,songTime=0,songHold=false;
+// A tiny bossa for the four cameos. Each bar holds the bass, electric
+// piano voicing and a sparse, slightly swung eight-note melody.
+const loungeBars=[
+ [43,[54,59,62,69], [0,71,74,0,0,69,71,0]], // Gmaj9
+ [40,[56,62,65,71], [0,0,68,69,71,0,0,0]], // E7b9
+ [45,[55,60,64,71], [0,72,76,0,0,71,72,0]], // Am9
+ [38,[54,60,64,71], [0,0,69,0,66,0,0,0]], // D13
+ [43,[55,59,62,69], [67,0,0,0,0,0,0,0]] // Gadd9
+];
+let loungeStep=0,loungeBreak=false;
+function loungeMusic(){
+ if(!audio||!sound||songHold||document.hidden||loungeBreak)return;
+ const now=audio.currentTime,hz=n=>440*2**((n-69)/12);
+ if(nextBeat<now)nextBeat=now;
+ while(nextBeat<now+.07){
+  const i=loungeStep%8,[root,chord,tune]=loungeBars[floor(loungeStep/8)%loungeBars.length];
+  const s=nextBeat-now;
+  if(i===0||i===4||i===7){
+   const f=hz(root+(i===4?7:0));
+   tone(f,i===7?.32:.88,'triangle',i===7?.09:.21,s);
+   tone(f*2,.17,'sine',.08,s)
+  }
+  if(i===0||i===3||i===6)chord.forEach((n,j)=>{
+   const f=hz(n),at=s+j*.009;
+   tone(f,i===0?1.18:.58,'sine',.089,at);
+   tone(f*3.01,.11,'sine',.023,at)
+  });
+  if(tune[i]){
+   const f=hz(tune[i]);
+   tone(f,.81,'sine',.15,s);tone(f*2,.23,'triangle',.039,s);
+   tone(f*4.03,.09,'sine',.021,s)
+  }
+  if(i===2||i===6){
+   tone(4100,.25,'noise',.046,s);tone(845,.045,'triangle',.06,s,535)
+  }else tone(6800,.065,'noise',.023,s);
+  loungeStep++;nextBeat+=i%2?.27:.33
+ }
+}
 function hasGuest(){return stage===0&&!!conversations[sel]}
 function pageTiming(lines){
  const times=[];
@@ -1448,6 +1495,10 @@ function stepSong(){
 function tickSong(dt){
  if(songHold||document.hidden)return;
  songTime+=dt;
+ // Drop the band on Marty's first blink, then answer his question in Am.
+ if(sel===0&&songPage===1&&!loungeBreak&&songTime>=typingEnd()+.38){
+  cutBand();loungeBreak=true;loungeStep=16
+ }
  if(songTime>=pageEnd())advanceSong()
 }
 function songNearby(){
@@ -1456,14 +1507,15 @@ function songNearby(){
 function openSong(){
  if(!songNearby())return;
  clearKeys();hero.buffer=0;hero.v=0;hero.run=0;
- mode='song';songPage=0;songTime=0;songHold=false;tone(392,.15,'triangle',.23)
+ cutBand();loungeStep=0;loungeBreak=false;
+ mode='song';songPage=0;songTime=0;songHold=false;tone(392,.15,'triangle',.15)
 }
 function advanceSong(cancel=false){
  if(mode!=='song')return;
  if(!cancel&&++songPage<conversations[sel].length){
-  songTime=0;tone(songPage%2?440:392,.09,'triangle',.16);return
+  loungeBreak=false;songTime=0;tone(songPage%2?440:392,.09,'triangle',.09);return
  }
- clearKeys();mode='play';
+ cutBand();clearKeys();mode='play';
  if(cancel)return;
  heardSong=true;hero.hp++;
  spark(hero.x,hero.y-26,pink,16);tell('+1 HEART',pink,1.55);
@@ -2203,7 +2255,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{if(mappings[e.code])keys[mappings[e.code]]=false});
 window.addEventListener('focus',()=>{songHold=false;if(dock)dock.hold=false});
-window.addEventListener('blur',()=>{if(mode==='song')songHold=true;if(mode==='security')dock.hold=true;clearKeys();if(mode=='play'||mode=='bonus'&&bonus.state=='run'||mode==='peak'&&race.state==='go'||mode==='cinema'&&movie.state==='run')pause()});
+window.addEventListener('blur',()=>{if(mode==='song'){songHold=true;cutBand()}if(mode==='security')dock.hold=true;clearKeys();if(mode=='play'||mode=='bonus'&&bonus.state=='run'||mode==='peak'&&race.state==='go'||mode==='cinema'&&movie.state==='run')pause()});
 function target(e){let q=canvas.getBoundingClientRect(),x=(e.clientX-q.left)*W/q.width,y=(e.clientY-q.top)*H/q.height;return buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)}
 canvas.addEventListener('pointermove',e=>canvas.style.cursor=target(e)?'pointer':'default');
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();unlock();target(e)?.fn();render()});
@@ -5044,7 +5096,7 @@ function bossSelect(){
 }
 function bossPractice(){
  unlock();start(true);stage=2;gear=3;begin();
- hero.x=goal-465;cam=hero.x-176;cp=goal-468;
+ hero.x=curtainX-408;cam=hero.x-176;cp=lastFlag;
  items.find(p=>p.type==='flag'&&p.x===cp).done=true;
  walkToStage(true)
 }
@@ -5054,20 +5106,17 @@ function easeStage(t){const x=clamp(t,0,1);return x*x*(3-2*x)}
 function walkToStage(practice){
  cutBand();
  if(!practice&&tourRun)tourRun.last=levelCounts();
- // Leave a clear view of the curtains throughout the final walk.
- platforms=platforms.filter(p=>p.floor||p.x<goal-315);
+ // Practice starts further back for the original extended walk-on.
+ if(practice)platforms=platforms.filter(p=>p.floor||p.x<backstageEnd-315);
  arena={state:'walkOn',age:0,practice,startX:hero.x,fromCam:cam};
  clearKeys();shake=0;notice=null;shots=[];fx=[];foes=[];fans=[];items=[];
  hero.inv=hero.act=hero.buffer=0;hero.f=1;
  if(practice){tone(523,.22);tone(784,.25,'triangle',.22,.11)}
 }
 function stageWalkTick(dt,a,h){
- // Finish any jump from the checkpoint and run down the last stretch.
- const u=a.age;
- h.vy=min(550,h.vy+895*dt);h.y=min(ground,h.y+h.vy*dt);
- h.ground=h.y>=ground;
- h.x=a.startX+min(1,u/2.15)*(goal-57-a.startX);
- h.run=h.ground&&u<2.15?h.run+dt*16:0;
+ const u=a.age,distance=curtainX-a.startX;
+ h.x=a.startX+min(1,u/2.15)*distance;
+ h.run=distance>2&&u<2.15?h.run+dt*min(16,distance*.065):0;
  cam=a.fromCam+(goal+185-W-a.fromCam)*easeStage(u/1.95);
  if(u>=walkTime)enterArena(a.practice)
 }
@@ -6096,10 +6145,16 @@ function miniScreen(){
 function miniRetry(){openBonus(true);playBonus()}
 const foodPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('food'));
 const wingPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('backstage'));
+const curtainPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('curtain'));
 const doorPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('door'));
 const clipRequest=typeof location==='undefined'?'':new URLSearchParams(location.search).get('scene');
 if(foodPlayer>=0&&!miniOnly){
  sel=foodPlayer;start(true);stage=gear=1;begin()
+}else if(curtainPlayer>=0&&!miniOnly){
+ // Unranked practice, starting just before the last checkpoint.
+ sel=curtainPlayer;start(true);stage=2;gear=3;begin();
+ dock.pass=dock.open=true;items.find(a=>a.type==='pass').done=true;
+ hero.x=lastFlag-29;cam=hero.x-176
 }else if(wingPlayer>=0&&!miniOnly){
  // Unranked Stage 3 link for playtesting the full route, from truck to encore.
  sel=wingPlayer;start(true);stage=gear=2;begin()
