@@ -58,6 +58,7 @@ main.sidegame.racing button[data-k=play]:after{content:"NITRO";color:#60faf1}
 <p>It’s the early 2000s in Sydney. The band is due at soundcheck and the gear is scattered across the Hills District. Collect musical notes, sign autographs and dodge the paparazzi on your way through Castle Towers Shopping Centre and into the loading dock. Pick up your backstage pass and get past security before the show.</p>
 <h2>Four players, four bonus games</h2>
 <p>Choose Marty, Joel, Michael or Luke. Your pick decides which bonus game is behind the golden door halfway through Hills District, the first stage. Press <strong>Up</strong> or tap the bonus prompt to enter.</p>
+<p>In Hills District, collect the Bible, notepad and pen for 250 points each. Find all three for a 1,000-point Youth Night bonus.</p>
 <p>At Castle Towers, grab a burger, fries and a drink for 250 points each. Find all three in one run for a 1,000-point combo bonus.</p>
 <p>Past security in Backstage Pass, look for the setlist, water bottle and in-ear monitors. Each earns 250 points. Collect all three for the 1,000-point Stage Ready bonus.</p>
 <ul>
@@ -377,8 +378,58 @@ function stageItemArt(x,y,k){
  }
  c.restore()
 }
+// Youth Night. The Bible has a gilt cross, page edges and a ribbon.
+function youthArt(x,y,k){
+ c.save();c.translate(round(x),round(y));
+ if(k===0){
+  box(-12,-14,24,28,'#6b2b50',K,2);
+  box(-10,6,20,6,'#d07e32',K,1);R(-8,8,17,2,cream);R(-8,11,18,1,gold);
+  box(-12,-14,24,23,'#a63450',K,2);
+  R(-10,-11,2,17,'#e0555c');R(-8,-12,2,19,'#671d43');
+  R(-5,-12,14,1,'#fa7265');R(9,-10,1,16,'#78224a');
+  R(1,-9,4,14,'#67213a');R(-3,-5,12,4,'#67213a');
+  R(0,-10,3,14,gold);R(-4,-6,11,3,gold);R(0,-10,1,12,cream);R(-4,-6,11,1,cream);
+  R(2,9,6,8,K);R(3,9,4,7,'#fe3851');R(4,15,2,2,K)
+ }else if(k===1){
+  // Top-bound spiral notepad with blue ruling and a red margin.
+  box(-12,-12,25,27,'#3793bd',K,2);
+  box(-11,-12,22,25,cream,K,1);
+  for(let j=-6;j<11;j+=4)R(-9,j,19,1,'#6fbde8');
+  R(-5,-10,1,22,'#ff6685');
+  for(let j=-8;j<=8;j+=4){R(j-1,-15,3,7,K);R(j,-14,1,5,'#98e3ff')}
+  R(-2,-5,9,1,D);R(-2,-1,6,1,D);R(-2,3,8,1,D);
+  R(6,9,4,3,'#fbb84b');R(5,11,2,1,cream)
+ }else{
+  // Blue retractable ballpoint with a silver clip and a fine nib.
+  for(let j=-2;j<=2;j++)line(-9+j,9+j,10+j,-10+j,K,3);
+  line(9,-9,12,-12,K,4);line(10,-10,12,-12,cream,2);
+  line(-8,8,8,-8,'#1948ad',3);line(-8,7,7,-8,'#38ccff',2);
+  line(-7,7,-2,2,'#1656c7',3);line(-1,1,1,3,cream,1);
+  line(5,-7,9,-3,cream,1);line(7,-10,10,-7,'#59dfff',2);
+  line(5,-9,-1,-3,K,3);line(5,-9,-1,-3,cream,1);
+  line(-13,13,-9,9,K,3);line(-11,11,-9,9,gold,2);R(-12,12,2,2,cream)
+ }
+ c.restore()
+}
+function youthSound(k){
+ const f=[523.25,659.25,784][k];
+ if(k===0){tone(2900,.14,'noise',.085);tone(392,.34,'triangle',.24)}
+ if(k===1)for(let j=0;j<3;j++)tone(3300-j*500,.07,'noise',.105,j*.044);
+ if(k===2){tone(1700,.045,'square',.09);tone(2450,.06,'noise',.11,.05)}
+ stackVoice(f,.155,'triangle',.27,.048);tone(f*2,.33,'sine',.18,.114)
+}
+function youthNight(){
+ // Turn the three pickup tones into a short electric piano riff.
+ for(const [j,f] of [523.25,659.25,784,1174.66,1046.5].entries()){
+  const d=.23+j*.094;
+  stackVoice(f,j===4?.44:.084,'triangle',.28,d);
+  tone(f*2,.26,'sine',.11,d);
+  tone(f/2,j===4?.52:.18,'square',.057,d)
+ }
+ for(const f of [130.81,196,329.63])stackVoice(f,.48,'triangle',.19,.606)
+}
 const sets=[
- null,
+ {name:'YOUTH NIGHT',partial:'YOUTH ITEMS',draw:youthArt,spots:[[506,221],[1412,142],[3022,135]]},
  {name:'COMBO MEAL',partial:'FOOD COURT',draw:snackArt,spots:[[499,221],[1340,158],[2972,152]]},
  {name:'STAGE READY',partial:'BACKSTAGE KIT',draw:stageItemArt,spots:[[735,223],[2192,143],[3102,157]]}
 ];
@@ -411,7 +462,10 @@ function comboPickup(a,y){
 }
 function grabComboItem(a){
  const k=a.kind,n=++levelStats.collected;
- if(stage===2){
+ if(stage===0){
+  add(250,a.x,a.y-55,['BIBLE','NOTEPAD','PEN'][k]+' +250',gold);
+  youthSound(k)
+ }else if(stage===2){
   add(250,a.x,a.y-55,['SETLIST','WATER','IN-EARS'][k]+' +250',gold);
   stageItemSound(k)
  }else{
@@ -424,6 +478,7 @@ function grabComboItem(a){
  if(n<3)return;
  score+=1000;levelStats.comboAt=t;
  spark(hero.x,hero.y-25,aqua,20);
+ if(stage===0)return youthNight();
  if(stage===2)return stageReady();
  [523,659,784,1047,988,1175,1568].forEach((freq,j)=>{
   const at=.21+j*.084;
@@ -468,10 +523,8 @@ function begin(){loss=null;tally=null;dock=null;
  if(guestRoute){for(let j=0;j<5;j++)item('note',112+j*21,226)}
  else trail(142,226,5);
  ledge(273,stage==1?172:188,112,4);ledge(418,stage==2?122:144,100,3);if(stage===2)ledge(702,159,86,4);else ledge(559,stage==0?185:164,115,4);
- if(sets[stage]){
-  // Keep the high cymbals. Each optional set has three points-only items.
-  sets[stage].spots.forEach(([x,y],kind)=>items.push({type:'combo',x,y,kind,done:false}))
- }else item('cymbal',468,102);
+ // Each stage has a set of three optional, points-only pickups.
+ sets[stage].spots.forEach(([x,y],kind)=>items.push({type:'combo',x,y,kind,done:false}));
  const firstFan=guestRoute?410:stage===2?326:356;fans.push({x:firstFan,y:ground,home:firstFan});foes.push({x:stage===2?505:632,y:stage===2?122:ground,type:'press',cool:0});
  for(let n=0;n<pits.length;n++){
  let x=pits[n][0]+135;
@@ -479,7 +532,7 @@ function begin(){loss=null;tally=null;dock=null;
  ledge(x+62,[182,164,193][alt],105,3);ledge(x+203,[128,113,142][alt],119,4);ledge(x+375,[172,187,165][alt],110,3);
  if(alt==2)ledge(x+520,110,94,3);
  if(stage>0&&n%2==0){ledge(x+42,97,78,2);item('cymbal',x+77,65)}
- item('spring',x+178,ground);if(!sets[stage]||n===1)item(n==1?'life':'cymbal',x+270,[84,72,101][alt]);
+ item('spring',x+178,ground);if(stage===0||n===1)item(n==1?'life':'cymbal',x+270,[84,72,101][alt]);
  if(n==0||n==2)item('flag',x+13,ground);
  if(stage!==1||n!==3)trail(x+75,224,3);trail(x+335,224,4);
  // Keep both approaches to the golden door clear, including the upper route.
@@ -1916,7 +1969,7 @@ function hud(){
  if(loss)return;
  controls(false);
 
- if(sets[stage]&&!arena)comboHud();
+ if(!arena)comboHud();
  if(dock&&!dock.open&&!arena){
   if(notice&&notice.d>0){const w=notice.str.length*7+22;box(272-w/2,42,w,20,D,notice.col,1);txt(notice.str,272,49,1,notice.col,'center',1)}
   else if(h.x<138||h.x>badgeX+25&&!dock.pass||dock.pass){
@@ -1943,7 +1996,7 @@ function hud(){
  if(dock&&!dock.open)dir=dock.pass?'SECURITY':h.x>badgeX?'< PASS':'PASS';
  txt('MOVE  A D     JUMP X2  SPACE     PLAY / SIGN  X',12,277,1,cream,'left',1);
  txt((gear<=stage&&h.x>grabX?'< ':'')+dir+(gear<=stage&&h.x>grabX||dir==='< PASS'?'':' >'),529,277,1,gold,'right',1)}
- else if(gear<=stage&&h.x>grabX+30)bubble(sets[stage]?448:78,47,'< '+gearNames[stage],gold)
+ else if(gear<=stage&&h.x>grabX+30)bubble(448,47,'< '+gearNames[stage],gold)
 }
 
 const coarse=matchMedia('(pointer:coarse)').matches;
@@ -5557,7 +5610,9 @@ function reportLevel(){
  const run=tourRun;
  if(!run||arena?.practice||miniOnly)return;
  sendStage(run,{action:'stage',stage,gear,counts:stage===2?run.last:levelCounts(),hp:hero.hp,
-  bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,peak:levelStats.peak||0,meal:stage===1?levelStats.collected:0,backstage:stage===2?levelStats.collected:0,points:score});
+  bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,peak:levelStats.peak||0,
+  youth:stage===0?levelStats.collected:0,meal:stage===1?levelStats.collected:0,
+  backstage:stage===2?levelStats.collected:0,points:score});
  if(stage===2){
   run.table=scoreRequest().catch(()=>null);
   run.table.then(board=>{run.board=board})
