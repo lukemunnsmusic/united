@@ -228,11 +228,27 @@ function venue(x,y,mall){
  R(x-8,y-9,w+16,9,'#29214b');R(x-8,y-10,w+16,2,'#744678');
 }
 function lamp(x,y){R(x-2,y-61,4,61,D);R(x-5,y-4,10,4,K);R(x-6,y-62,12,2,D);R(x-4,y-70,8,8,'#ffce67');R(x-6,y-72,12,3,D);R(x-3,y-74,6,3,D);glow(x,y-66,21,'#ff934dae');R(x-2,y-69,4,7,cream)}
+// Keep the wordmark sharp at game resolution, even on odd-width amps.
+function ampBadge(){
+ const rows=[
+  '##..##.##...##.##.######.#####.#####.',
+ '##..##.###..##.##.######.##....##..##',
+ '##..##.####.##.##...##...##....##..##',
+ '##..##.##.####.##...##...#####.##..##',
+ '##..##.##..###.##...##...##....##..##',
+ '##..##.##...##.##...##...##....##..##',
+ '.####..##...##.##...##...#####.#####.'
+ ];
+ R(0,0,41,11,K);
+ rows.forEach((row,j)=>{
+  for(let i=0;i<row.length;i++)if(row[i]==='#')R(i+2,j+2,1,1,'#fff')
+ })
+}
 function amp(x,y,w=78){
  box(x,y,w,19,'#30264e',K,2);R(x+2,y+2,w-4,2,'#897499');R(x+4,y+5,w-8,12,K);
  for(let i=6;i<w-6;i+=4)for(let j=6;j<16;j+=3)R(x+i+j%2,y+j,2,1,'#493762');
  for(let i of [x+1,x+w-6]){R(i,y+1,5,3,'#fff2bf');R(i,y+15,5,3,'#82749a')}
- R(x+w/2-9,y+7,18,7,D);mark(x+w/2-8,y+9,16)
+ if(w>=53)layer('ampBadge',41,11,ampBadge,x+(w-41)/2,y+6)
 }
 function title(){
  let str='SOUNDCHECK',s=5,w=(str.length*7-1)*s;
@@ -2068,10 +2084,10 @@ function drawWorld(){
  if(stage==0){R(19,179,3,69,D);box(9,171,112,18,'#174449',cream,1);txt('HILLS DISTRICT',65,177,1,cream,'center',1)}
  if(stage===1)van(-78,ground);
  if(stage!=2){van(vanX,ground);if(h.x<vanX-25||h.ground&&h.y===ground)bubble(goal+35,179,gear>stage?'LET\'S GO!':'NEED GEAR',gold)}
- for(let p of platforms)if(p.x+p.w>=cam&&p.x<cam+W)floorTile(p);
- if(hasGuest()&&cam<guestX+52)guestStop();
  if(stage===1&&abs(cam+272-arcadeX)<354)arcadeFront();
  if(stage===1&&abs(cam+272-cinemaX)<360)cinemaFront();
+ for(let p of platforms)if(p.x+p.w>=cam&&p.x<cam+W)floorTile(p);
+ if(hasGuest()&&cam<guestX+52)guestStop();
  if(stage===bonusStage&&!showcase&&abs(cam+272-doorX)<340)drawDoor();
  for(let a of items){
  let x=a.x,y=a.y+round(2*sin(clock*4+a.x*.04));if(x<cam-60||x>cam+W+60)continue;
@@ -4162,8 +4178,8 @@ function arcadeFront(){
    R(u-3,216-j*4,8,7,'#8953d0')
   }
  }
- box(x-69,154,138,30,D,aqua,2);txt('ARCADE',x,161,2,pink,'center',2,3);
- for(let u of [-55,55])star(x+u,168,3,cream);
+ box(x-69,161,138,24,D,aqua,2);txt('ARCADE',x,166,2,pink,'center',2,3);
+ for(let u of [-55,55])star(x+u,173,3,cream);
  for(let j=0;j<3;j++)for(let i=-6;i<=6;i++)R(x+i,188+6*j+abs(i),2,2,(floor(clock*5)+j)%3?gold:cream)
 }
 function arcadePrompt(){
@@ -4774,12 +4790,12 @@ function cinemaFront(){
   R(x+d*22-(d>0?w:0),186+10*i,w,10,i%2?'#ae1538':'#dd2544')
  }
  R(x-21,245,43,3,'#e64f51');R(x-25,247,51,1,gold);
- box(x-69,142,138,46,'#c52242',K,2);box(x-63,148,126,34,'#ffefbf','#84213c',2);
+ box(x-69,147,138,41,'#c52242',K,2);box(x-63,152,126,30,'#ffefbf','#84213c',2);
  for(let j=0;j<2;j++)for(let i=0;i<19;i++){
-  let col=(i+floor(clock*5)+j)%3?gold:cream;R(x-64+i*7,145+j*38,3,2,col)
+  let col=(i+floor(clock*5)+j)%3?gold:cream;R(x-64+i*7,150+j*33,3,2,col)
  }
- txt('CINEMA',x,152,2,'#97213c','center',2,3);
- txt('POPCORN PANIC',x,171,1,'#40152f','center',1,2);
+ txt('CINEMA',x,155,2,'#97213c','center',2,3);
+ txt('POPCORN PANIC',x,172,1,'#40152f','center',1,2);
  for(let d of [-1,1])star(x+d*54,160,3,'#c52644');
  for(let i=0;i<3;i++)for(let j=-5;j<=5;j++)R(x+j,202+i*6+abs(j),2,2,(i+floor(clock*5))%3?gold:cream)
 }
