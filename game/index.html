@@ -321,7 +321,10 @@ function toggleSound(){sound=!sound;try{localStorage.unitedAudio=sound?'on':'off
 const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(main.requestFullscreen||main.webkitRequestFullscreen);
 function full(){if(!canFull)return;try{let p=(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(main.requestFullscreen||main.webkitRequestFullscreen).call(main);p?.catch?.(()=>{})}catch{}}
 const areas=['HILLS DISTRICT','CASTLE TOWERS','BACKSTAGE PASS'],gearNames=['PEARL MASTERS','STINGRAY 5','WHITE FALCON'],powers=['MIC CHECK','BASS QUAKE','FALCON RIFF','DRUM SHOCKWAVE'];
-const keys={},hold={},route=[3180,3780,4320],ground=248;
+// Leave a clear stretch inside security for the setlist and one safe checkpoint.
+// Shift the course beyond it together to preserve all the existing jumps.
+const backstageRunway=192;
+const keys={},hold={},route=[3180,3780,4320+backstageRunway],ground=248;
 const vanBody={width:88,height:39,roof:45};
 let vanX;
 let platforms,items,foes,fx,shots,fans,gear,score,notes,signed,cp,goal,shake,notice,elapsed,runStart,levelStats,grabX,atEnd;
@@ -461,7 +464,7 @@ function youthNight(){
 const sets=[
  {name:'YOUTH NIGHT',partial:'YOUTH ITEMS',draw:youthArt,spots:[[506,221],[1412,142],[3022,135]]},
  {name:'COMBO MEAL',partial:'FOOD COURT',draw:snackArt,spots:[[499,221],[1340,158],[2972,152]]},
- {name:'STAGE READY',partial:'BACKSTAGE KIT',draw:stageItemArt,spots:[[735,223],[2192,143],[3102,157]]}
+ {name:'STAGE READY',partial:'BACKSTAGE KIT',draw:stageItemArt,spots:[[897,215],[2192+backstageRunway,143],[3102+backstageRunway,157]]}
 ];
 function stageItemSound(k){
  const f=[587.33,739.99,880][k];
@@ -543,6 +546,7 @@ function begin(){loss=null;tally=null;dock=null;
  hero={x:64,y:ground,v:0,vy:0,f:1,hp:sel==1?5:4,inv:0,shield:false,ground:true,coy:.1,jumps:2,cd:0,act:0,run:0,buffer:0};
  levelStats={score,notes,signed,gear,elapsed,collected:0};let w=goal+185;
  let pits=[[[810,86],[1620,101],[2420,85]],[[738,94],[1500,113],[2370,108],[3120,96]],[[876,108],[1590,120],[2500,100],[3250,108]]][stage];
+ if(stage===2)for(const pit of pits)pit[0]+=backstageRunway;
  let last=0;for(let [x,len] of pits){platforms.push({x:last,y:ground,w:x-last,floor:true});last=x+len}
  platforms.push({x:last,y:ground,w:w-last,floor:true});
  function item(type,x,y){items.push({type,x,y,base:y})}
@@ -552,7 +556,8 @@ function begin(){loss=null;tally=null;dock=null;
  const guestRoute=hasGuest();
  if(guestRoute){for(let j=0;j<5;j++)item('note',112+j*21,226)}
  else trail(142,226,5);
- ledge(273,stage==1?172:188,112,4);ledge(418,stage==2?122:144,100,3);if(stage===2)ledge(702,159,86,4);else ledge(559,stage==0?185:164,115,4);
+ ledge(273,stage==1?172:188,112,4);ledge(418,stage==2?122:144,100,3);
+ if(stage!==2)ledge(559,stage==0?185:164,115,4);
  // Each stage has a set of three optional, points-only pickups.
  sets[stage].spots.forEach(([x,y],kind)=>items.push({type:'combo',x,y,kind,done:false}));
  const firstFan=guestRoute?410:stage===2?326:356;fans.push({x:firstFan,y:ground,home:firstFan});foes.push({x:stage===2?505:632,y:stage===2?122:ground,type:'press',cool:0});
@@ -563,7 +568,7 @@ function begin(){loss=null;tally=null;dock=null;
  if(alt==2)ledge(x+520,110,94,3);
  if(stage>0&&n%2==0){ledge(x+42,97,78,2);item('cymbal',x+77,65)}
  item('spring',x+178,ground);if(stage===0||n===1)item(n==1?'life':'cymbal',x+270,[84,72,101][alt]);
- if(n==0||n==2)item('flag',x+13,ground);
+ if(n===0||n===2)item('flag',stage===2&&n===0?pits[n][0]-100:x+13,ground);
  if(stage!==1||n!==3)trail(x+75,224,3);trail(x+335,224,4);
  // Keep both approaches to the golden door clear, including the upper route.
  const atBonus=stage===bonusStage&&n===0;
@@ -837,12 +842,11 @@ function touchVan(h,prevY){
  return true
 }
 // Stage 3. The pass is a key, separate from the three scored instruments.
-const badgeX=446,checkX=604,dockFlag=701,wingX=790;
+const badgeX=446,checkX=604,wingX=790;
 let dock=null;
 function startDock(){
  dock={pass:false,open:false,page:-1,age:0,hold:false};
- items.push({type:'pass',x:badgeX,y:224});
- items.push({type:'flag',x:dockFlag,y:ground})
+ items.push({type:'pass',x:badgeX,y:224})
 }
 function credentials(){
  const d=dock;
@@ -1040,20 +1044,22 @@ function nightYard(){
  R(0,219,860,87,grad(219,H,['#524267','#201531',K]));
  for(let j=0;j<72;j++)R(rand(j)*794,rand(j+14)*25+221,rand(j+43)*35+5,1,'#ffae952d');
 }
-// The right doorpost, guard and near curtain sit in front of the walk-through.
-// Leave the upper platform clear and give the player a visible run-up to the pit.
+// Clip the player, shield and instrument effects behind the full depth of the
+// loading dock wall, including the shutter jamb and the inside curtain.
+const wallLeft=536+207,wallRight=wingX+24;
+function behindDockWall(){
+ c.save();c.beginPath();
+ c.rect(round(cam),0,W,H);
+ c.rect(wallLeft,0,wallRight-wallLeft,H);
+ c.clip('evenodd')
+}
 function dockForeground(){
- if(!dock?.open||cam>wingX+24||cam+W<745)return;
- c.save();c.beginPath();c.rect(743,180,74,ground-180);c.clip();
- R(743,180,2,ground-180,K);
- dockPost(745,125);
+ c.restore();
  securityGuard(767,ground,1,false);
- drape(wingX-3,21,180,ground-180);R(wingX-2,180,3,ground-180,'#797099');
- c.restore()
- // Track the player's position if they stop behind the guard.
- if(hero.ground&&hero.y===ground&&hero.x>=751&&hero.x<=808){
+ // Show where to resume walking if the player stops out of sight.
+ if(hero.x>wallLeft+6&&hero.x<wallRight-6&&abs(hero.v)<12&&!loss){
   const x=round(hero.x);
-  for(let j=0;j<5;j++)R(x-4+j,180+j,9-j*2,1,gold)
+  for(let j=0;j<5;j++)R(x-4+j,169+j,9-j*2,1,gold)
  }
 }
 function loadingDock(){
@@ -1214,7 +1220,8 @@ function backstage(){
  if(cam<wingX+23&&cam+W>wingX-10){
   drape(wingX-3,21,0,248);R(wingX-2,0,3,247,'#797099')
  }
- for(let x of [1120,1760,2420,3100,3660]){
+ for(const at of [1120,1760,2420,3100,3660]){
+  const x=at+backstageRunway;
   if(x<cam-140||x>cam+W)continue;
   R(x+9,0,2,68,K);R(x+115,0,2,68,K);
   box(x,61,127,23,K,'#2787a0',2);txt('STAGE ACCESS >',x+64,69,1,aqua,'center',1,2)
@@ -1393,8 +1400,8 @@ const conversations=[
  [
   ['MARTY',["HEY REUBS, DID YOU","GET MY EMAIL?"],1.65],
   ['REUBEN',["YEAH. YOU'RE MY","BEST FRIEND TOO, MARTS."],2.00],
-  ['MARTY',["DID YOU LISTEN TO","THE DEMO?"],1.60],
-  ['REUBEN',["THERE WAS A DEMO?"],2.10]
+  ['MARTY',["DID YOU LISTEN TO","THE SONG?"],1.60],
+  ['REUBEN',["THERE WAS A SONG?"],2.10]
  ],
  [
   ['JOEL',["HEY TAYA, YOU WANNA","SING ON A SONG?"],1.98],
@@ -1979,7 +1986,6 @@ function drawWorld(){
  if(stage===bonusStage&&!showcase&&abs(cam+272-doorX)<340)drawDoor();
  for(let a of items){
  let x=a.x,y=a.y+round(2*sin(clock*4+a.x*.04));if(x<cam-60||x>cam+W+60)continue;
- if(a.type=='flag'&&dock&&!dock.open&&x===dockFlag)continue;
  if(a.type=='flag'){R(x-2,a.y-57,4,57,D);R(x-1,a.y-56,1,55,cream);R(x+1,a.y-56,32,15,a.done?aqua:'#665388');txt('CP',x+16,a.y-52,1,D,'center',1);continue}
  if(a.done)continue;
  if(a.type==='combo')comboPickup(a,y);
@@ -1998,6 +2004,8 @@ function drawWorld(){
  if(e.flash>0){R(-167,-40,151,37,'#fff8adaa');star(-16,-26,10,cream)}
  c.restore()}else imp(e)
  }
+ const passingDock=dock?.open&&cam<wallRight&&cam+W>wallLeft;
+ if(passingDock)behindDockWall();
  if(h.shield){ring(h.x,h.y-21,27,gold,1);star(h.x+25*cos(4*t),h.y-21+25*sin(4*t),3,cream)}
  if(!loss){
   if(h.y>ground+5&&h.vy>0)fallingPose(h.x,ground+5+.25*(h.y-ground-5),h.f,t);
@@ -2008,7 +2016,7 @@ function drawWorld(){
  let col=[aqua,'#fd985e',gold,'#cef3ff',pink][a.kind];if(a.kind>=2&&a.kind!=3){glow(a.x,a.y,18,col+'bb');note(a.x,a.y,col);if(a.kind==2)line(a.x,a.y,a.x-22*Math.sign(a.v),a.y,cream,2)}
  else{c.globalAlpha=min(1,a.life*4);ring(a.x,a.y,a.r,col);ring(a.x,a.y,max(1,a.r-9),cream,1);
  for(let i=0;i<6;i++)note(a.x+a.r*cos(i*PI/3+t),a.y+a.r*sin(i*PI/3+t),col);c.globalAlpha=1}}
- if(stage===2)dockForeground();
+ if(passingDock)dockForeground();
  for(let a of fx)if(a.str)label(a.str,a.x,a.y,1,a.col);else R(a.x,a.y,3,3,a.col);
  c.restore();
  hud()
@@ -2344,7 +2352,7 @@ function drawMic(a){
  micHead(a.x,a.y,a.angle)
 }
 
-const bonusStage=0,doorX=1494,roundTime=25;
+const bonusStage=0,doorX=1494,doorHalf=32,roundTime=25;
 const titles=['SKY HIGH','SURF BREAK','STUNT TOUR','SKATE SESSION'];
 const spots=['SYDNEY HARBOUR','NORTHERN BEACHES','LONDON TO THE USA','HILLS SKATE PARK'];
 const goals=[7,12,12,12];
@@ -2365,12 +2373,14 @@ function bonusLink(){
  button(386,265,109,30,()=>openBonus(true))
 }
 function nearDoor(){
- return mode==='play'&&!showcase&&stage===bonusStage&&!doorUsed&&hero.x>=doorX-193&&hero.x<=doorX+86
+ // The player's feet must be on the lit threshold between the two posts.
+ return mode==='play'&&!showcase&&stage===bonusStage&&!doorUsed&&
+  hero.ground&&hero.y===ground&&abs(hero.x-doorX)<=doorHalf
 }
 function discoverDoor(){
  if(doorHeard||!nearDoor())return;
  doorHeard=true;unlockPractice();
- // A short rising chord as the marquee comes into view.
+ // Play the discovery chord once when the player steps inside.
  [587.33,739.99,880,1174.66].forEach((f,i)=>{
   tone(f,i===3?.45:.24,'triangle',.29,i*.078);
   tone(f*2,.14,'sine',.085,i*.078)
@@ -2387,7 +2397,7 @@ function drawDoor(){
   for(let k=0;k<8;k++)R(x+d*37-1,y-63+8*k,3,4,lit&&(k+floor(u*9))%4<2?cream:edge);
   box(x+d*38-9,y-9,18,9,trim,D,2)
  }
- R(x-32,y-4,64,4,trim);
+ R(x-doorHalf,y-4,doorHalf*2,4,trim);
  if(lit){
   for(let i=0;i<17;i++){
    const v=(u*(.54+rand(i)*.6)+rand(i+3))%1;
@@ -2416,8 +2426,9 @@ function doorPrompt(){
  box(158,42,228,34,'#20143f',gold);
  txt('BONUS   '+titles[sel],272,49,1,gold,'center',1);
  txt(coarse?'TAP HERE TO ENTER':'PRESS UP TO ENTER',272,62,1,cream);
- button(152,38,240,43,()=>openBonus(false));
- button(doorX-cam-53,ground-121,106,125,()=>openBonus(false))
+ const enter=()=>{if(nearDoor())openBonus(false)};
+ button(158,42,228,34,enter);
+ button(doorX-round(cam)-doorHalf,ground-64,doorHalf*2,64,enter)
 }
 // A hoop every four beats at 154 BPM. Five pickups divide that interval
 // into six triplet pulses. Pull the line up early over the yacht's mast.
