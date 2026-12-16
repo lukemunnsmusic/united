@@ -5813,23 +5813,65 @@ function drawStackFight(){
 
 // The API signs each cleared level. No private credentials or client clock are trusted.
 let tourRun=null,chart=null;
+// A save can time out after the server wrote it. Reuse the same signed
+// receipt for every attempt so one tour can only take one place.
+const pendingKey='unitedPendingScoresV1';
+function pendingScores(){
+ try{
+  const rows=JSON.parse(localStorage.getItem(pendingKey)||'[]');
+  return rows.filter(p=>p&&p.until>Date.now()&&typeof p.ticket==='string'&&p.ticket&&
+   typeof p.name==='string'&&checkName(p.name)&&Number.isInteger(p.points)&&
+   Number.isInteger(p.player)&&p.player>=0&&p.player<4)
+ }catch{return []}
+}
+let pending=pendingScores();
+function rememberScore(v,ticket,name){
+ const old=v.pending;
+ const row={ticket,name,player:v.player,points:v.points,until:old?.until||v.run.until,
+  final:v.run.final||null};
+ pending=[row,...pendingScores().filter(p=>p.ticket!==old?.ticket&&p.ticket!==ticket)].slice(0,10);
+ v.pending=row;
+ try{localStorage.setItem(pendingKey,JSON.stringify(pending));v.stored=true}catch{v.stored=false}
+}
+function forgetScore(v){
+ if(!v.pending)return;
+ pending=(v.stored?pendingScores():pending).filter(p=>p.ticket!==v.pending.ticket);
+ try{if(v.stored)localStorage.setItem(pendingKey,JSON.stringify(pending))}catch{}
+ v.pending=null
+}
+async function submitScore(v,body){
+ for(let i=0;;i++){
+  try{return await scoreRequest(body)}
+  catch(e){
+   if(['name','run','request'].includes(e.message)||i>=2||navigator.onLine===false)throw e;
+   v.info='RETRYING SAVE  '+(i+2)+' / 3';
+   await new Promise(resolve=>setTimeout(resolve,600*(i+1)))
+  }
+ }
+}
 async function scoreRequest(body){
- const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),7500);
+ const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),body?.action==='save'?13000:7500);
  try{
   const res=await fetch('/api/scores',{cache:'no-store',signal:abort.signal,...(body?{
    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   }:{})});
   const data=await res.json();
   if(!res.ok)throw Error(data.error||'offline');
-  if(body&&body.action!=='save'?!data.ticket:!Array.isArray(data.monthly)||!Array.isArray(data.all))throw Error('offline');
+  if(body&&body.action!=='save'?!data.ticket:!Array.isArray(data.monthly)||!Array.isArray(data.all)||!Array.isArray(data.ranks)||data.ranks.length!==2)throw Error('offline');
   return data
  }finally{clearTimeout(timeout)}
 }
 function sendStage(run,body){
  run.queue=run.queue.then(async ticket=>{
   if(ticket===null)return null;
+  const final=body.action==='stage'&&body.stage===2;
+  if(final){run.prior=ticket;run.final=body}
   for(let i=0;i<3;i++){
-   try{return (await scoreRequest({...body,ticket})).ticket}
+   try{
+    const next=(await scoreRequest({...body,ticket})).ticket;
+    if(final)run.final=null;
+    return next
+   }
    catch(e){
     if(e.message==='run'||i===2){run.error=e.message;return null}
     await new Promise(done=>setTimeout(done,700*(i+1)))
@@ -5838,7 +5880,7 @@ function sendStage(run,body){
  })
 }
 function startTourRun(){
- const run=tourRun={queue:Promise.resolve('')};
+ const run=tourRun={queue:Promise.resolve(''),until:Date.now()+86400000};
  sendStage(run,{action:'start',player:sel,bonusStage})
 }
 function levelCounts(){
@@ -5873,7 +5915,7 @@ function sampleScores(){
 function applyChart(v,data){
  v.data=data;v.diff=data.now-Date.now();v.refreshAt=Date.now()+60000;
  v.loading=false;v.error='';
- if(v.entry){
+ if(v.entry&&!v.pending){
   v.rank=tourPlace(data.monthly,v.points);
   if(v.rank>=10){v.rank=tourPlace(data.all,v.points);v.tab=1}
   if(v.rank>=10){v.entry=false;v.info='TOP 10 HAS CHANGED'}
@@ -5889,9 +5931,17 @@ async function refreshChart(v){
  catch{if(v.loading&&!v.saving){v.error='OFFLINE';v.loading=false;v.refreshAt=Date.now()+15000}}
 }
 function openChart(entry=false,demo=false){
+ // Return to an interrupted save from High Scores, with explicit confirmation.
+ const resume=!entry&&!demo&&pending.find(p=>p.until>Date.now());
  const v=chart={entry,demo,points:demo?18650:score,player:demo?3:sel,back:mode,
   name:'',rank:-1,tab:0,hot:'',until:0,error:'',info:'',run:entry&&!demo?tourRun:null};
  mode='chart';clearKeys();showStart=clock;
+ if(resume){
+  Object.assign(v,{entry:true,pending:resume,stored:true,name:resume.name,points:resume.points,player:resume.player,
+   run:{queue:Promise.resolve(resume.ticket),until:resume.until,final:resume.final},
+   info:'PENDING SCORE   /   PRESS SAVE TO RETRY'});
+  return
+ }
  if(demo)applyChart(v,sampleScores());
  else if(v.run?.board)applyChart(v,v.run.board);
  else refreshChart(v);
@@ -5899,6 +5949,10 @@ function openChart(entry=false,demo=false){
 }
 function closeChart(){
  if(!chart||chart.saving)return;
+ if(chart.pending){
+  chart.entry=false;chart.pending=null;chart.info='';chart.error='';
+  refreshChart(chart);return
+ }
  const back=chart.back;
  chart=null;clearKeys();mode=back;showStart=clock;
  if(mode==='win')nextBeat=0
@@ -5918,7 +5972,7 @@ async function saveTourName(){
  const v=chart,name=v.name.trim();
  if(!v.entry||v.saving||!/[A-Z0-9]/.test(name))return;
  if(!checkName(name)){v.error='TRY ANOTHER NAME';return}
- v.saving=true;v.loading=false;v.error='';
+ v.saving=true;v.loading=false;v.error='';v.info='SAVING SCORE...';
  try{
   let data;
   if(v.demo){
@@ -5927,16 +5981,28 @@ async function saveTourName(){
    for(const key of ['monthly','all'])data[key]=[...data[key],row].sort((a,b)=>b.points-a.points).slice(0,10);
    data.ranks=[data.monthly.indexOf(row),data.all.indexOf(row)]
   }else{
-   const ticket=await v.run.queue;
+   let ticket=await v.run.queue;
+   if(!ticket&&v.run.error!=='run'&&v.run.final)ticket=v.run.prior;
    if(!ticket)throw Error('run');
-   data=await scoreRequest({action:'save',ticket,name})
+   rememberScore(v,ticket,name);
+   if(v.run.final){
+    ticket=(await submitScore(v,{...v.run.final,ticket})).ticket;
+    v.run.queue=Promise.resolve(ticket);v.run.final=null;
+    rememberScore(v,ticket,name)
+   }
+   data=await submitScore(v,{action:'save',ticket,name});
+   forgetScore(v)
   }
   v.entry=false;applyChart(v,data);
-  v.info=data.ranks.every(n=>n<0)?'TOP 10 HAS CHANGED':'';
+  const placed=data.ranks.some(n=>n>=0);
+  v.info=placed?(v.demo?'':'SCORE SAVED'):'TOP 10 HAS CHANGED';
   v.tab=data.ranks[0]===-1&&data.ranks[1]>=0?1:0;
-  if(!v.info)riff(523)
+  if(placed)riff(523)
  }catch(e){
-  v.error=e.message==='name'?'TRY ANOTHER NAME':e.message==='run'?'UNRANKED TOUR   /   BEST KEPT LOCALLY':'OFFLINE   /   RETRY SAVE';
+  v.info='';
+  if(e.message==='run'||e.message==='name')forgetScore(v);
+  v.error=e.message==='name'?'TRY ANOTHER NAME':e.message==='run'?'UNRANKED TOUR   /   BEST KEPT LOCALLY':
+   v.stored?'SAVE PENDING   /   RETRY HERE OR IN HIGH SCORES':'SAVE FAILED   /   KEEP THIS TAB OPEN AND RETRY';
  }finally{v.saving=false}
 }
 function chartKey(k){
@@ -6020,10 +6086,10 @@ function drawNameEntry(v){
  nameKey(373,213,78,'DEL','Backspace');
  nameKey(453,213,58,'?','?');
  nameKey(73,247,98,'SPACE',' ');
- if(ready)primary(247,v.saving?'SAVING...':'SAVE',saveTourName,148);
+ if(ready)primary(247,v.saving?'SAVING...':v.pending?'RETRY':'SAVE',saveTourName,148);
  else{box(198,247,148,26,'#251b42','#896ca3',1);txt('SAVE',272,253,2,'#9a83b6','center',1)}
- box(373,247,98,26,D,'#a587ce',1);txt('SKIP',422,253,2,cream,'center',1);button(372,245,100,30,closeChart);
- label(v.error||(v.demo?'DEMO   /   SCORES ARE NOT SAVED':'PUBLIC TOP 10   /   USE A NICKNAME'),272,285,1,v.error?pink:cream)
+ box(373,247,98,26,D,'#a587ce',1);txt(v.pending?'LATER':'SKIP',422,253,2,cream,'center',1);button(372,245,100,30,closeChart);
+ label(v.error||v.info||(v.demo?'DEMO   /   SCORES ARE NOT SAVED':'PUBLIC TOP 10   /   USE A NICKNAME'),272,285,1,v.error?pink:cream)
 }
 function tinyCup(x,y,i){
  const metal=[gold,'#e2edff','#ffae70'][i],shade=['#d98915','#879ac0','#b45b37'][i];
@@ -6074,7 +6140,7 @@ function drawChartRows(v){
 }
 function chartLink(){
  box(48,268,114,23,'#282044',gold,1);
- txt('HIGH SCORES',105,272,1,gold,'center',1,2);txt(best?'BEST '+best:'GLOBAL TOP 10',105,282,1,cream);
+ txt('HIGH SCORES',105,272,1,gold,'center',1,2);txt(pending.some(p=>p.until>Date.now())?'SAVE PENDING':best?'BEST '+best:'GLOBAL TOP 10',105,282,1,cream);
  button(45,265,120,30,()=>openChart())
 }
 
