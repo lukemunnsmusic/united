@@ -771,61 +771,77 @@ function beachConversation(times){
 // JD holds the microphone low until he answers. The same drawing is used in
 // Hills District and in the dressing room, with integer pixel coordinates.
 function drawJD(x,y,scale=1,answer=false){
- const black='#191523',tee='#272234',rim='#695178',skin='#ffbb86',light='#ffe2ad';
+ const black='#181625',tee='#272435',skin='#ffba83',light='#ffda9e',shade='#d87b52';
  const live=mode==='song'&&!instantText;
  const lift=answer?(live?min(1,songTime*7):1):0;
  const speaking=live&&answer&&songTime<typingEnd()+.12;
  const blink=!instantText&&clock%3.5<.095;
  c.save();c.translate(round(x),y);c.scale(scale,scale);
+ // Dark jeans, black sneakers and a loose, square-cut tour tee.
  for(let d of [-1,1]){
-  let u=d*5;
-  line(d*3-3,-13,u-3,-5,K,7);line(d*3-2,-12,u-2,-5,'#34334d',5);
+  let u=d*6;
+  line(d*4-3,-14,u-3,-5,K,7);line(d*4-2,-13,u-2,-5,'#37364c',5);
   box(u-6,-5,10,5,K,K,1);R(u-5,-4,6,2,'#473952');R(u-5,-2,8,1,cream)
  }
- // Long oversized tee, sleeve folds, watch and wrist band.
- box(-10,-25,21,17,black,K,1);R(-8,-23,16,12,tee);
- R(-8,-15,2,5,'#43334c');R(6,-18,2,9,black);R(-6,-10,8,1,'#423548');
- R(-5,-24,9,3,skin);R(-4,-21,6,1,rim);
+ box(-11,-25,23,15,black,K,1);R(-9,-24,18,11,tee);
  for(let d of [-1,1]){
-  line(7*d-3,-24,11*d-3,-19,K,7);line(7*d-2,-23,11*d-2,-19,tee,5)
+  line(d*9-4,-25,d*12-4,-21,K,9);
+  line(d*9-3,-24,d*12-3,-21,tee,7);
+  R(d*12-3,-16,7,1,'#443951')
  }
- box(9,-15,6,9,skin,K,1);R(10,-11,5,3,black);R(11,-11,2,1,'#a8bacb');
- // Curls are shaded in overlapping locks, with warm edges under the lights.
+ R(-9,-18,2,6,black);R(6,-19,2,7,black);R(-7,-13,8,1,'#393248');
+ R(-5,-26,10,4,black);R(-4,-26,8,3,shade);R(-3,-23,6,1,'#b36245');
+ R(-3,-21,6,1,'#41374c');
+ box(10,-15,7,10,skin,K,1);R(15,-14,1,7,shade);
+ R(11,-10,5,3,K);R(12,-10,3,2,'#6a647d');R(12,-10,2,1,'#c5e1dd');
  c.save();c.translate(0,answer&&live&&songTime<.25?-1:0);
- const locks=[[-6,-39,5,5],[-10,-34,3,6],[-11,-28,3,5],[-9,-23,4,5],[-7,-18,3,3],
-  [0,-41,6,4],[5,-39,5,5],[9,-34,4,6],[10,-28,4,5],[12,-23,3,5],[8,-21,4,6],[6,-17,3,4]];
- for(let edge of [1,0])for(const [u,v,w,h] of locks){
-  oval(u,v,w+edge,h+edge,edge?K:'#412135');
-  if(!edge){
-   oval(u-1,v-1,w-1,h-1,'#593040');
-   R(u-2,v-2,2,3,'#864336');R(u,v,2,2,'#aa603b');R(u-1,v+2,2,1,'#763738')
+ // Centre part swept back at the temples, with dark waves behind the ears.
+ const root='#281a27',brown='#46282c',warm='#754037',edge='#ac623b';
+ oval(0,-38,12,8,K);oval(0,-38,11,7,root);R(-4,-46,9,1,K);R(-3,-45,7,1,root);
+ R(-9,-42,18,7,root);R(-10,-40,20,6,root);R(-11,-37,23,12,root);R(-13,-37,2,6,brown);
+ for(const [u,v,h] of [[-12,-36,4],[-13,-31,4],[-12,-27,4],[-11,-23,3],[10,-37,5],[12,-32,4],[11,-28,5],[12,-24,4],[9,-21,4],[7,-18,3]]){
+  oval(u,v,3,h,K);oval(u,v,2,h-1,root);
+  R(u+1,v-2,1,3,brown);R(u,v+1,2,1,warm)
+ }
+ R(-10,-39,17,15,root);R(-8,-24,13,1,K);
+ R(-10,-39,16,10,skin);R(-9,-41,14,13,skin);R(-9,-39,12,9,light);R(-10,-37,3,7,skin);
+ R(-9,-30,14,5,skin);R(-8,-28,12,4,skin);
+ R(6,-33,3,5,skin);R(7,-32,2,2,shade);
+ for(let d of [-1,1]){
+  for(let i=0;i<4;i++){
+   const u=-2+d*(i*2+1);
+   R(u-1,-44+i,3,3,root);R(u-1,-44+i,3,1,brown);
+   R(u,-43+i,2,1,warm)
   }
  }
- R(-10,-37,17,12,K);R(-8,-28,14,7,K);
- R(-9,-36,15,10,skin);R(-7,-29,12,7,skin);R(-8,-36,11,8,light);
- R(5,-31,3,5,skin);R(6,-30,2,2,'#da8155');
- for(let j=0;j<4;j++){
-  R(-10+j,-36-j,5,2,'#412135');R(1+j,-39+j,5,3,'#412135');
-  R(6+j,-27+j*2,2,4,'#713942')
+ R(-10,-40,2,2,root);R(-11,-39,2,3,brown);
+ R(5,-40,3,5,root);R(6,-37,3,4,brown);R(8,-38,2,3,warm);
+ R(9,-33,2,5,root);
+ for(const [u,v] of [[10,-35],[11,-29],[9,-25],[12,-23],[7,-20],[-13,-30],[-11,-25]]){
+  R(u,v,2,3,brown);R(u+1,v+2,1,2,warm);R(u,v+4,2,1,edge)
  }
- R(-6,-40,5,1,'#b36239');R(-8,-39,3,1,'#8d4d36');
- // Round wire frames and a narrow bridge.
- R(-5,-32,6,1,K);R(4,-32,4,1,K);
- for(let u of [-7,1]){
-  R(u-2,-35,5,1,K);R(u-2,-29,5,1,K);
-  R(u-3,-34,1,5,K);R(u+3,-34,1,5,K);
-  R(u-2,-34,5,5,'#ffe2c2');R(u+1,-34,2,1,'#fffdf3');
-  R(u-1,-33,2,blink?1:3,K);R(u-2,-34,2,1,'#b5e9e9')
+ // Brow, thin round frames and glints from the stage lights.
+ for(let u of [-8,1]){
+  R(u-2,-37,5,1,brown);R(u-1,-38,4,1,brown);
+  R(u-2,-36,5,1,K);R(u-2,-31,5,1,'#654551');
+  R(u-3,-35,1,4,'#574358');R(u+3,-35,1,4,'#574358');
+  R(u-2,-35,5,4,'#ffebc4');R(u-2,-35,2,1,'#b5e9e9');
+  R(u-1,-34,2,blink?1:3,K)
  }
- R(-6,-27,7,1,'#763c34');R(-6,-26,7,2,K);
- R(-5,-26,5,1,cream);R(-4,-23,4,1,'#9f5843');
- if(speaking&&floor(songTime*11)%2){R(-5,-25,5,2,K);R(-4,-24,3,1,'#f17c60')}
+ R(-5,-34,3,1,'#493748');R(4,-34,5,1,K);R(-5,-31,2,1,shade);
+ // Short moustache, cheek stubble and a broad grin.
+ R(-10,-30,2,3,'#c27a53');R(-9,-30,7,1,skin);R(-11,-30,1,1,root);R(4,-31,2,5,'#b66849');
+ R(-9,-27,2,3,'#98503d');R(2,-27,3,3,'#98503d');
+ R(-8,-25,12,2,'#874736');R(-6,-25,7,1,'#bd7150');R(-5,-24,5,1,brown);
+ R(-8,-29,8,1,warm);R(-6,-30,4,1,'#bf7550');
+ R(-8,-28,9,1,K);R(-7,-27,7,1,K);R(-7,-28,7,1,cream);R(0,-29,1,1,K);R(-8,-29,1,1,K);R(-6,-27,5,1,'#e39866');
+ if(speaking&&floor(songTime*11)%2){R(-7,-27,7,2,K);R(-6,-26,4,1,'#f17c60')}
  c.restore();
  const my=-15-round(6*lift);
- line(-13,-16,-17,my,K,6);line(-12,-15,-16,my+1,skin,4);
- line(-17,my-5,-13,my+7,K,3);line(-16,my-4,-12,my+6,'#6f6683',1);
- oval(-16,my-5,4,4,K);R(-18,my-7,4,2,'#514862');R(-18,my-3,5,1,aqua);
- box(-18,my,6,5,skin,K,1);R(-17,my+1,4,1,light);
+ line(-15,-15,-19,my,K,7);line(-14,-14,-18,my+1,skin,5);
+ line(-18,my-5,-14,my+7,K,3);line(-17,my-4,-13,my+6,'#6f6683',1);
+ oval(-17,my-5,4,4,K);R(-19,my-7,4,2,'#514862');R(-19,my-3,5,1,aqua);
+ box(-19,my,6,5,skin,K,1);R(-18,my+1,4,1,light);
  c.restore()
 }
 function sideStage(){
