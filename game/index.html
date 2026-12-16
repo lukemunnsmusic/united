@@ -136,8 +136,9 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
  c.translate(0,-bob);
  box(-8,-25,16,15,shirt,K,1);R(-7,-23,3,11,shade);R(-6,-13,13,2,shade);R(0,-24,5,2,tan);R(-1,-20,6,2,k===3?'#ef6154':cream);R(0,-17,4,1,accent);
  if(!bare&&(k==1||k==2))line(-6,-24,1,-12,'#141329',2);
+ const micDrop=expression==='glance'?4:expression==='blink'?2:0;
  if(bare==='arcade')arcadeArms(run,shirt,shade);
- else if(bare!=='bucket'&&(!bare||k!==3))for(let d of [-1,1]){let dx=d*9,dy=d==1&&hit?-29:d==1&&k==0?-21:-15;
+ else if(bare!=='bucket'&&(!bare||k!==3))for(let d of [-1,1]){let dx=d*9,dy=d==1&&hit?-29:d==1&&k==0?-21+micDrop:-15;
  line(d*6-2,-23,dx-2,dy-1,K,6);line(d*6-1,-22,dx-1,dy,skin,4);R(d*7-2,-23,5,k<2?8:5,d<0?shade:shirt);box(dx-2,dy,6,5,skin,K,1)}
  // Head, jaw, ears and layered hair
  R(-8,-39,16,16,K);R(-6,-36,16,11,K);R(-4,-26,11,4,K);R(-7,-36,15,10,skin);R(0,-35,9,9,sun);R(-4,-27,11,4,skin);R(-6,-32,3,7,tan);R(-8,-30,3,4,skin);R(-7,-29,2,2,tan);
@@ -148,6 +149,18 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
   R(-3,-32,12,5,skin);
   for(let x of [-2,5]){line(x,-31,x+3,-28,K);line(x,-28,x+3,-31,K)}
   R(1,-26,5,3,K);R(2,-24,3,1,pink)
+ }else if(expression==='blink'||expression==='glance'||expression==='hesitate'){
+  // Marty's silent double take on the bench.
+  for(const x of [-2,5]){
+   R(x-1,-34,4,3,x<0?skin:sun);
+   R(x-1,x<0&&expression!=='blink'?-34:-33,3,1,hair);
+   if(expression==='blink'){
+    R(x,-31,3,4,x<0?skin:sun);R(x,-29,3,1,K)
+   }else if(expression==='glance'){
+    R(x,-31,3,4,cream);R(x,-30,2,3,K);R(x,-30,1,1,cream)
+   }
+  }
+  R(2,-25,4,1,skin);R(1,-25,3,1,D);R(4,-24,1,1,D)
  }else if(expression){
   R(0,-25,5,2,D);R(1,-25,4,1,cream);R(5,-26,1,2,D);
   R(-2,-33,3,1,skin);R(-3,-34,3,1,hair);
@@ -164,7 +177,7 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
  let top=k==1?-43:-44;
  for(let outline of [true,false])rows.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]=='#'){let col=j<5&&(i+j*2)%7<4||j==4&&i<14?light:hair;if(outline)R(i-11,top+j-1,3,3,K);else R(i-10,top+j,1,1,i<4||j>9?'#2a172b':col)}});
  if(bare){c.restore();return}
- if(k==0){guitar(-6,-13,0);R(-7,-14,4,3,skin);if(!hit){micHead(11,-24,0);R(9,-20,4,3,skin)}}
+ if(k==0){guitar(-6,-13,0);R(-7,-14,4,3,skin);if(!hit){micHead(11,-24+micDrop,0);R(9,-20+micDrop,4,3,skin)}}
  if(k==1||k==2){c.save();c.translate(-5,-13);c.scale(1.33,1);guitar(0,0,k);c.restore();R(-6,-15,4,3,skin);R(7,-22,4,3,skin)}
  if(k==3){for(let i of [-1,1]){let v=hit?8:0;line(i*9,-15-v,i*15,-25-v,D,2);line(i*9,-15-v,i*15,-25-v,'#ffce72');R(i*9-1,-16-v,4,3,skin)}box(-7,-16,16,9,'#19182c',K,1);R(-6,-15,14,2,cream);R(-6,-10,14,2,'#bfc5df');for(let i=-5;i<9;i+=4)R(i,-13,1,3,'#98aaca')}
  c.restore()
@@ -1378,10 +1391,10 @@ const guestX=245;
 // Last number on each line is the reading pause after the final letter.
 const conversations=[
  [
-  ['REUBEN',["HEY MARTY, I'VE BEEN","WORKING ON A NEW SONG."],1.94],
+  ['REUBEN',["HEY MARTY, I THINK I'VE","GOT SOMETHING SPECIAL HERE."],2.08],
   ['MARTY',["WHAT'S IT CALLED?"],1.45],
-  ['REUBEN',["MIGHTY TO SHAVE."],1.93],
-  ['MARTY',["HMM... MAYBE KEEP","WORKING ON IT, BROTHER."],2.10]
+  ['REUBEN',["MIGHTY TO SHAVE."],2.00],
+  ['MARTY',["HMM... MAYBE KEEP","WORKING ON IT BROTHER."],2.10]
  ],
  [
   ['JOEL',["HEY TAYA, YOU WANNA","SING ON A SONG?"],1.98],
@@ -1889,6 +1902,17 @@ function guestStop(){
  bubble(guestX,178,'...',near?gold:cream);
  if(near)button(guestX-round(cam)-43,169,92,79,openSong)
 }
+function benchConversation(player){
+ const beat=songTime-typingEnd();
+ let reaction=0;
+ if(!instantText&&songPage===2&&beat>=.38){
+  if(beat<.51||beat>=1.50&&beat<1.61)reaction='blink';
+  else reaction=beat<1.50?'glance':'hesitate'
+ }
+ if(!instantText&&songPage===3&&songTime<.45)reaction='hesitate';
+ sprite(150,253,0,3,0,false,1,false,false,reaction);
+ songwriter(352,254,3,songPage===3&&beat>.42,!player&&beat<0)
+}
 function songPanel(){
  // Leave the bench out of the background cache for the writing frames.
  if(sel===2)soloScene();
@@ -1903,13 +1927,12 @@ function songPanel(){
   for(let i=0;i<80;i++)R(rand(i+38)*W,222+rand(i)*49,4+rand(i+7)*16,1,'#ffb3a226');
   lamp(47,239);lamp(506,239);
   oval(153,254,58,6,'#170d32');oval(372,254,120,7,'#170d32');
-  sprite(150,253,0,3)
  });
  const scene=conversations[sel],[who,lines]=scene[songPage],player=who===band[sel][0];
  const times=revealTimes[sel][songPage],typing=!instantText&&songTime<typingEnd();
- if(sel===0)songwriter(352,254,3,songPage===3&&songTime>typingEnd()+.42,!player&&songTime<typingEnd());
+ if(sel===0)benchConversation(player);
  else if(sel===1)beachConversation(times);
- const width=350,x=player?48:sel===1?76:146,tail=sel===3?(player?142:366):(player?149:352),mid=x+width/2,col=player?aqua:gold;
+ const width=sel===0&&songPage===0?386:350,x=player?48:sel===1?76:321-width/2,tail=sel===3?(player?142:366):(player?149:352),mid=x+width/2,col=player?aqua:gold;
  c.save();
  if(!instantText)c.translate(0,round(5*max(0,1-songTime/.105)**2));
  // Stepped border, short tail and offset shadow.
