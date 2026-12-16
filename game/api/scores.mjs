@@ -49,7 +49,9 @@ function advance(r,b,now) {
   const [notes,fans,press,imps,cymbals,hearts]=b.counts;
   const milestones=Math.floor((notes+r.notes)/25)-Math.floor(r.notes/25);
   const maxHP=(r.player===1?5:4)+(i===0?1:0);
-  if(!valid(b.hp,maxHP,1) || !valid(b.bonus,i===1?[16000,95000,95000,75000][r.player]:0) ||
+  // Runs begun before the door moved still award the bonus at Castle Towers.
+  const bonusStage=r.bonusStage===0?0:1;
+  if(!valid(b.hp,maxHP,1) || !valid(b.bonus,i===bonusStage?[16000,95000,95000,75000][r.player]:0) ||
      !valid(b.cinema,i===1?65000:0) || b.bonus%5 || b.cinema%50) return false;
   // Older clients omit peak. Bound a single race by the maximum values for
   // passes, notes, streaks, ramps, checkpoints, finish and time bonuses.
@@ -114,7 +116,7 @@ export default async function handler(req,res) {
     const b=req.body,now=Date.now();
     if(!b || JSON.stringify(b).length>2048) return reject('request');
     if(b.action==='start' && valid(b.player,3)){
-      return res.json({ticket:sign({id:randomUUID(),player:b.player,start:now,at:now,stage:0,points:0,notes:0})});
+      return res.json({ticket:sign({id:randomUUID(),player:b.player,bonusStage:b.bonusStage===0?0:1,start:now,at:now,stage:0,points:0,notes:0})});
     }
     const run=verify(b.ticket,now);
     if(!run) return reject('run');
