@@ -267,6 +267,7 @@ function drums(i,s=0){if(i==0||i==3||i==4||i==7)tone(140,.19,'sine',.52,s,38);if
 function music(){if(arena&&mode==='play'&&arena.state!=='concert')return;if(mode==='cinema')return movieMusic();if(mode==='arcade'||mode==='peak')return arcadeMusic();if(tally){playFanfare();return}if(!audio||!sound||!['play','win','clear'].includes(mode)&&!(mode=='bonus'&&bonus.state=='run'))return;
  let time=audio.currentTime;if(nextBeat<time)nextBeat=time;
  while(nextBeat<time+.09){
+ if(mode==='play'&&arena?.state==='concert'&&step>=concertBars*8)break;
  let i=step%8,b=floor(step/8)%8,s=nextBeat-time,r=[146.83,110,123.47,98,146.83,164.81,98,110][b],tempo=30/(mode=='bonus'?[154,136,164,172][sel]:148+stage*8);
  if(mode==='bonus'&&(sel===1||sel===2)){rideBeat(i,b,s);step++;nextBeat+=tempo;continue}
  let melody=[[3,0,4,0,5,4,3,0],[4,0,3,4,0,3,2,0],[3,0,4,0,5,4,3,2],[3,0,2,0,0,0,1.5,0]];
@@ -3963,7 +3964,7 @@ function stackTick(dt){
  }
  if(a.state==='burst'){finaleTick(a);return}
  if(a.state==='concert'){
-  if(a.age>3.25)finish();
+  if(a.age>=concertDuration)finish();
   return
  }
  a.beat=a.age/beatLength;
@@ -4273,7 +4274,9 @@ function drawStageShots(a){
  for(let p of a.fx)R(p.x,p.y,3,3,p.col)
 }
 // The cabinets go first, then the head splits and releases the last chord.
-const stackDrop=.16,stackRelease=.61,stackBlackout=2.04,stickStart=2.75,stickBeat=60/164;
+const stackDrop=.16,stackRelease=.61,defeatTitleAt=stackRelease+.16;
+const stackBlackout=defeatTitleAt+3.5,stickStart=stackBlackout+.71,stickBeat=60/164;
+const concertBars=8,concertDuration=concertBars*4*stickBeat; // Eight full bars of SHOWTIME before the tally.
 function finaleTick(a){
  const u=a.age;
  if(u>=stackDrop&&!a.broken){
@@ -4347,15 +4350,17 @@ function stackFinale(a){
   stackWreckage(a);
   if(v>=0){
    glow(a.x,a.y,152,'#ffae4b75');
-   c.save();c.globalAlpha=clamp((stackBlackout-u)*3.5,0,1);
+   c.save();c.globalAlpha=clamp((stackBlackout-u)/.4,0,1);
+   // Keep the initial impact, then let the shower of notes hang behind the score.
+   const drift=max(0,v-.25),noteTime=min(v,.25)+.25*drift+.65*(1-Math.exp(-drift));
    if(!instantText&&v<.48)ring(a.x,a.y,round(15+v*350),gold,2);
    for(let j=0;j<156;j++){
-    const age=instantText?.53:v-rand(j+37)*.13;if(age<0)continue;
+    const age=instantText?.53:noteTime-rand(j+37)*.13;if(age<0)continue;
     const speed=86+rand(j+42)*320,x=a.x+speed*cos(j*2.4)*age,y=a.y+speed*sin(j*2.4)*age+100*age*age;
     if(x<-6||x>W+6||y<-6||y>H+6)continue;
     if(j%3===0)star(x,y,3,cream);else note(x,y,gold,j%2?.68:1)
    }
-   if(v>.16){
+   if(u>=defeatTitleAt){
     box(80,85,384,45,'#130d31ea','#492446',2);
     stackTitle('FEEDBACK DEFEATED!',272,93,3,gold);
     box(228,128,88,28,'#130d31','#492446',2);
@@ -4364,8 +4369,8 @@ function stackFinale(a){
    c.restore()
   }
  }
- if(u>stackBlackout-.22){
-  c.save();c.globalAlpha=clamp((u-stackBlackout+.22)/.22,0,1);
+ if(u>stackBlackout-.4){
+  c.save();c.globalAlpha=clamp((u-stackBlackout+.4)/.4,0,1);
   R(0,0,W,H,'#060419');c.restore()
  }
  if(u<stackBlackout)return;
