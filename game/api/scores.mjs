@@ -78,7 +78,9 @@ async function read() {
   const blob=await get(path,{access:'private',useCache:false});
   if(!blob) return {state:{months:{},all:[],used:{}}};
   if(!blob.blob.etag || !blob.stream) throw Error('Incomplete standings');
-  return {state:await new Response(blob.stream).json(),etag:blob.blob.etag};
+  const state=await new Response(blob.stream).json();
+  state.used??={};
+  return {state,etag:blob.blob.etag};
 }
 function standings(state,now,id) {
   const info=season(now), monthly=state.months[info.month]||[];
@@ -90,11 +92,15 @@ function place(rows,entry) {
   // Stable sort preserves the first player to achieve a tied score.
   return [...rows,entry].sort((a,b)=>b.points-a.points).slice(0,10);
 }
+// Re-read on every retry. A dropped response can mean the write succeeded.
 async function record(r,name) {
+  const started=Date.now();
   for(let attempt=0;attempt<5;attempt++) {
+   try {
     const {state,etag}=await read(), now=Date.now(), {month}=season(now);
     if(now-r.start>=lifetime) return {error:'run'};
-    if(state.used[r.id]) return standings(state,now,r.id);
+    if(state.used[r.id] || state.all.some(row=>row.id===r.id) ||
+       state.months[month]?.some(row=>row.id===r.id)) return standings(state,now,r.id);
     const row={id:r.id,player:r.player,name,points:r.points};
     state.months[month]=place(state.months[month]||[],row);
     state.all=place(state.all,row);
@@ -102,14 +108,14 @@ async function record(r,name) {
     if(result.ranks.every(i=>i<0)) return result;
     for(const [id,until] of Object.entries(state.used)) if(now>=until) delete state.used[id];
     state.used[r.id]=r.start+lifetime;
-    try {
-      await put(path,JSON.stringify(state),{access:'private',contentType:'application/json',
-        addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})});
-      return result;
-    } catch(e) {
-      // Two first-place claims can arrive together, even on an empty store.
-      if(etag && !(e instanceof BlobPreconditionFailedError)) throw e;
-    }
+    await put(path,JSON.stringify(state),{access:'private',contentType:'application/json',
+      addRandomSuffix:false,allowOverwrite:!!etag,...(etag?{ifMatch:etag}:{})});
+    return result;
+   } catch(e) {
+    const conflict=e instanceof BlobPreconditionFailedError || e?.statusCode===412;
+    if(attempt>=(conflict?4:2)||Date.now()-started>6000)throw e;
+    await new Promise(done=>setTimeout(done,(conflict?60:200)*(attempt+1)+Math.random()*90));
+   }
   }
   throw Error('Scores busy');
 }
@@ -135,5 +141,10 @@ export default async function handler(req,res) {
       return result.error?reject(result.error):res.json(result);
     }
     return reject('run');
-  } catch {return reject('offline',503)}
+  } catch(e) {
+    // Log only the operation and error type. Keep names and receipts private.
+    const action=['start','stage','save'].includes(req.body?.action)?req.body.action:'read';
+    console.error('Leaderboard unavailable',action,e?.name,e?.statusCode);
+    return reject('offline',503)
+  }
 }
