@@ -51,10 +51,15 @@ function advance(r,b,now) {
   const maxHP=(r.player===1?5:4)+(i===0?1:0);
   if(!valid(b.hp,maxHP,1) || !valid(b.bonus,i===1?[16000,95000,95000,75000][r.player]:0) ||
      !valid(b.cinema,i===1?65000:0) || b.bonus%5 || b.cinema%50) return false;
-  const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema)/5;
+  // Older clients omit peak. Bound a single race by the maximum values for
+  // passes, notes, streaks, ramps, checkpoints, finish and time bonuses.
+  const peak=b.peak===undefined?0:b.peak;
+  const raceLimit=26*250+90*50+18*100+4*200+2*500+1000+43*50;
+  if(!valid(peak,i===1?raceLimit:0) || peak%50) return false;
+  const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
   if(now-r.at<minimum) return false;
   const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
-    500+500+b.hp*100+b.bonus+b.cinema+(i===2?2000:0);
+    500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
   if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
