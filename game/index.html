@@ -560,7 +560,9 @@ function comboHud(){
  }
 }
 
+let encounter;
 function begin(){loss=null;tally=null;dock=null;
+ encounter=startEncounter();
  bonus=null;doorHeard=doorUsed=false;mode='play';clearKeys();cam=t=shake=atEnd=0;notice=null;goal=route[stage];vanX=goal-7;cp=64;arena=null;
  platforms=[];items=[];foes=[];fx=[];shots=[];fans=[];
  hero={x:64,y:ground,v:0,vy:0,f:1,hp:startingHearts,inv:0,shield:false,ground:true,coy:.1,jumps:2,cd:0,act:0,run:0,buffer:0};
@@ -580,7 +582,7 @@ function begin(){loss=null;tally=null;dock=null;
  if(stage!==2)ledge(559,stage==0?185:164,115,4);
  // Each stage has a set of three optional, points-only pickups.
  sets[stage].spots.forEach(([x,y],kind)=>items.push({type:'combo',x,y,kind,done:false}));
- const firstFan=guestRoute?410:stage===2?326:356;fans.push({x:firstFan,y:ground,home:firstFan});foes.push({x:stage===2?505:632,y:stage===2?122:ground,type:'press',cool:0});
+ const firstFan=[670,248,326][stage];fans.push({x:firstFan,y:ground,home:firstFan});if(stage===2)foes.push({x:505,y:122,type:'press',cool:0});
  for(let n=0;n<pits.length;n++){
  let x=pits[n][0]+135;
  let alt=(n+stage)%3;
@@ -598,7 +600,7 @@ function begin(){loss=null;tally=null;dock=null;
  const atBonus=stage===bonusStage&&n===0;
  const impX=atBonus?x+253:x+395;
  foes.push({type:'imp',x:impX,base:190,y:190,home:impX,phase:n});
- if(n==0||stage>0&&x+527<goal-200)foes.push({type:'press',x:atBonus?2280:x+527,y:ground,cool:0});
+ if(n===0||stage>0&&x+527<goal-200&&!(stage===2&&n===3))foes.push({type:'press',x:atBonus?2280:x+527,y:ground,cool:0});
  // Keep the arcade doorway clear of autograph queues.
  const crowd=atBonus?x+225:stage===1&&n===1?x+580:stage===1&&n===2?x+383:x+245;
  fans.push({x:crowd,y:ground,home:crowd});
@@ -851,7 +853,7 @@ function finish(){
  reportLevel();
  startTally(false);
 }
-function saveBest(){if(!showcase&&!arena?.practice&&!((wingPlayer>=0||foodPlayer>=0||curtainPlayer>=0||impPlayer>=0)&&!tourRun)&&score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
+function saveBest(){if(!showcase&&!arena?.practice&&!((wingPlayer>=0||foodPlayer>=0||curtainPlayer>=0||impPlayer>=0||encounterStage>=0)&&!tourRun)&&score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
 function retry(){if(loss)cutBand();loss=null;if(showcase)return playScene();if(arena)return enterArena(arena.practice,arena.save);({score,notes,signed,gear,elapsed}=levelStats);begin()}
 function forward(){if(tally){advanceTally();return}if(mode=='clear'){stage++;begin()}else if(mode=='over')retry();else if(mode=='win')showcase==='victory'?playScene():arena?.practice?bossSelect():home();else if(mode=='pause')pause();else if(mode=='help')mode=lastMenu;else if(mode=='menu')start()}
 function pause(){clearKeys();if(mode==='cinema')return moviePause();if(mode==='peak')return pausePeak();if(mode=='bonus'){bonus.state=bonus.state=='run'?'paused':bonus.state=='paused'?'run':bonus.state;return}if(mode=='play'){
@@ -1310,7 +1312,7 @@ function wingAudio(){
 // One warning or flying red note at a time. A new stage starts with fresh foes.
 const redNote=4,impRed='#ff273e';
 function impSafeSpot(){
- return nearDoor()||hero.ground&&hero.y===ground&&(byArcade()||byCinema())
+ return (stage===2&&hero.x>=lastFlag)||nearDoor()||hero.ground&&hero.y===ground&&(byArcade()||byCinema())
 }
 function impAttack(){
  const h=hero;
@@ -1345,6 +1347,74 @@ function blockNote(p){
  if(p.life<=0)return;
  p.life=0;spark(p.x,p.y,aqua,6);tone(1046,.1,'triangle',.13,0,1568)
 }
+// One local encounter per stage. Keep these separate from the instrument targets.
+const callouts=[
+ 'NO LAST MINUTE KEY CHANGES!',"WHERE HAVE YOU BEEN?!",
+ 'DO YOU NEED THAT MANY PEDALS?','CAN YOU PLAY A LITTLE QUIETER?'
+];
+function startEncounter(){
+ if(stage===2)return {x:backstageEnd-182,active:false,age:0};
+ return {x:stage===0?704:686,y:stage===0?100:ground,active:false,age:0}
+}
+function encounterTick(dt,prev){
+ const a=encounter,h=hero;
+ if(a.done||showcase)return;
+ if(stage!==2&&!a.active&&h.x>a.x+40){a.done=true;return}
+ if(!a.active){
+  if(h.x<(stage===2?lastFlag+48:356))return;
+  a.active=true;
+  if(stage===0){
+   tone(740,.16,'triangle',.19,0,988);tone(1175,.22,'sine',.26,.13,659);
+   tone(587,.14,'triangle',.16,.31,880)
+  }else if(stage===1){
+   tone(1440,.22,'triangle',.14,0,740);tone(1175,.16,'triangle',.14,.16,660)
+  }else tone(587,.11,'square',.065,0,880)
+ }
+ const before=a.age;
+ a.age+=dt;
+ if(stage===0){
+  // Telegraph with a warble and hover, then make a single shallow dive.
+  const u=clamp((a.age-.36)/1.82,0,1);
+  a.x=704-510*u;
+  a.y=99+122*sin(PI*(u+.18*sin(PI*u)))**2;
+  if(before<.36&&a.age>=.36)tone(1250,.32,'triangle',.11,0,246);
+  if(!a.hit&&u>0&&abs(h.x-a.x)<25&&abs(h.y-21-a.y)<23){
+   a.hit=true;hurt(false,a.x)
+  }
+  if(u===1)a.done=true
+ }else if(stage===1){
+  const speed=min(212,a.age*530);
+  a.x-=speed*dt;
+  if(floor(before*6)!==floor(a.age*6)&&a.x>cam-20)tone(2800,.05,'noise',.055);
+  if(!a.hit&&abs(h.x-a.x)<27&&h.y>ground-29&&h.y<=ground+5){
+   a.hit=true;
+   if(prev<=ground-29&&h.vy>0){
+    h.vy=-282;h.jumps=1;spark(a.x,ground-29,aqua,5);tone(260,.16,'triangle',.18,0,720)
+   }else hurt(false,a.x)
+  }
+  if(a.x<cam-32||a.x<12)a.done=true
+ }else managerTick(a,h,dt)
+}
+function managerTick(a,h,dt){
+ if(a.signedOff){
+  a.exit+=dt;
+  if(a.exit>1){a.dir=1;a.x+=129*dt}
+  if(a.exit>3.3||a.x>curtainX)a.done=true;
+  return
+ }
+ const dx=h.x-a.x;
+ a.dir=dx<0?-1:1;
+ const distance=abs(dx);
+ a.walk=distance>40;
+ if(a.walk)a.x=clamp(a.x+a.dir*min(distance-40,dt*128),lastFlag+12,stageEntry-20);
+ // Let the first line land even if the player has been holding Play.
+ if(distance<85&&h.y>ground-58&&keys.play&&a.age>.72){
+  a.signedOff=true;a.exit=0;
+  add(250,a.x,ground-59,'+250',aqua);riff(440);
+  return
+ }
+ if(distance<54&&h.y>ground-42)h.v*=.82
+}
 function update(dt){
  if(showcase==='fall'&&cp===hero.x&&hero.ground&&hero.inv<.85)return sceneMenu();
  if(arena&&arena.state!=='fight'){stackTick(dt);return}
@@ -1357,7 +1427,7 @@ function update(dt){
  if(h.buffer>0&&(h.coy>0||h.jumps>0)){
  h.jumps=h.coy>0?1:h.jumps-1;h.vy=-(sel==3?410:372);h.buffer=h.coy=0;h.ground=false;
  tone(h.jumps?295:415,.18,'triangle',.26,0,h.jumps?695:980);spark(h.x,h.y,cream,4)}
- if(!arena&&keys.play)attack();
+ if(!arena&&keys.play&&!(stage===2&&encounter.active&&!encounter.done&&abs(encounter.x-h.x)<85&&h.y>ground-58))attack();
  let prev=h.y;h.x=clamp(h.x+h.v*dt,13,arena?W-13:stage===2?curtainX:goal+75);h.vy=min(550,h.vy+dt*895);h.y+=h.vy*dt;h.ground=false;
  for(let p of platforms)if(h.x>p.x-7&&h.x<p.x+p.w+7&&prev<=p.y&&h.y>=p.y&&h.vy>=0){h.y=p.y;h.vy=0;h.ground=true;h.coy=.093;h.jumps=2}
  if(!h.ground&&h.coy<=0&&h.jumps==2)h.jumps=1;
@@ -1367,6 +1437,7 @@ function update(dt){
  if(h.y>H+48)hurt(true);if(mode!='play')return;
  cam+=clamp(h.x-(h.f>0?176:300)-cam,-dt*460,dt*460)*min(1,dt*130);
  cam=clamp(cam,0,goal+185-W);
+ encounterTick(dt,prev);if(loss)return;
  discoverDoor();
  for(let a of items){if(a.done||a.type==='pass'||abs(a.x-h.x)>120)continue;
  let dx=abs(h.x-a.x),dy=abs(h.y-21-a.y);
@@ -1465,6 +1536,106 @@ function person(x,y,press,done){
  if(press){R(-12,-37,20,4,K);box(-12,-31,16,11,'#504969',K,1);R(-16,-30,6,9,K);R(-16,-29,2,6,aqua);R(-7,-34,7,4,cream);R(0,-27,4,4,'#ffb881')}
  else{R(6,-34,4,15,'#673348');R(-12,-22,11,11,cream);R(-11,-20,8,1,pink);if(done)heart(0,-51+sin(clock*4)*2);else R(-14,-26,2,10,gold)}
  c.restore()
+}
+function drawMagpie(a){
+ const white='#f7fbff',shadow='#9bb9d5',flap=round(11*sin(a.age*20));
+ c.save();c.translate(round(a.x),round(a.y));
+ // Fan tail, saddle, black breast, white nape and pale black-tipped bill.
+ for(let i=0;i<3;i++)line(5,0,21,-7+i*3,K,4);
+ line(11,-1,17,-3,white,3);line(11,2,17,1,shadow,2);
+ oval(0,1,12,7,K);oval(1,4,6,3,'#232143');
+ R(-5,-6,12,4,white);R(-3,-3,9,2,shadow);
+ oval(-10,-4,7,7,K);R(-7,-10,4,6,white);R(-4,-9,2,5,shadow);
+ R(-14,-6,3,3,'#c14329');R(-14,-6,1,1,cream);
+ line(-23,0,-16,-4,K,2);R(-20,-2,6,3,K);R(-20,-2,5,1,white);R(-18,-3,3,1,shadow);
+ for(let j=0;j<5;j++){
+  const x=1+j*2,tip=-18+flap+j*2;
+  line(x,-2,x+5,tip,K,3);
+  line(x,-2,x+2,-7+round(flap*.45)+j,white,2)
+ }
+ R(4,6,5,2,K);R(8,7,2,2,K);
+ if(a.age>.5&&a.age<2&&!instantText)for(let j=0;j<3;j++)R(24+j*3,-5+j*5,5+j*2,1,'#fff7d897');
+ c.restore()
+}
+function drawTrolley(a){
+ c.save();c.translate(round(a.x),ground);
+ for(const x of [-12,11]){
+  R(x-2,-9,5,6,K);oval(x,-4,4,4,K);oval(x,-4,2,2,'#b8cce2');
+  R(x+round(sin(a.age*28)),-5,1,2,cream)
+ }
+ R(-15,-9,29,4,K);R(-14,-8,28,1,'#dbe6ff');
+ line(11,-8,17,-31,K,4);line(12,-8,18,-30,'#98b0d4',2);
+ box(15,-34,12,6,'#ff3750',K,1);R(17,-33,8,1,'#ff9a86');
+ // Wire basket and bouncing paper grocery bag.
+ const hop=round(abs(sin(a.age*15))*3);
+ box(-11,-31-hop,16,17,'#d58c48',K,1);
+ R(-10,-30-hop,14,4,'#febc76');
+ for(let j=0;j<3;j++)oval(-8+j*4,-32-hop-j%2*2,3,3,j===1?'#51c845':'#92f364');
+ line(3,-21-hop,10,-36-hop,K,5);line(4,-21-hop,11,-36-hop,'#ffc55f',3);
+ for(let j=0;j<14;j++){
+  const l=-19+floor(j*.34),r=16-floor(j*.22);
+  R(l,-26+j,r-l,1,K);R(l+2,-26+j,r-l-4,1,'#3d4b73');
+  if(j>2&&j<13)for(let i=0;i<=6;i++)R(l+1+round((r-l-4)*i/6),-26+j,1,1,'#d7e4fc')
+ }
+ R(-19,-25,34,2,'#f2faff');R(-17,-19,30,1,'#8da6c9');R(-14,-14,26,1,'#eff7ff');
+ if(a.active&&!instantText)for(let j=0;j<3;j++)R(20+j*2,-21+j*6,5+j*3,1,cream);
+ c.restore()
+}
+function drawManager(a){
+ const hair='#bd6334',light='#ffcd75',skin='#ffc48c',signedOff=a.signedOff;
+ const walking=signedOff?a.exit>1:a.walk,stride=walking?round(4*sin(17*a.age)):0;
+ c.save();c.translate(round(a.x),ground);c.scale(a.dir||-1,1);
+ for(const d of [-1,1]){
+  const foot=d*(5+stride);
+  line(4*d,-14,foot,-5,K,4);R(foot-2,-5,8,5,K);R(foot-1,-3,6,2,cream)
+ }
+ c.translate(0,walking?round(abs(stride)*-.4):0);
+ box(-10,-28,20,17,'#2d274b',K,2);R(-7,-25,13,3,'#4e456a');
+ for(const d of [-1,1])line(5*d,-26,0,-18,pink,2);
+ box(-3,-19,7,8,cream,K,1);R(-2,-18,5,2,aqua);
+ // Swept blonde bob, black comms headset and boom.
+ box(-12,-46,23,23,hair,K,3);box(-7,-42,18,17,skin,K,2);
+ R(-5,-39,15,10,skin);R(-11,-42,5,16,light);R(-10,-45,16,5,light);
+ line(-9,-33,2,-43,'#e89243',4);line(-10,-35,0,-44,light,3);
+ R(5,-43,5,4,'#ffd98b');R(-8,-27,3,3,hair);
+ R(-1,-35,2,4,K);R(7,-35,2,4,K);
+ if(!signedOff){line(-2,-38,2,-37,K);line(6,-37,9,-38,K);R(3,-29,5,2,'#94304e')}
+ else{R(2,-29,5,1,'#b44b49');R(7,-30,1,2,'#b44b49')}
+ R(-7,-48,13,2,K);R(-10,-46,4,11,K);R(-8,-45,1,9,'#65668c');
+ box(-13,-37,9,11,'#373351',K,2);R(-11,-34,4,4,aqua);
+ line(-8,-29,-4,-26,K,2);R(-4,-26,11,2,K);R(6,-28,4,3,K);
+ // Clipboard and pencil. Tick the page, then give a thumbs up.
+ box(-14,-23,11,15,'#c27a45',K,1);R(-12,-21,7,11,cream);R(-10,-24,4,4,'#888ba5');
+ for(let j=0;j<3;j++)R(-11,-18+j*3,5,1,'#ae96aa');
+ R(-15,-16,4,5,skin);
+ if(signedOff){
+  line(-12,-16,-10,-14,'#00946c',2);line(-10,-14,-6,-19,'#00946c',2);
+  line(8,-19,15,-23,K,5);box(13,-28,9,9,skin,K,1);R(14,-32,5,7,K);R(15,-31,3,6,skin);
+  star(20,-36,2,gold)
+ }else{
+  R(7,-22,5,9,K);R(7,-19,4,5,skin);line(9,-20,15,-24,gold,2);R(16,-25,2,2,K)
+ }
+ c.restore()
+}
+function managerLine(a){
+ if(a.signedOff&&a.exit>=1)return;
+ const lines=[callouts[sel],"HURRY UP! YOU'RE LATE!","WHAT'S THE SETLIST?","IS THAT WHAT YOU'RE WEARING?","SPONTANEOUS ISN'T ON THE RUN SHEET!"];
+ const words=a.signedOff?'ALL GOOD!':lines[floor(a.age/2.1)%lines.length];
+ const w=words.length*6+18,left=round(clamp(a.x-w/2,cam+6,cam+W-w-6)),y=ground-104-round(clamp(ground-hero.y,0,54));
+ const tip=clamp(round(a.x),left+8,left+w-8),col=a.signedOff?aqua:cream;
+ box(left,y,w,22,col,K,2);txt(words,left+w/2,y+7,1,K);
+ for(let i=0;i<6;i++){R(tip-6+i,y+21+i,13-2*i,1,K);if(i<5)R(tip-4+i,y+20+i,9-2*i,1,col)}
+ box(left+4,y-12,53,14,pink,K,1);txt('KAREN',left+30,y-9,1,K,'center',1);
+ if(!a.signedOff&&a.age>.72&&abs(hero.x-a.x)<85&&hero.y>ground-58){
+  box(left+w-49,y-12,45,14,aqua,K,1);txt(coarse?'PLAY':'X  OK',left+w-27,y-9,1,K,'center',1)
+ }
+}
+function drawEncounter(){
+ const a=encounter;
+ if(!a||a.done||arena||showcase||a.x<cam-35||a.x>cam+W+35)return;
+ if(stage===0)drawMagpie(a);
+ else if(stage===1)drawTrolley(a);
+ else if(a.active)drawManager(a)
 }
 function drawRedNote(p){
  for(let j=1;j<=4;j++)R(p.x-p.v*.035*j-2,p.y-p.vy*.035*j-2,6-j,6-j,j<3?impRed:'#ff7651');
@@ -2160,6 +2331,7 @@ function drawWorld(){
  if(e.flash>0){R(-167,-40,151,37,'#fff8adaa');star(-16,-26,10,cream)}
  c.restore()}else imp(e)
  }
+ drawEncounter();
  const passingDock=dock?.open&&cam<wallRight&&cam+W>wallLeft;
  if(passingDock)behindDockWall();
  if(h.shield){ring(h.x,h.y-21,27,gold,1);star(h.x+25*cos(4*t),h.y-21+25*sin(4*t),3,cream)}
@@ -2174,6 +2346,7 @@ function drawWorld(){
  else{c.globalAlpha=min(1,a.life*4);ring(a.x,a.y,a.r,col);ring(a.x,a.y,max(1,a.r-9),cream,1);
  for(let i=0;i<6;i++)note(a.x+a.r*cos(i*PI/3+t),a.y+a.r*sin(i*PI/3+t),col);c.globalAlpha=1}}
  if(passingDock)dockForeground();
+ if(stage===2&&!arena&&encounter.active&&!encounter.done&&abs(encounter.x-cam-272)<277)managerLine(encounter);
  for(let a of fx)if(a.str)label(a.str,a.x,a.y,1,a.col);else R(a.x,a.y,3,3,a.col);
  c.restore();
  hud()
@@ -6001,7 +6174,7 @@ function reportLevel(){
  sendStage(run,{action:'stage',stage,gear,counts:stage===2?run.last:levelCounts(),hp:hero.hp,
   bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,peak:levelStats.peak||0,
   youth:stage===0?levelStats.collected:0,meal:stage===1?levelStats.collected:0,
-  backstage:stage===2?levelStats.collected:0,points:score});
+  backstage:stage===2?levelStats.collected:0,signOff:stage===2&&encounter.signedOff?1:0,points:score});
  if(stage===2){
   run.table=scoreRequest().catch(()=>null);
   run.table.then(board=>{run.board=board})
@@ -6271,7 +6444,7 @@ function playScene(){
   items.find(p=>p.x===cp&&p.type==='flag').done=true;foes=[]
  }else{
   hero.x=542;hero.y=ground;hero.ground=true;cam=hero.x-191;
-  foes=foes.filter(e=>e.type==='press'&&e.x===632);fans=[]
+  foes=[{x:632,y:ground,type:'press',cool:0}];fans=[]
  }
 }
 function sceneMenu(){
@@ -6328,7 +6501,19 @@ const curtainPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearch
 const impPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('imp'));
 const doorPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('door'));
 const clipRequest=typeof location==='undefined'?'':new URLSearchParams(location.search).get('scene');
-if(foodPlayer>=0&&!miniOnly){
+const encounterStage=['magpie','trolley','karen'].indexOf(clipRequest);
+if(encounterStage>=0&&!miniOnly){
+ // Unranked shortcuts use the normal stage and controls.
+ const who=games.indexOf(new URLSearchParams(location.search).get('player'));
+ sel=who<0?3:who;start(true);stage=encounterStage;gear=stage===2?3:stage;begin();
+ heardSong=true;hero.x=stage===2?lastFlag+49:356;cam=hero.x-176;
+ if(stage===1)fans[0].done=true;
+ if(stage===2){
+  dock.pass=dock.open=true;cp=lastFlag;
+  for(const item of items)if(item.x<cp)item.done=true
+ }
+ pause()
+}else if(foodPlayer>=0&&!miniOnly){
  sel=foodPlayer;start(true);stage=gear=1;begin()
 }else if(curtainPlayer>=0&&!miniOnly){
  // Unranked practice, starting just before the last checkpoint.
