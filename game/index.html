@@ -607,7 +607,9 @@ function begin(){loss=null;tally=null;dock=null;
  // Keep both approaches to the golden door clear, including the upper route.
  const atBonus=stage===bonusStage&&n===0;
  const impX=atBonus?x+253:x+395;
- foes.push({type:'imp',x:impX,base:190,y:190,home:impX,phase:n});
+ // Keep the low lane after the arcade clear for the second trolley.
+ const impHeight=stage===1&&n===1?92:190;
+ foes.push({type:'imp',x:impX,base:impHeight,y:impHeight,home:impX,phase:n});
  if(n===0||stage>0&&x+527<goal-200&&!(stage===2&&n===3))foes.push({type:'press',x:atBonus?2280:x+527,y:ground,cool:0});
  // Keep the arcade doorway clear of autograph queues.
  const crowd=atBonus?x+225:stage===1&&n===1?x+580:stage===1&&n===2?x+383:x+245;
@@ -1355,21 +1357,30 @@ function blockNote(p){
  if(p.life<=0)return;
  p.life=0;spark(p.x,p.y,aqua,6);tone(1046,.1,'triangle',.13,0,1568)
 }
-// One local encounter per stage. Keep these separate from the instrument targets.
+// Each hazard runs once per stage attempt. Backstage has one conversation.
 const callouts=[
  'NO LAST MINUTE SONG CHANGES!',"WHERE HAVE YOU BEEN?!",
  'DO YOU NEED THAT MANY PEDALS?','CAN YOU PLAY A LITTLE QUIETER?'
 ];
-function startEncounter(){
+// Start the later runs clear of the doorways, with enough ground to jump.
+const hazardStarts=[[356,1220,2550],[356,2010,3250]];
+function startEncounter(index=0){
  if(stage===2)return {x:backstageEnd-182,active:false,age:0};
- return {x:stage===0?704:686,y:stage===0?100:ground,active:false,age:0}
+ const start=hazardStarts[stage][index],origin=start+(stage===0?348:330);
+ return {index,start,origin,x:origin,y:stage===0?100:ground,active:false,age:0,pace:1+index*.12}
 }
 function encounterTick(dt,prev){
- const a=encounter,h=hero;
- if(a.done||showcase)return;
- if(stage!==2&&!a.active&&h.x>a.x+40){a.done=true;return}
+ if(showcase)return;
+ const h=hero;
+ // A shortcut can place the player beyond an earlier encounter.
+ while(stage!==2&&(encounter.done||(!encounter.active&&h.x>encounter.origin+40))){
+  if(encounter.index+1>=hazardStarts[stage].length){encounter.done=true;return}
+  encounter=startEncounter(encounter.index+1)
+ }
+ const a=encounter;
+ if(a.done)return;
  if(!a.active){
-  if(h.x<(stage===2?lastFlag+48:356))return;
+  if(h.x<(stage===2?lastFlag+48:a.start))return;
   a.active=true;
   if(stage===0){
    tone(740,.16,'triangle',.19,0,988);tone(1175,.22,'sine',.26,.13,659);
@@ -1382,17 +1393,27 @@ function encounterTick(dt,prev){
  a.age+=dt;
  if(stage===0){
   // Telegraph with a warble and hover, then make a single shallow dive.
-  const u=clamp((a.age-.36)/1.82,0,1);
-  a.x=704-510*u;
+  const u=clamp((a.age-.36)*a.pace/1.82,0,1);
+  a.x=a.origin-510*u;
   a.y=99+122*sin(PI*(u+.18*sin(PI*u)))**2;
   if(before<.36&&a.age>=.36)tone(1250,.32,'triangle',.11,0,246);
-  if(!a.hit&&u>0&&abs(h.x-a.x)<25&&abs(h.y-21-a.y)<23){
+  if(!a.hit&&u>0&&!nearDoor()&&abs(h.x-a.x)<25&&abs(h.y-21-a.y)<23){
    a.hit=true;hurt(false,a.x)
   }
   if(u===1)a.done=true
  }else if(stage===1){
-  const speed=min(212,a.age*530);
+  const speed=min(212,a.age*530)*a.pace;
   a.x-=speed*dt;
+  // Roll behind the arcade entrance, or drop into the last gap.
+  if(a.index===1&&a.x<arcadeX+84){
+   if(a.x<arcadeX+24)a.done=true;
+   return
+  }
+  if(a.index===2&&a.x<3216){
+   a.y+=dt*360;
+   if(a.y>ground+44)a.done=true;
+   return
+  }
   if(floor(before*6)!==floor(a.age*6)&&a.x>cam-20)tone(2800,.05,'noise',.055);
   if(!a.hit&&abs(h.x-a.x)<27&&h.y>ground-29&&h.y<=ground+5){
    a.hit=true;
@@ -1566,7 +1587,11 @@ function drawMagpie(a){
  c.restore()
 }
 function drawTrolley(a){
- c.save();c.translate(round(a.x),ground);
+ c.save();c.translate(round(a.x),round(a.y));
+ if(a.index===1&&a.x<arcadeX+84){
+  const u=clamp((a.x-arcadeX-24)/60,0,1);
+  c.globalAlpha*=u;c.translate(0,round(-18*(1-u)));c.scale(u,u)
+ }
  for(const x of [-12,11]){
   R(x-2,-9,5,6,K);oval(x,-4,4,4,K);oval(x,-4,2,2,'#b8cce2');
   R(x+round(sin(a.age*28)),-5,1,2,cream)
