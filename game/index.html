@@ -1908,7 +1908,7 @@ function render(){buttons=[];
   main.classList.toggle('play',false);
   // Show the landing or side contact before the results cover it.
   if(mode==='clear'&&clock-tally.at<.2){drawWorld();buttons=[];return}
-  if(mode==='win'&&clock-tally.at>=4.6)endTally();else{drawTally();if(showcase==='victory')victoryButtons();return}
+  if(mode==='win'&&clock-tally.at>=4.6)endTally();else{drawTally();return}
  }
  main.classList.toggle('blackout',mode==='over'||mode==='loss'&&loss.dead);
  const racing=mode==='peak',catching=mode==='cinema';
@@ -1939,7 +1939,6 @@ function render(){buttons=[];
  if(mode=='menu'||mode=='help'&&lastMenu=='menu'){menu();controls(true)}
  else{c.save();if(shake>0&&mode=='play')c.translate(round(random()*3-1.5),round(random()*3-1.5));if(arena){if(mode!=='win')drawStackFight()}else drawWorld();c.restore()}
  if(mode!='play'&&mode!='menu'){buttons=[];modal()}
- if(showcase==='victory'&&mode==='play')victoryButtons();
  if(showMain)drawMainLink();
 }
 function clearKeys(){for(let k in keys)keys[k]=false;for(let k in hold)delete hold[k];document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('held'))}
@@ -1948,13 +1947,6 @@ const mappings={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Key
 window.addEventListener('keydown',e=>{
  if(gameInfo.open||(e.target===aboutButton&&['Enter','Space'].includes(e.code)))return;
  if(e.ctrlKey||e.metaKey||e.altKey||(e.target===mainLink&&e.code==='Enter'))return;let a=e.code,k=mappings[a];
- if(showcase==='victory'&&['scene','play','win'].includes(mode)){
-  const track=/^(Digit|Numpad)[123]$/.test(a);
-  if(track||a==='Space'||a==='Enter'){
-   e.preventDefault();if(!e.repeat)audition(track?Number(a.slice(-1))-1:victoryChoice);
-   return
-  }
- }
  if(mode==='chart'){
   if(e.key==='Tab')return;
   e.preventDefault();if(!e.repeat||e.key==='Backspace'){unlock();chartKey(e.key)}
@@ -2114,8 +2106,7 @@ function encore(withMenu=true){
  for(let i=0;i<75;i++)R(rand(i)*W,(rand(i+9)*H+clock*51)%H,2,4,[pink,gold,aqua][i%3]);
  concertCrowd();
  if(!withMenu)return;
- if(showcase==='victory')return victoryButtons();
- primary(244,arena?.practice?'REMATCH':'NEW TOUR',arena?.practice?bossSelect:home,152);txt('BEST '+best,272,283,1,gold,'center',1)
+ primary(244,showcase==='victory'?'REPLAY':arena?.practice?'REMATCH':'NEW TOUR',forward,152);txt('BEST '+best,272,283,1,gold,'center',1)
 }
 
 
@@ -5225,79 +5216,28 @@ function drawStageShots(a){
 const stackDrop=.16,stackRelease=.61,defeatTitleAt=stackRelease+.16;
 const stackBlackout=defeatTitleAt+3.5,stickStart=stackBlackout+.71,stickBeat=60/164;
 const concertBars=8,concertDuration=concertBars*4*stickBeat; // Eight full bars of SHOWTIME before the tally.
-// Audition three short original endings against the same burst of gold notes.
-// Positions are in subdivisions from the burst. Negative positions are pickups.
-let victoryChoice=0;
-const victoryNames=['STAR JUMP','TURBO','BIG FINISH'];
-function makeVictory(take,unit){
- const events=[];
+// Big Finish. Time zero is the burst of gold notes on the final hit.
+const bossVictoryCue=(()=>{
+ const unit=.119,events=[];
  function phrase(voice,rows){
   for(const [beat,pitch,length=1] of rows)
    events.push({at:beat*unit,voice,pitch,len:length*unit})
  }
- if(take===0){
-  // A skipping six-eight call, answered an octave up.
-  phrase('chip',[[-3,69],[-2,73],[-1,76],[0,78,2.6],[3,74,1.8],[5,78],[6,81,2.4],
-   [9,83,2],[11,81],[12,79,2.7],[15,76,1.75],[17,79],[18,81,2.3],
-   [21,85,1.2],[23,81],[24,86,6]]);
-  phrase('bounce',[[0,50,2],[3,57,2],[6,54,2],[9,57,2],[12,55,2],[15,59,2],[18,45,2.6],[21,57,2],[24,50,6]]);
-  phrase('chime',[[0,[62,66,69],2],[6,[62,66,69],2],[12,[59,62,67],2],[18,[61,64,69],2],[24,[62,66,69,78],6]]);
-  phrase('glint',[[25,74],[26,78],[27,81],[28,86],[29,90]]);
-  phrase('crash',[[24]])
- }else if(take===1){
-  // Syncopated FM keys, slap bass and a bright major-sixth finish.
-  phrase('keys',[[-3,69],[-2,71],[-1,74],[0,81,2.7],[3,78,1.5],[6,76,2.6],[9,74,1.7],[11,76],
-   [12,78,2.5],[15,81,3],[19,83,1.6],[21,81],[22,78],[23,76],[24,74,6]]);
-  phrase('slap',[[0,38,2],[2,50],[5,45],[6,47,2],[9,59],[11,57],[12,43,2],[14,55],[15,45,2],[18,57],[20,45],[22,49],[24,38,6]]);
-  phrase('keysPad',[[0,[57,62,66],2],[3,[57,62,66],1.3],[6,[54,57,62],2],[12,[55,59,62,66],2],
-   [15,[55,59,62,64],2.5],[19,[55,57,61,64],1.6],[24,[54,57,59,64,69],6]]);
-  phrase('kick',[[0],[6],[10],[12],[15],[24]]);
-  phrase('snare',[[4],[12],[19],[21],[22],[23]]);
-  phrase('hat',[[2],[6],[8],[10],[14],[16],[18]]);
-  phrase('crash',[[0],[24]]);
-  phrase('glint',[[25,81],[26,86],[27,90],[28,93]])
- }else{
-  // Stop-time guitar stabs, octave lead and a tom fill into the last hit.
-  phrase('guitar',[[0,43,3.5],[4,45,1.5],[6,47,5],[12,43,1.6],[14,45,2.8],[20,38,9]]);
-  phrase('lead',[[0,71,3.5],[4,73,1.6],[6,78,5],[12,79,1.6],[14,76,2.8],[20,74,9]]);
-  phrase('kick',[[0],[3],[6],[9],[12],[14],[18],[20]]);
-  phrase('snare',[[-3],[-2],[-1],[4],[12],[16]]);
-  phrase('tom',[[16.5,245],[17,210],[18,172],[18.5,145],[19,118]]);
-  phrase('crash',[[0],[6],[20]]);
-  phrase('glint',[[21,74],[22,81],[23,86]])
- }
+ // Stop-time guitar stabs, octave lead and a tom fill into the last hit.
+ phrase('guitar',[[0,43,3.5],[4,45,1.5],[6,47,5],[12,43,1.6],[14,45,2.8],[20,38,9]]);
+ phrase('lead',[[0,71,3.5],[4,73,1.6],[6,78,5],[12,79,1.6],[14,76,2.8],[20,74,9]]);
+ phrase('kick',[[0],[3],[6],[9],[12],[14],[18],[20]]);
+ phrase('snare',[[-3],[-2],[-1],[4],[12],[16]]);
+ phrase('tom',[[16.5,245],[17,210],[18,172],[18.5,145],[19,118]]);
+ phrase('crash',[[0],[6],[20]]);
+ phrase('glint',[[21,74],[22,81],[23,86]])
  return events.sort((a,b)=>a.at-b.at)
-}
-const victoryCues=[makeVictory(0,.111),makeVictory(1,.105),makeVictory(2,.119)];
-function victoryKeys(f,len,delay,level){
- // Bright tine attack with a soft, fast-decaying FM overtone.
- const at=audio.currentTime+delay,end=at+len;
- const osc=audio.createOscillator(),mod=audio.createOscillator(),depth=audio.createGain(),amp=audio.createGain();
- osc.frequency.value=f;mod.frequency.value=f*2;
- depth.gain.setValueAtTime(f*2.2,at);depth.gain.exponentialRampToValueAtTime(f*.1,at+min(.23,len));
- amp.gain.setValueAtTime(0,at);amp.gain.linearRampToValueAtTime(level,at+.005);
- amp.gain.exponentialRampToValueAtTime(level*.43,end);amp.gain.exponentialRampToValueAtTime(.0001,end+.085);
- mod.connect(depth);depth.connect(osc.frequency);osc.connect(amp);amp.connect(bus);
- for(const o of [osc,mod]){o.start(at);o.stop(end+.09)}
-}
+})();
 function bossCueNote({voice,pitch,len},d){
  const hz=k=>440*2**((k-69)/12),f=typeof pitch==='number'?hz(pitch):0;
  const gate=len*.86;
  switch(voice){
-  case 'chip':
-   stackVoice(f,gate,'square',.102,d);stackVoice(f/2,gate,'triangle',.24,d);
-   tone(f*2,.17,'sine',.11,d);tone(f,.22,'triangle',.077,d+.114);break;
-  case 'bounce':
-   stackVoice(f,gate,'triangle',.38,d);stackVoice(f/2,gate,'square',.064,d);break;
-  case 'chime':
-   for(const k of pitch)stackVoice(hz(k),gate,'triangle',.125,d);break;
   case 'glint':tone(f,.38,'sine',.156,d);tone(f/2,.27,'triangle',.1,d+.05);break;
-  case 'keys':
-   victoryKeys(f,gate,d,.33);stackVoice(f/2,gate,'triangle',.21,d);
-   tone(f,.33,'sine',.095,d+.157);break;
-  case 'keysPad':for(const k of pitch)victoryKeys(hz(k),gate,d,.104);break;
-  case 'slap':
-   stackVoice(f,gate,'triangle',.39,d);tone(f*4,.11,'sawtooth',.13,d,f);victoryKeys(f*2,gate,d,.145);break;
   case 'guitar':
    stackVoice(f,gate,'triangle',.39,d);
    for(const ratio of [1,1.498,2,2.996]){
@@ -5313,13 +5253,12 @@ function bossCueNote({voice,pitch,len},d){
   case 'kick':tone(155,.21,'sine',.52,d,39);break;
   case 'snare':tone(183,.17,'triangle',.28,d,102);tone(1350,.195,'noise',.21,d);break;
   case 'tom':tone(pitch,.22,'triangle',.37,d,pitch*.6);tone(800,.08,'noise',.085,d);break;
-  case 'hat':tone(6400,.082,'noise',.103,d);break;
   case 'crash':tone(3300,.4,'noise',.245,d);tone(4900,.38,'noise',.085,d+.13);break
  }
 }
 function victoryMusic(a){
  if(!audio||!sound)return;
- const cue=victoryCues[showcase==='victory'?victoryChoice:0],time=a.age-stackRelease;
+ const cue=bossVictoryCue,time=a.age-stackRelease;
  let i=a.winNote||0;
  while(i<cue.length&&cue[i].at<=time+.11){
   const event=cue[i++],offset=event.at-time;
@@ -5786,26 +5725,6 @@ function playScene(){
   foes=foes.filter(e=>e.type==='press'&&e.x===632);fans=[]
  }
 }
-// Preview only. Each button starts a fresh unranked final hit.
-function audition(i){
- victoryChoice=i;
- playScene()
-}
-function victoryButtons(){
- const menu=mode==='scene',y=menu?222:266;
- if(menu)box(181,198,182,17,D,D,1);
- if(menu)label(coarse?'TAP A TRACK TO PLAY':'PRESS 1   2   3 TO PLAY',272,203,1,aqua);
- victoryNames.forEach((name,i)=>{
-  const x=53+i*148,active=victoryChoice===i,edge=active?gold:'#957bc9',fill=active?'#ffca3b':'#231642';
-  box(x,y+3,141,30,D,K,2);box(x,y,141,30,fill,edge,2);
-  R(x+2,y+2,137,2,active?'#fff2a3':'#452e73');
-  box(x+6,y+6,19,18,D,D,1);txt(i+1,x+15,y+11,1,active?gold:aqua,'center',1);
-  for(let j=0;j<5;j++)R(x+33+j,y+10+j,1,10-2*j,active?D:aqua);
-  txt(name,x+86,y+11,1,active?D:cream,'center',1);
-  button(x-2,y-3,145,39,()=>audition(i))
- });
- if(menu)label(coarse?'TAP AGAIN TO REPLAY':'SPACE TO REPLAY',272,272,1,cream)
-}
 function sceneMenu(){
  mode='scene';clearKeys();loss=null;arena=null;race=null;room=null;
 }
@@ -5814,15 +5733,14 @@ function drawScene(){
  if(drive){layer('peakHarbour',744,190,harbour,-100,0);R(0,160,W,146,D);peakCar(272,207,1.35)}
  else{stageLights(clock,1);amp(214,199,116);sprite(272,197,sel,2)}
  R(0,0,W,90,'#110c2ab9');
- label(showcase==='victory'?'SOUNDCHECK   /   SOUND TEST':'SOUNDCHECK   /   PREVIEW',272,17,1,aqua);
+ label('SOUNDCHECK   /   PREVIEW',272,17,1,aqua);
  stackTitle(showcase==='victory'?'VICTORY':drive?'PEAK HOUR':showcase==='fall'?'PIT FALL':'LAST HEART',272,37,5,gold);
  if(!drive)for(const d of [-1,1]){
   const x=272+d*102;
   box(x-16,135,32,29,D,gold,2);txt(d<0?'<':'>',x,142,2,cream,'center',1);
   button(x-20,129,40,41,()=>choose(sel+d))
  }
- if(showcase==='victory'){victoryButtons();controls(false,true);return}
- primary(232,'PLAY SCENE',playScene,174);
+ primary(232,showcase==='victory'?'PLAY VICTORY':'PLAY SCENE',playScene,174);
  label(coarse?'TAP TO PLAY':'PRESS SPACE OR ENTER',272,277,1,cream);
  controls(false,true)
 }
