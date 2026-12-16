@@ -58,11 +58,12 @@ function advance(r,b,now) {
   const peak=b.peak===undefined?0:b.peak;
   const raceLimit=26*250+90*50+18*100+4*200+2*500+1000+43*50;
   if(!valid(peak,i===1?raceLimit:0) || peak%50) return false;
-  // Older tours may omit either set. Only one can be scored per stage.
+  // Older tours may omit sets. Only the current stage can score its set.
+  const youth=b.youth===undefined?0:b.youth;
   const meal=b.meal===undefined?0:b.meal;
   const backstage=b.backstage===undefined?0:b.backstage;
-  if(!valid(meal,i===1?3:0)||!valid(backstage,i===2?3:0))return false;
-  const collected=meal+backstage;
+  if(!valid(youth,i===0?3:0)||!valid(meal,i===1?3:0)||!valid(backstage,i===2?3:0))return false;
+  const collected=youth+meal+backstage;
   if(collected>0&&cymbals>2)return false;
   const comboPoints=collected*250+(collected===3?1000:0);
   const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
