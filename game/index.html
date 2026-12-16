@@ -288,7 +288,7 @@ const vanBody={width:88,height:39,roof:45};
 let vanX;
 let platforms,items,foes,fx,shots,fans,gear,score,notes,signed,cp,goal,shake,notice,elapsed,runStart,levelStats,grabX,atEnd;
 function choose(n){sel=(n+4)%4;tone(330+sel*88,.16,'triangle',.28)}
-function start(){unlock();heardSong=false;stage=gear=notes=score=signed=elapsed=step=0;begin()}
+function start(practice=false){unlock();tourRun=null;if(practice!==true)startTourRun();heardSong=false;stage=gear=notes=score=signed=elapsed=step=0;begin()}
 function begin(){tally=null;
  bonus=null;doorUsed=false;mode='play';clearKeys();cam=t=shake=atEnd=0;notice=null;goal=route[stage];vanX=goal-7;cp=64;arena=null;
  platforms=[];items=[];foes=[];fx=[];shots=[];fans=[];
@@ -361,7 +361,7 @@ function finish(){
  if(stage===2)showStart=clock;
  mode=stage==2?'win':'clear';clearKeys();score+=500+hero.hp*100;
  saveBest();
- if(mode==='win'&&!arena?.practice)loadTourScores();
+ reportLevel();
  startTally(false);
 }
 function saveBest(){if(!arena?.practice&&score>best){best=score;try{localStorage.unitedBest=score}catch{}}}
@@ -3834,7 +3834,7 @@ function bossSelect(){
  clearKeys();tally=arena=null;mode='soundcheck';shake=0;nextBeat=0
 }
 function bossPractice(){
- unlock();start();stage=2;gear=3;begin();
+ unlock();start(true);stage=2;gear=3;begin();
  hero.x=goal-465;cam=hero.x-176;cp=goal-468;
  items.find(p=>p.type==='flag'&&p.x===cp).done=true;
  walkToStage(true)
@@ -3843,6 +3843,7 @@ function bossPractice(){
 const walkTime=2.6,riseTime=3.95;
 function easeStage(t){const x=clamp(t,0,1);return x*x*(3-2*x)}
 function walkToStage(practice){
+ if(!practice&&tourRun)tourRun.last=levelCounts();
  arena={state:'walkOn',age:0,practice,startX:hero.x,fromCam:cam};
  clearKeys();shake=0;notice=null;shots=[];fx=[];foes=[];fans=[];items=[];
  hero.inv=hero.act=hero.buffer=0;hero.f=1;
@@ -4490,60 +4491,139 @@ function drawStackFight(){
  stackHud(a)
 }
 
-
-// Completed tours have a five-place chart. The existing BEST also counts partial runs.
-const tourKey='unitedTourTop5.v1',tourLimit=5;
-let tourScores=[],sessionScores=false,chart=null;
-function loadTourScores(){
- if(sessionScores)return tourScores;
+// The API signs each cleared level. No private credentials or client clock are trusted.
+let tourRun=null,chart=null;
+async function scoreRequest(body){
+ const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),7500);
  try{
-  const rows=JSON.parse(localStorage.getItem(tourKey)||'[]');
-  if(Array.isArray(rows))tourScores=rows.filter(r=>r&&typeof r.name==='string'&&
-    /^[A-Z0-9!?' -]{1,8}$/.test(r.name)&&/[A-Z0-9]/.test(r.name)&&
-    Number.isSafeInteger(r.points)&&r.points>0&&Number.isInteger(r.player)&&r.player>=0&&r.player<4)
-    .sort((a,b)=>b.points-a.points).slice(0,tourLimit)
- }catch{sessionScores=true}
- return tourScores
+  const res=await fetch('/api/scores',{cache:'no-store',signal:abort.signal,...(body?{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  }:{})});
+  const data=await res.json();
+  if(!res.ok)throw Error(data.error||'offline');
+  if(body&&body.action!=='save'?!data.ticket:!Array.isArray(data.monthly)||!Array.isArray(data.all))throw Error('offline');
+  return data
+ }finally{clearTimeout(timeout)}
 }
-function tourPlace(rows,points){
- // Earlier scores hold their position in a tie.
- return rows.filter(r=>r.points>=points).length
+function sendStage(run,body){
+ run.queue=run.queue.then(async ticket=>{
+  if(ticket===null)return null;
+  for(let i=0;i<3;i++){
+   try{return (await scoreRequest({...body,ticket})).ticket}
+   catch(e){
+    if(e.message==='run'||i===2){run.error=e.message;return null}
+    await new Promise(done=>setTimeout(done,700*(i+1)))
+   }
+  }
+ })
 }
+function startTourRun(){
+ const run=tourRun={queue:Promise.resolve('')};
+ sendStage(run,{action:'start',player:sel})
+}
+function levelCounts(){
+ const picks=type=>items.filter(p=>p.type===type&&p.done).length;
+ const defeated=type=>foes.filter(e=>e.type===type&&e.dead).length;
+ return [notes-levelStats.notes,signed-levelStats.signed,defeated('press'),defeated('imp'),picks('cymbal'),picks('life')]
+}
+function reportLevel(){
+ const run=tourRun;
+ if(!run||arena?.practice||miniOnly)return;
+ sendStage(run,{action:'stage',stage,gear,counts:stage===2?run.last:levelCounts(),hp:hero.hp,
+  bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,points:score});
+ if(stage===2){
+  run.table=scoreRequest().catch(()=>null);
+  run.table.then(board=>{run.board=board})
+ }
+}
+function tourPlace(rows,points){return rows.filter(r=>r.points>=points).length}
 function qualifies(){
- return mode==='win'&&stage===2&&!arena?.practice&&!miniOnly&&tourPlace(tourScores,score)<tourLimit
+ const data=tourRun?.board;
+ return mode==='win'&&stage===2&&!!tourRun&&!arena?.practice&&!miniOnly&&
+  (!data||tourPlace(data.monthly,score)<10||tourPlace(data.all,score)<10)
+}
+function sampleScores(){
+ const now=Date.now(),d=new Date(now+36000000);
+ const names=['WAVES','DRUMDAD','FALCON','NOTYET','CHISSY','L8FLIGHT','ONE WAY','GIGTIME','BASSMAN','PICKME'];
+ const all=names.map((name,i)=>({name,player:[1,3,2,0,2,0,3,2,1,3][i],points:25950-i*1630}));
+ return {monthly:all.slice(5),all,now,reset:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)-36000000,ranks:[-1,-1]}
+}
+function applyChart(v,data){
+ v.data=data;v.diff=data.now-Date.now();v.refreshAt=Date.now()+60000;
+ v.loading=false;v.error='';
+ if(v.entry){
+  v.rank=tourPlace(data.monthly,v.points);
+  if(v.rank>=10){v.rank=tourPlace(data.all,v.points);v.tab=1}
+  if(v.rank>=10){v.entry=false;v.info='TOP 10 HAS CHANGED'}
+ }
+}
+async function refreshChart(v){
+ if(v.demo||v.loading||v.saving)return;
+ v.loading=true;v.error='';
+ try{
+  const data=await scoreRequest();
+  if(v.loading&&!v.saving)applyChart(v,data)
+ }
+ catch{if(v.loading&&!v.saving){v.error='OFFLINE';v.loading=false;v.refreshAt=Date.now()+15000}}
 }
 function openChart(entry=false,demo=false){
- const rows=demo?[]:entry?tourScores:loadTourScores(),points=demo?18650:score;
- chart={entry,demo,rows,points,player:demo?3:sel,back:mode,name:'',rank:entry?tourPlace(rows,points):-1,hot:'',until:0};
+ const v=chart={entry,demo,points:demo?18650:score,player:demo?3:sel,back:mode,
+  name:'',rank:-1,tab:0,hot:'',until:0,error:'',info:'',run:entry&&!demo?tourRun:null};
  mode='chart';clearKeys();showStart=clock;
+ if(demo)applyChart(v,sampleScores());
+ else if(v.run?.board)applyChart(v,v.run.board);
+ else refreshChart(v);
  if(entry)riff(440)
 }
 function closeChart(){
+ if(!chart||chart.saving)return;
  const back=chart.back;
  chart=null;clearKeys();mode=back;showStart=clock;
  if(mode==='win')nextBeat=0
 }
-function saveTourName(){
+function checkName(s) {
+  if (typeof s !== 'string' || !/^[A-Z0-9!?' -]{1,8}$/.test(s) || s !== s.trim() || !/[A-Z0-9]/.test(s)) return false;
+  const normal = s.replace(/[0123456789!]/g,c=>'OIZEASGTBGI'['0123456789!'.indexOf(c)]);
+  return ![s,normal,normal.replace(/I/g,'L'),s.replace(/[^A-Z0-9]/g,'').replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S')].some(t=>{
+    const letters=t.replace(/[^A-Z]/g,'');
+    if(/^(ASS|BOOBS?|TURD|CRAP)$/.test(letters)) return true;
+    const word=letters.replace(/(.)\1+/g,'$1');
+    return /F[UVO]C?K|FCK|SH[IY]T|BITCH|CUNT|WANK|DICK|COCK|PENIS|PUSY|TITS|TITY|PORN|SLUT|WHORE|BLOWJOB|DILDO|SEX|NIG[AE]|NIGR|FAG|RETARD|K[IY]KE|CHINK|NAZI|HITLER|AS[HO]+LE|BASTARD|^KYS$/.test(word);
+  });
+}
+
+async function saveTourName(){
  const v=chart,name=v.name.trim();
- if(!v.entry||!/[A-Z0-9]/.test(name))return;
- const rows=v.demo?v.rows:loadTourScores(),rank=tourPlace(rows,v.points);
- if(rank<tourLimit){
-  const list=rows.slice();
-  list.splice(rank,0,{name,player:v.player,points:v.points});list.length=min(list.length,tourLimit);
-  v.rows=list;v.rank=rank;
-  if(!v.demo){
-   tourScores=list;
-   try{localStorage.setItem(tourKey,JSON.stringify(list))}catch{sessionScores=true}
+ if(!v.entry||v.saving||!/[A-Z0-9]/.test(name))return;
+ if(!checkName(name)){v.error='TRY ANOTHER NAME';return}
+ v.saving=true;v.loading=false;v.error='';
+ try{
+  let data;
+  if(v.demo){
+   const row={name,player:v.player,points:v.points};
+   data=sampleScores();
+   for(const key of ['monthly','all'])data[key]=[...data[key],row].sort((a,b)=>b.points-a.points).slice(0,10);
+   data.ranks=[data.monthly.indexOf(row),data.all.indexOf(row)]
+  }else{
+   const ticket=await v.run.queue;
+   if(!ticket)throw Error('run');
+   data=await scoreRequest({action:'save',ticket,name})
   }
-  riff(523)
- }else{v.rows=rows;v.rank=-1}
- v.entry=false
+  v.entry=false;applyChart(v,data);
+  v.info=data.ranks.every(n=>n<0)?'TOP 10 HAS CHANGED':'';
+  v.tab=data.ranks[0]===-1&&data.ranks[1]>=0?1:0;
+  if(!v.info)riff(523)
+ }catch(e){
+  v.error=e.message==='name'?'TRY ANOTHER NAME':e.message==='run'?'UNRANKED TOUR   /   BEST KEPT LOCALLY':'OFFLINE   /   RETRY SAVE';
+ }finally{v.saving=false}
 }
 function chartKey(k){
- if(!chart||typeof k!=='string')return;
+ if(!chart||chart.saving||typeof k!=='string')return;
  if(k==='Escape')return closeChart();
  if(!chart.entry){
+  if(k==='ArrowLeft'||k==='ArrowRight')chart.tab=k==='ArrowLeft'?0:1;
   if(k==='Enter'||k===' ')closeChart();
+  if(k.toUpperCase()==='R')refreshChart(chart);
   return
  }
  if(k==='Enter')return saveTourName();
@@ -4552,7 +4632,7 @@ function chartKey(k){
   if(k===' '&&(!chart.name||chart.name.endsWith(' ')))return;
   chart.name+=k.toUpperCase()
  }else return;
- chart.hot=k.toUpperCase();chart.until=clock+.12;
+ chart.error='';chart.hot=k.toUpperCase();chart.until=clock+.12;
  tone(392*2**(chart.name.length/12),.1,'triangle',.21)
 }
 function scoreCup(x,y){
@@ -4596,7 +4676,8 @@ function nameKey(x,y,w,caption,key){
 function drawNameEntry(v){
  const ready=/[A-Z0-9]/.test(v.name);
  stackTitle('NEW HIGH SCORE!',272,10,3,gold);
- label(['1ST','2ND','3RD','4TH','5TH'][v.rank]+' PLACE    '+v.points+' PTS',272,43,2,cream);
+ const place=v.rank<0?'TOUR':(v.rank+1)+(['ST','ND','RD'][v.rank]||'TH')+' PLACE';
+ label(place+'    '+v.points+' PTS',272,43,2,cream);
  const bob=instantText?0:abs(round(4*sin(clock*5)));
  glow(101,77,45,'#ffce4466');amp(70,96,62);
  sprite(101,95-bob,v.player,1,0,false,1,bob>2);
@@ -4617,31 +4698,61 @@ function drawNameEntry(v){
  nameKey(373,213,78,'DEL','Backspace');
  nameKey(453,213,58,'?','?');
  nameKey(73,247,98,'SPACE',' ');
- if(ready)primary(247,'SAVE',saveTourName,148);
+ if(ready)primary(247,v.saving?'SAVING...':'SAVE',saveTourName,148);
  else{box(198,247,148,26,'#251b42','#896ca3',1);txt('SAVE',272,253,2,'#9a83b6','center',1)}
  box(373,247,98,26,D,'#a587ce',1);txt('SKIP',422,253,2,cream,'center',1);button(372,245,100,30,closeChart);
- label(v.demo?'DEMO   /   SCORES ARE NOT SAVED':sessionScores?'THIS SESSION ONLY':'TOP 5   /   THIS BROWSER ONLY',272,285,1,cream)
+ label(v.error||(v.demo?'DEMO   /   SCORES ARE NOT SAVED':'PUBLIC TOP 10   /   USE A NICKNAME'),272,285,1,v.error?pink:cream)
+}
+function tinyCup(x,y,i){
+ const metal=[gold,'#e2edff','#ffae70'][i],shade=['#d98915','#879ac0','#b45b37'][i];
+ R(x-7,y+1,15,4,metal);R(x-6,y+2,13,2,D);R(x-5,y+4,11,2,shade);
+ R(x-4,y,9,5,metal);R(x-3,y+5,7,2,metal);R(x-2,y+7,5,1,shade);
+ R(x-1,y+8,3,3,metal);R(x-4,y+11,9,2,shade);R(x-3,y+10,7,1,metal);R(x-3,y+1,2,3,cream)
+}
+function resetClock(v){
+ const s=max(0,Math.ceil((v.data.reset-Date.now()-v.diff)/1000));
+ const pad=n=>String(n).padStart(2,'0');
+ return 'RESETS IN '+floor(s/86400)+'D '+pad(floor(s/3600)%24)+':'+pad(floor(s/60)%60)+':'+pad(s%60)
 }
 function drawChartRows(v){
- stackTitle('HIGH SCORES',272,20,3,gold);
- label(v.demo?'DEMO   /   SCORES ARE NOT SAVED':sessionScores?'TOUR TOP 5   /   THIS SESSION':'TOUR TOP 5   /   THIS BROWSER',272,53,1,aqua);
- box(60,72,424,171,'#170f35ee','#a183cf',2);
- for(let [str,x] of [['RANK',97],['NAME',189],['PLAYER',310],['POINTS',421]])txt(str,x,82,1,aqua,'center',1,2);
- for(let i=0;i<tourLimit;i++){
-  const row=v.rows[i],y=97+i*28,active=i===v.rank,col=active?gold:row?cream:'#816b9f';
-  box(68,y,408,25,active?'#492751':i%2?'#251945':'#201639',active?gold:'#352651',1);
-  if(i===0&&row)star(80,y+12,4,gold);
-  txt(i+1,97,y+6,2,i===0?gold:col,'center',1);
-  txt(row?row.name:'---',140,y+6,2,col,'left',1);
-  txt(row?band[row.player][0]:'-',310,y+9,1,row?band[row.player][4]:col,'center',1);
-  txt(row?row.points:'-',457,y+6,2,col,'right',1)
+ const data=v.data,tab=v.tab;
+ if(!v.demo&&!v.loading&&!v.saving&&(Date.now()>=v.refreshAt||(!v.error&&data&&Date.now()+v.diff>=data.reset)))refreshChart(v);
+ stackTitle('HIGH SCORES',272,7,3,gold);
+ for(let i=0;i<2;i++){
+  const x=66+208*i,active=tab===i;
+  box(x,36,204,24,active?'#432457':'#160f34',active?gold:'#916cbb',active?2:1);
+  txt(i?'ALL TIME':'MONTHLY',x+102,41,2,active?gold:cream,'center',1);
+  button(x,34,204,28,()=>{v.tab=i;tone(i?660:494,.09)})
  }
- primary(252,v.back==='win'?'CONTINUE':'MAIN MENU',closeChart,165);
- if(!v.rows.length)txt('FINISH A TOUR TO CLAIM A SPOT',272,289,1,cream,'center',1)
+ const rows=data?.[tab?'all':'monthly']||[];
+ box(66,64,412,185,'#160e32ed','#916cbb',1);
+ for(const [name,x] of [['RANK',105],['NAME',191],['PLAYER',309],['POINTS',417]])txt(name,x,69,1,aqua,'center',1,2);
+ for(let i=0;i<10;i++){
+  const row=rows[i],y=81+i*16,active=i===data?.ranks[tab],col=active?gold:row?cream:'#796592';
+  R(72,y,400,16,active?'#603355':i%2?'#21173e':'#2a1e48');
+  if(active){R(72,y,3,16,gold);R(469,y,3,16,gold)}
+  if(i<3)tinyCup(89,y+1,i);
+  if(rows.length||i<3)txt(i+1,111,y+4,1,col,'center',1);
+  if(row){
+   txt(row.name,141,y+1,2,col,'left',1);
+   txt(band[row.player][0],309,y+4,1,band[row.player][4],'center',1,2);
+   txt(row.points,453,y+1,2,col,'right',1)
+  }else if(rows.length||i<3)txt('---',141,y+5,1,col,'left',1)
+ }
+ if(!rows.length){
+  box(113,145,318,43,'#1b103b',aqua,1);
+  label(v.error?'OFFLINE':v.loading?'LOADING...':'FIRST PLACE IS OPEN',272,153,2,cream);
+  txt(v.error?'TAP TO RETRY':v.loading?'CHECKING SCORES':'FINISH A TOUR TO CLAIM IT',272,174,1,aqua);
+  if(v.error)button(113,145,318,43,()=>refreshChart(v))
+ }
+ const status=v.error?'OFFLINE   /   TAP TO RETRY':v.info||(data?(tab?'ALL TIME TOP 10':resetClock(v)):'');
+ label((v.demo?'DEMO   /   ':'')+status,272,254,1,v.error?pink:aqua);
+ if(v.error)button(100,249,344,16,()=>refreshChart(v));
+ primary(268,v.back==='win'?'CONTINUE':'MAIN MENU',closeChart,165)
 }
 function chartLink(){
  box(48,268,114,23,'#282044',gold,1);
- txt('HIGH SCORES',105,272,1,gold,'center',1,2);txt(best?'BEST '+best:'TOUR TOP 5',105,282,1,cream);
+ txt('HIGH SCORES',105,272,1,gold,'center',1,2);txt(best?'BEST '+best:'GLOBAL TOP 10',105,282,1,cream);
  button(45,265,120,30,()=>openChart())
 }
 
@@ -4674,6 +4785,8 @@ function miniScreen(){
 function miniRetry(){openBonus(true);playBonus()}
 if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scores')==='demo'){
  openChart(true,true)
+}else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scores')==='top'){
+ openChart()
 }else if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('boss')){
  const who=new URLSearchParams(location.search).get('boss');
  sel=games.includes(who)?games.indexOf(who):3;bossSelect()
@@ -4689,6 +4802,6 @@ else if(typeof location!=='undefined'){
  // Deep links open the tour within talking distance. Wait for Up or a tap.
  const guest=new URLSearchParams(location.search).get('guest');
  const player=conversations.findIndex(scene=>scene?.some(([name])=>name.toLowerCase()===guest&&!games.includes(guest)));
- if(player>=0){sel=player;start();hero.x=guestX-70}
+ if(player>=0){sel=player;start(true);hero.x=guestX-70}
 }
 </script></body></html>
