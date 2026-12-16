@@ -110,6 +110,22 @@ function guitar(x,y,k){const body=k===1?'#242038':k===0?'#227af1':'#fff7de';line
  oval(x+1,y,3,2,k==2?'#e9b451':k==1?'#494254':cream);if(k==2){R(x-4,y+5,6,1,'#f2bb47');R(x-6,y-1,1,5,'#e5a130');R(x-4,y-2,1,4,'#aa702e');R(x+1,y+3,3,1,'#bb8336')}if(k==1)for(let i=0;i<5;i++)R(x+13+i,y-17+i%2,1,1,cream);R(x-3,y,2,3,K);R(x-4,y+3,2,1,cream);line(x,y,x+13,y-13,'#794555')}
 function kit(x,y){for(let i of [-1,1]){R(x+i*14,y-19,2,19,'#abb9e7');oval(x+i*14,y-18,7,2,'#e48429');R(x+i*14-6,y-20,13,2,gold);box(x+i*7-5,y-15,12,10,'#16152b',K,1);R(x+i*7-4,y-14,10,2,cream)}
  oval(x,y-8,9,9,K);oval(x,y-8,8,8,'#b4cef0');oval(x,y-8,7,7,D);mark(x-6,y-9,12)}
+// Arms at rest or counter-swinging with the opposite foot in the arcade.
+function arcadeArms(run,shirt,shade){
+ const stride=run?sin(run):0;
+ for(const side of [-1,1]){
+  const swing=side*stride;
+  const elbow=side*10+round(swing*3),wrist=side*10+round(swing*6);
+  const y=-12-round(abs(swing)*3)-round(max(0,swing)*3);
+  const sleeve=side<0?shade:shirt,skin=side<0?'#eda271':'#ffc18f';
+  line(side*6-3,-25,elbow-3,-21,K,7);
+  line(elbow-3,-20,wrist-3,y-3,K,7);
+  line(elbow-2,-19,wrist-2,y-2,skin,5);
+  line(side*6-2,-24,elbow-2,-20,sleeve,5);
+  R(elbow-2,-17,5,1,shade);
+  box(wrist-3,y-3,7,6,skin,K,1);R(wrist-2,y-2,3,1,'#ffe2ad')
+ }
+}
 function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expression=0){
  c.save();c.translate(round(x),round(y));c.scale(sc*face,sc);
  let [,,,,accent,shirt,shade]=band[k],skin='#ffc18f',sun='#ffe2ad',tan='#df825f',hair=['#3e2032','#572c30','#eb9b40','#422134'][k],light=['#794138','#a65237','#ffdf7f','#8d4a39'][k],jean=['#293568','#4161a0','#6384b1','#ba8050'][k];
@@ -120,7 +136,8 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
  c.translate(0,-bob);
  box(-8,-25,16,15,shirt,K,1);R(-7,-23,3,11,shade);R(-6,-13,13,2,shade);R(0,-24,5,2,tan);R(-1,-20,6,2,k===3?'#ef6154':cream);R(0,-17,4,1,accent);
  if(!bare&&(k==1||k==2))line(-6,-24,1,-12,'#141329',2);
- if(bare!=='bucket'&&(!bare||k!==3))for(let d of [-1,1]){let dx=d*9,dy=d==1&&hit?-29:d==1&&k==0?-21:-15;
+ if(bare==='arcade')arcadeArms(run,shirt,shade);
+ else if(bare!=='bucket'&&(!bare||k!==3))for(let d of [-1,1]){let dx=d*9,dy=d==1&&hit?-29:d==1&&k==0?-21:-15;
  line(d*6-2,-23,dx-2,dy-1,K,6);line(d*6-1,-22,dx-1,dy,skin,4);R(d*7-2,-23,5,k<2?8:5,d<0?shade:shirt);box(dx-2,dy,6,5,skin,K,1)}
  // Head, jaw, ears and layered hair
  R(-8,-39,16,16,K);R(-6,-36,16,11,K);R(-4,-26,11,4,K);R(-7,-36,15,10,skin);R(0,-35,9,9,sun);R(-4,-27,11,4,skin);R(-6,-32,3,7,tan);R(-8,-30,3,4,skin);R(-7,-29,2,2,tan);
@@ -512,7 +529,7 @@ function begin(){loss=null;tally=null;dock=null;
  platforms=[];items=[];foes=[];fx=[];shots=[];fans=[];
  hero={x:64,y:ground,v:0,vy:0,f:1,hp:sel==1?5:4,inv:0,shield:false,ground:true,coy:.1,jumps:2,cd:0,act:0,run:0,buffer:0};
  levelStats={score,notes,signed,gear,elapsed,collected:0};let w=goal+185;
- let pits=[[[810,86],[1620,101],[2420,85]],[[738,94],[1500,113],[2370,108],[3120,96]],[[812,108],[1590,120],[2500,100],[3250,108]]][stage];
+ let pits=[[[810,86],[1620,101],[2420,85]],[[738,94],[1500,113],[2370,108],[3120,96]],[[876,108],[1590,120],[2500,100],[3250,108]]][stage];
  let last=0;for(let [x,len] of pits){platforms.push({x:last,y:ground,w:x-last,floor:true});last=x+len}
  platforms.push({x:last,y:ground,w:w-last,floor:true});
  function item(type,x,y){items.push({type,x,y,base:y})}
@@ -940,6 +957,10 @@ function deskScene(){
 }
 
 // Loading dock. The same rolling shutter appears at double scale in the close-up.
+function dockPost(x,y){
+ R(x,y+13,9,111,'#14122f');R(x,y+15,2,108,'#c2b7c9');
+ for(let j=0;j<5;j++)line(x+1,y+116-j*9,x+5,y+112-j*9,'#fdb949',3)
+}
 function dockWall(x,y,open){
  c.save();c.translate(x,y);
  R(0,0,272,124,'#272443');
@@ -958,10 +979,7 @@ function dockWall(x,y,open){
  R(65,16,142,bottom-16,'#464263');
  for(let i=bottom-7;i>15;i-=7){R(65,i,142,1,'#8b7c97');R(65,i+4,142,2,'#27233f')}
  R(65,16,142,9,'#1a123c70');R(65,bottom-4,142,5,K);
- for(let x of [54,209]){
-  R(x,13,9,111,'#14122f');R(x,15,2,108,'#c2b7c9');
-  for(let j=0;j<5;j++)line(x+1,116-j*9,x+5,112-j*9,'#fdb949',3)
- }
+ for(let x of [54,209])dockPost(x,0);
  for(let i of [25,248]){
   box(i-13,14,26,7,K,K,1);R(i-9,19,18,2,cream);
   for(let j=0;j<74;j+=2)R(i-7-j*.26,21+j,14+j*.52,2,'#ffcf7f15');
@@ -1009,6 +1027,22 @@ function nightYard(){
  R(0,219,860,87,grad(219,H,['#524267','#201531',K]));
  for(let j=0;j<72;j++)R(rand(j)*794,rand(j+14)*25+221,rand(j+43)*35+5,1,'#ffae952d');
 }
+// The right doorpost, guard and near curtain sit in front of the walk-through.
+// Leave the upper platform clear and give the player a visible run-up to the pit.
+function dockForeground(){
+ if(!dock?.open||cam>wingX+24||cam+W<745)return;
+ c.save();c.beginPath();c.rect(743,180,74,ground-180);c.clip();
+ R(743,180,2,ground-180,K);
+ dockPost(745,125);
+ securityGuard(767,ground,1,false);
+ drape(wingX-3,21,180,ground-180);R(wingX-2,180,3,ground-180,'#797099');
+ c.restore()
+ // Track the player's position if they stop behind the guard.
+ if(hero.ground&&hero.y===ground&&hero.x>=751&&hero.x<=808){
+  const x=round(hero.x);
+  for(let j=0;j<5;j++)R(x-4+j,180+j,9-j*2,1,gold)
+ }
+}
 function loadingDock(){
  layer('dockNight',860,H,nightYard,-cam*.21);
  layer('semi',480,231,tourTruck,-cam*.72);
@@ -1024,7 +1058,7 @@ function loadingDock(){
  dockWall(536,125,dock.open?1:0);
  glow(673,115,62,'#ffca5731');
  if(dock.open)glow(682,220,80,'#677fffa6');
- securityGuard(dock.open?767:664,ground,1,false);
+ if(!dock.open)securityGuard(664,ground,1,false);
  if(!dock.open&&hero.x>496)bubble(664,171,dock.pass?'...':'PASS?',cream);
  c.restore()
 }
@@ -1951,6 +1985,7 @@ function drawWorld(){
  let col=[aqua,'#fd985e',gold,'#cef3ff',pink][a.kind];if(a.kind>=2&&a.kind!=3){glow(a.x,a.y,18,col+'bb');note(a.x,a.y,col);if(a.kind==2)line(a.x,a.y,a.x-22*Math.sign(a.v),a.y,cream,2)}
  else{c.globalAlpha=min(1,a.life*4);ring(a.x,a.y,a.r,col);ring(a.x,a.y,max(1,a.r-9),cream,1);
  for(let i=0;i<6;i++)note(a.x+a.r*cos(i*PI/3+t),a.y+a.r*sin(i*PI/3+t),col);c.globalAlpha=1}}
+ if(stage===2)dockForeground();
  for(let a of fx)if(a.str)label(a.str,a.x,a.y,1,a.col);else R(a.x,a.y,3,3,a.col);
  c.restore();
  hud()
@@ -4025,7 +4060,7 @@ function drawArcade(){
  }
  peakCar(273+sin(clock*2)*11,158,.28,0);c.restore();
  for(let i=0;i<9;i++)for(let x of [207,337])R(x-1,81+i*2,2,2,(floor(clock*6)+i)%3?gold:pink);
- oval(room.x,250,26,5,'#150e31c9');sprite(room.x,249,sel,1.28,room.walk,false,room.f,false,true);
+ oval(room.x,250,26,5,'#150e31c9');sprite(room.x,249,sel,1.28,room.walk,false,room.f,false,'arcade');
  box(9,9,65,21,D,aqua,1);txt('< EXIT',41,16,1,cream,'center',1);button(3,4,78,32,exitArcade);
  box(448,9,87,21,D,gold,1);txt(sound?'SOUND ON':'SOUND OFF',491,16,1,cream,'center',1);button(444,4,96,32,toggleSound);
  button(199,74,146,156,openPeak);
@@ -5934,6 +5969,8 @@ if(foodPlayer>=0&&!miniOnly){
  sel=player<0?3:player;openCinema(true)
 }
 else if(requested==='peak'||typeof location!=='undefined'&&new URLSearchParams(location.search).has('arcade')){
+ const player=games.indexOf(new URLSearchParams(location.search).get('player'));
+ if(player>=0)sel=player;
  enterArcade(true);if(requested==='peak')openPeak()
 }
 else if(miniOnly){if(requested==='all')miniChoose();else miniGo(games.indexOf(requested))}
