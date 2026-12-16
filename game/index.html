@@ -310,7 +310,7 @@ function begin(){loss=null;tally=null;dock=null;
  if(guestRoute){for(let j=0;j<5;j++)item('note',112+j*21,226)}
  else trail(142,226,5);
  ledge(273,stage==1?172:188,112,4);ledge(418,stage==2?122:144,100,3);if(stage===2)ledge(702,159,86,4);else ledge(559,stage==0?185:164,115,4);
- item('cymbal',468,stage==2?77:102);const firstFan=guestRoute?410:stage===2?326:356;fans.push({x:firstFan,y:ground,home:firstFan});foes.push({x:stage===2?240:632,y:ground,type:'press',cool:0});
+ item('cymbal',468,stage==2?77:102);const firstFan=guestRoute?410:stage===2?326:356;fans.push({x:firstFan,y:ground,home:firstFan});foes.push({x:stage===2?505:632,y:stage===2?122:ground,type:'press',cool:0});
  for(let n=0;n<pits.length;n++){
  let x=pits[n][0]+135;
  let alt=(n+stage)%3;
@@ -1043,8 +1043,8 @@ function update(dt){
  if(e.dead||abs(e.x-h.x)>540)continue;
  let dx=h.x-e.x;
  if(e.type=='press'){
- e.cool-=dt;if(e.aim>0){e.aim-=dt;if(e.aim<=0){e.flash=.16;e.cool=2.25;tone(3400,.09,'noise',.25);if(dx*e.dir>=-12&&abs(dx)<167&&h.y>211)hurt(false,e.x)}}
- else if(e.cool<=0&&abs(dx)<173){e.aim=.78;e.dir=dx<0?-1:1}
+ e.cool-=dt;if(e.aim>0){e.aim-=dt;if(e.aim<=0){e.flash=.16;e.cool=2.25;tone(3400,.09,'noise',.25);if(dx*e.dir>=-12&&abs(dx)<167&&h.y>e.y-37&&(e.y===ground||h.y<=e.y+34))hurt(false,e.x)}}
+ else if(e.cool<=0&&abs(dx)<173&&(e.y===ground||abs(h.y-e.y)<65)){e.aim=.78;e.dir=dx<0?-1:1}
  e.flash-=dt;
  }else if(e.type=='imp'){
  e.x=e.home+sin(t*2+e.phase)*54;e.y=e.base+sin(t*3+e.phase)*36;
