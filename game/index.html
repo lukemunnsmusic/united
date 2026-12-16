@@ -2344,7 +2344,7 @@ function drawMic(a){
  micHead(a.x,a.y,a.angle)
 }
 
-const bonusStage=0,doorX=1494,roundTime=25;
+const bonusStage=0,doorX=1494,doorHalf=32,roundTime=25;
 const titles=['SKY HIGH','SURF BREAK','STUNT TOUR','SKATE SESSION'];
 const spots=['SYDNEY HARBOUR','NORTHERN BEACHES','LONDON TO THE USA','HILLS SKATE PARK'];
 const goals=[7,12,12,12];
@@ -2365,12 +2365,14 @@ function bonusLink(){
  button(386,265,109,30,()=>openBonus(true))
 }
 function nearDoor(){
- return mode==='play'&&!showcase&&stage===bonusStage&&!doorUsed&&hero.x>=doorX-193&&hero.x<=doorX+86
+ // The player's feet must be on the lit threshold between the two posts.
+ return mode==='play'&&!showcase&&stage===bonusStage&&!doorUsed&&
+  hero.ground&&hero.y===ground&&abs(hero.x-doorX)<=doorHalf
 }
 function discoverDoor(){
  if(doorHeard||!nearDoor())return;
  doorHeard=true;unlockPractice();
- // A short rising chord as the marquee comes into view.
+ // Play the discovery chord once when the player steps inside.
  [587.33,739.99,880,1174.66].forEach((f,i)=>{
   tone(f,i===3?.45:.24,'triangle',.29,i*.078);
   tone(f*2,.14,'sine',.085,i*.078)
@@ -2387,7 +2389,7 @@ function drawDoor(){
   for(let k=0;k<8;k++)R(x+d*37-1,y-63+8*k,3,4,lit&&(k+floor(u*9))%4<2?cream:edge);
   box(x+d*38-9,y-9,18,9,trim,D,2)
  }
- R(x-32,y-4,64,4,trim);
+ R(x-doorHalf,y-4,doorHalf*2,4,trim);
  if(lit){
   for(let i=0;i<17;i++){
    const v=(u*(.54+rand(i)*.6)+rand(i+3))%1;
@@ -2416,8 +2418,9 @@ function doorPrompt(){
  box(158,42,228,34,'#20143f',gold);
  txt('BONUS   '+titles[sel],272,49,1,gold,'center',1);
  txt(coarse?'TAP HERE TO ENTER':'PRESS UP TO ENTER',272,62,1,cream);
- button(152,38,240,43,()=>openBonus(false));
- button(doorX-cam-53,ground-121,106,125,()=>openBonus(false))
+ const enter=()=>{if(nearDoor())openBonus(false)};
+ button(158,42,228,34,enter);
+ button(doorX-round(cam)-doorHalf,ground-64,doorHalf*2,64,enter)
 }
 // A hoop every four beats at 154 BPM. Five pickups divide that interval
 // into six triplet pulses. Pull the line up early over the yacht's mast.
