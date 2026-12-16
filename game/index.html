@@ -823,6 +823,11 @@ function attack(){
  shots.push(a)
 }
 let showStart=0;
+function skipShowtime(){
+ if(mode!=='play'||arena?.state!=='concert')return;
+ cutBand();
+ finish()
+}
 function finish(){
  if(stage===2)showStart=clock;
  mode=stage==2?'win':'clear';clearKeys();score+=500+hero.hp*100;
@@ -2253,6 +2258,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();if(e.repeat)return;unlock();
  if(a=='KeyM')return toggleSound();if(a=='KeyF')return full();
  if(mode==='loss')return;
+ if(mode==='play'&&arena?.state==='concert'&&(k==='right'||a==='Enter'))return skipShowtime();
  if(mode==='security'){if(a==='Space'||a==='Enter'||a==='Escape')nextDesk();return}
  if(showcase==='victory'&&mode==='play'&&a==='Escape'){cutBand();sceneMenu();return}
  if(mode==='scene'){
@@ -2386,7 +2392,14 @@ function encore(withMenu=true){
  for(let i=0;i<4;i++){let x=102+i*111;let k=[2,0,3,1][i];amp(x-43,202,86);sprite(x,201-abs(round(4*sin(clock*4+i))),k,2,0,false,i<2?1:-1,sin(clock*10+i)>.2);if(k==3){c.save();c.translate(x,201);c.scale(2,2);kit(0,0);c.restore()}}
  for(let i=0;i<75;i++)R(rand(i)*W,(rand(i+9)*H+clock*51)%H,2,4,[pink,gold,aqua][i%3]);
  concertCrowd();
- if(!withMenu)return;
+ if(!withMenu){
+  // Keep the tap area generous without covering the crowd.
+  box(466,273,68,23,'#1c153c','#a587ce',1);
+  txt('SKIP',490,281,1,cream,'center',1);
+  for(const x of [510,517])for(let i=0;i<5;i++)R(x+i,280+i,1,9-i*2,gold);
+  button(458,264,86,42,skipShowtime);
+  return
+ }
  primary(244,showcase==='victory'?'REPLAY':arena?.practice?'REMATCH':'NEW TOUR',forward,152);txt('BEST '+best,272,283,1,gold,'center',1)
 }
 
