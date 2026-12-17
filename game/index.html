@@ -899,7 +899,7 @@ function comboHud(){
 
 let encounter,webby,peter;
 function begin(){loss=null;tally=null;dock=null;
- cafe=stage===1&&!showcase?{inside:false,age:-1,note:0}:null;
+ cafe=stage===1&&!showcase?{inside:false,age:-1,note:0,ride:null}:null;
  garage=stage===0&&!showcase?{solo:null,inside:false,award:0,note:0}:null;
  encounter=startEncounter();
  bonus=null;doorHeard=doorUsed=false;mode='play';clearKeys();cam=t=shake=atEnd=0;notice=null;goal=route[stage];vanX=goal-7;cp=64;arena=null;
@@ -1519,18 +1519,22 @@ function foodCourt(){
    }
   }
  }
+ c.save();c.translate(-62,0);
  box(218,114,75,49,'#213836','#452027',3);txt('CAPPUCCINO',255,124,1,cream);
- txt('2.50',259,138,2,gold);R(226,139,1,10,gold);txt('S',226,141,1,gold);
+ txt('2.50',259,138,2,gold);R(226,139,1,10,gold);txt('S',226,141,1,gold);c.restore()
  R(23,174,361,39,wood);
  for(let x=25;x<380;x+=10){R(x,181,8,24,'#864038');R(x,182,1,23,rim)}
  R(21,173,366,7,'#361829');R(21,173,366,3,'#f7bb79');
  // Chrome espresso machine.
+ c.save();c.translate(-50,0);
  box(141,148,52,24,'#766179',K,2);R(143,150,47,6,'#ded1c4');R(144,150,42,2,cream);
  R(146,160,42,10,'#281831');R(140,170,54,3,'#e6c6ac');
  for(let x of [152,174]){
   R(x,156,8,5,'#b9b4bd');R(x+3,161,12,2,K);R(x,165,9,5,cream);R(x,153,2,2,pink)
  }
+ c.restore();
  // Glass cabinet with iced cakes.
+ c.save();c.translate(215,0);
  box(37,158,95,52,'#452339',K,2);
  for(let y of [180,199]){
   R(40,y,89,3,rim);
@@ -1542,7 +1546,8 @@ function foodCourt(){
  }
  R(39,160,91,40,'#a7e3ff28');R(39,160,91,2,cream);line(43,195,76,162,'#ffffff49',4);line(99,194,130,163,'#ffffff45',2);
  for(let x of [37,82,129])R(x,158,2,47,'#f8d4a5');
- for(let x of [82,165,341])pendant(x,106);
+ c.restore();
+ for(let x of [108,199,341])pendant(x,106);
  for(let x of [0,332,652]){c.save();c.translate(x,0);studioPlant();c.restore()}
  // The solid column fills the same span as the foreground mask.
  R(750,0,56,248,K);
@@ -1558,11 +1563,134 @@ function courtSign(){
  for(let x of [814,887]){glow(x,165,22,'#ffa65677');R(x,163,13,2,cream)}
 }
 
+
+// The barista works the steam wand, pours, then slides a flat white onto the counter.
+function drawBarista(){
+ const phase=t%7,skin='#d89062',hair='#351c2b',apron='#12675e',silver='#c1ced5';
+ const brew=clamp(min(phase*3,(3.5-phase)*2),0,1);
+ const pour=clamp(min((phase-3.35)*3,(4.95-phase)*3),0,1);
+ const serve=clamp(min(phase-5.15,7-phase)*1.65,0,1);
+ c.save();c.translate(81-round(5*serve-2*brew),172);c.scale(-1,1);
+ box(-10,-17,20,18,cream,K,1);R(-7,-14,14,15,apron);
+ R(-6,-17,2,6,apron);R(4,-17,2,6,apron);R(-4,-11,8,2,'#5bb88c');
+ c.save();c.translate(round(2*serve),round(1.5*pour+brew));
+ if(serve>.2){c.scale(-1,1)}
+ oval(6,-36,6,6,K);oval(6,-36,5,5,hair);R(4,-40,4,1,'#915043');R(2,-34,8,2,'#f4ab50');
+ box(-10,-34,19,19,hair,K,2);R(-9,-29,14,11,skin);R(-8,-27,8,8,'#ffbe86');
+ R(-7,-19,9,3,skin);R(2,-29,4,7,hair);R(5,-24,2,4,skin);R(5,-21,2,2,gold);
+ for(let x of [-8,-2]){R(x,-25,2,phase>4.5&&phase<4.67?1:3,K);R(x,-27,3,1,hair)}
+ R(-6,-19,5,1,K);R(-2,-20,2,1,K);
+ R(-10,-31,16,3,apron);R(-13,-30,12,2,'#38ad92');R(-6,-30,2,1,cream);c.restore();
+ const x=-20+round(18*pour),y=-6-round(5*pour);
+ line(-9,-14,x,-7,K,5);line(-9,-13,x,-6,skin,3);
+ R(-10,-14,5,6,cream);
+ R(-21,-12,2,8,'#80869c');
+ box(x-3,y-2,10,8,silver,K,1);R(x-1,y,2,5,cream);R(x+5,y,2,4,'#788196');
+ if(pour>.4)line(x+6,y,8,-5,cream,1);
+ const cup=7+round(12*serve);
+ line(6,-12,cup,-5,K,4);line(7,-11,cup,-4,skin,2);R(6,-14,4,6,cream);
+ box(cup-4,-6,10,7,cream,K,1);R(cup-3,-5,8,1,'#92533b');R(cup+5,-4,2,3,cream);
+ R(cup-6,0,14,1,cream);
+ if(brew>0)for(let j=0;j<3;j++)for(let i=0;i<6;i++){
+  const h=(phase*16+6*j+i)%19;
+  R(-18+sin(h*.44+j)*2,-8-h,2,1,'#fffbe67a')
+ }
+ c.restore()
+}
+
+// A coin-operated ride on a fixed plinth. Optional, with a single score award.
+const carCentre=606,ridePoints=500,rideEnd=4.15;
+function byKiddieCar(){
+ return mode==='play'&&cafe?.inside&&!cafe.ride&&hero.ground&&hero.y===ground&&
+  abs(hero.x-(cafeLeft+carCentre))<=57
+}
+function startKiddieCar(){
+ clearKeys();cutBand();shots=[];notice=null;
+ hero.v=hero.act=hero.run=hero.buffer=0;
+ cafe.ride={age:0,bonus:!levelStats.ride};
+ tone(1175,.12,'sine',.13);tone(1760,.26,'sine',.13,.08)
+}
+function rideTick(dt){
+ const a=cafe.ride,before=a.age;
+ a.age+=dt;
+ const crossed=at=>before<at&&a.age>=at;
+ // A tiny music-box tune and twin horn at the end of the cycle.
+ const tune=[72,76,79,84,81,79,76,74,72,76,79,83,84];
+ for(let i=0;i<tune.length;i++)if(crossed(.22+i*.215)){
+  const f=440*2**((tune[i]-69)/12);
+  tone(f,.24,'triangle',.16);tone(f/4,.15,'sine',.13);
+  if(i%2===0)tone(82,.23,'triangle',.12,0,48)
+ }
+ if(crossed(3.11)){
+  for(const delay of [0,.19])for(const f of [392,494])tone(f,.14,'square',.05,delay);
+  if(a.bonus){levelStats.ride=true;score+=ridePoints}
+ }
+ if(a.age>=rideEnd){cafe.ride=null;clearKeys();cutBand()}
+}
+function drawKiddieCar(){
+ const a=cafe.ride,age=a?.age||0,cycle=age*PI*2/.86;
+ const on=clamp(min(age*3,(3.45-age)*3),0,1);
+ const rise=round(on*(4-4*cos(cycle))),sway=round(on*4*sin(cycle));
+ const red='#ed2343',darkRed='#941f41',chrome='#a6b4ce',blue='#2c3463';
+ c.save();c.translate(carCentre,ground);
+ oval(0,-2,49,3,'#27133290');
+ box(-42,-12,84,12,blue,K,2);R(-40,-10,80,2,chrome);R(-37,-3,74,1,'#646396');
+ for(let j=0;j<10;j++){
+  const lit=(j+floor(t*(a?10:2)))%3===0;
+  R(-37+j*8,-7,4,3,lit?gold:'#db5250')
+ }
+ box(-12,-22-rise,25,11+rise,'#676486',K,2);
+ for(let y=-16-rise;y<-11;y+=4)R(-10,y,21,2,chrome);
+ c.save();c.translate(sway,-31-rise);
+ // Bucket seat, windscreen, driver and steering wheel.
+ box(-6,-16,27,17,blue,K,2);box(12,-24,10,20,'#703148',K,2);
+ line(-28,-8,-19,-22,K,4);line(-27,-7,-18,-21,'#86f3fc',2);
+ line(-24,-7,-15,-15,K,3);line(-19,-18,-12,-12,K,3);
+ const seat=clamp(min(age,rideEnd-age)/.32,0,1);
+ if(seat===1){
+  c.save();c.beginPath();c.rect(-14,-55,30,50);c.clip();
+  sprite(3,-3,sel,1,0,false,-1,false,'bucket',1);c.restore();
+  line(-1,-20,-14,-15,K,6);line(-1,-19,-14,-14,'#ffb47a',4);
+  R(-5,-19,6,5,band[sel][5]);box(-18,-17,7,6,'#ffd299',K,1)
+ }
+ // Tail fin, body, racing stripe and white number roundel.
+ R(30,-19,6,12,K);box(24,-23,19,7,red,K,2);
+ box(-44,-7,87,19,darkRed,K,2);box(-39,-11,21,8,red,K,2);
+ box(21,-15,21,12,red,K,2);R(-39,-8,79,12,red);R(-34,-7,68,2,'#ff8272');
+ R(-41,-2,82,3,cream);R(-41,2,82,1,gold);
+ box(-47,5,94,6,chrome,K,1);R(-45,6,90,1,cream);
+ oval(1,0,10,10,K);oval(1,0,9,9,cream);txt('1',1,-4,1,K,'center',1);
+ for(let x of [-28,28]){
+  oval(x,8,10,10,K);oval(x,8,7,7,'#384165');oval(x,8,5,5,chrome);oval(x,8,3,3,blue);
+  R(x-2,4,4,1,cream);R(x-1,7,2,2,cream)
+ }
+ R(-43,-5,6,5,gold);R(-42,-4,4,3,cream);R(38,-7,3,4,'#ff9870');
+ if(a){glow(-42,-3,19,'#ffdb6188');for(let i=0;i<3;i++)R(46+i*4,1+i*3,5+round(3*sin(cycle+i)),1,cream)}
+ c.restore();
+ if(a&&seat<1){
+  // Jump from the actual approach position and get off on the same side.
+  const from=hero.x-cafeLeft-carCentre;
+  sprite(from*(1-seat)+(3+sway)*seat,-(34+rise)*seat-18*sin(PI*seat),sel,1,0,true,
+   age<.32?(from>0?-1:1):hero.f,false,'arcade')
+ }
+ if(byKiddieCar()){
+  box(-40,-84,80,18,aqua,K,2);txt('X  RIDE',0,-79,1,K,'center',1);
+  for(let j=0;j<5;j++)R(-4+j,-66+j,9-2*j,1,aqua)
+ }
+ if(a?.bonus&&age>=3.11){
+  const y=-111+round(15*(1-min(1,(age-3.11)*2.6))**2);
+  for(const dx of [-1,1])txt('+'+ridePoints,dx,y,2,K,'center',1);
+  label('+'+ridePoints,0,y,2,gold);
+  for(let j of [-1,1])star(j*36,y+6,round(2+sin(age*16)),cream)
+ }
+ c.restore()
+}
 function drawCafe(){
  c.save();c.translate(cafeLeft,0);
  layer('foodCourt',806,ground,foodCourt);
  courtSign();
- if(cam<cafeLeft+392)cafeTable();
+ if(cam<cafeLeft+392){drawBarista();cafeTable()}
+ if(cam+W>=cafeLeft+550)drawKiddieCar();
  c.restore()
 }
 function cafeCup(x,y,side){
@@ -1577,7 +1705,7 @@ function cafeCup(x,y,side){
  c.restore()
 }
 function cafeTable(){
- const age=cafe.age,sip=clamp(min((age-13)/.59,(14.61-age)/.54),0,1);
+ const age=cafe.age,sip=clamp(min((age-sipStart)/.59,(cupDown-age)/.54),0,1);
  const lift=round(sip+3*sin(PI*sip)),reach=round(19*sip),seated=age>=0;
  const wood='#572331',edge='#cb7450',skin='#ffc492';
  oval(258,244,93,4,'#31142870');
@@ -1594,7 +1722,7 @@ function cafeTable(){
   // Give the player a silent beat after the bubble clears.
   const look=age-walletEnd;
   const expression=look>=0&&look<.15?'blink':
-   look>=.15&&look<.15+2.46?{nervous:look-.15}:age>7.45&&age<12.8?1:0;
+   look>=.15&&look<.15+2.46?{nervous:look-.15}:age>10.28&&age<sipStart?1:0;
   c.save();c.beginPath();c.rect(290,180,48,46);c.clip();
   sprite(312,238,sel,1,0,false,-1,false,'bucket',expression);
   c.restore();
@@ -1618,7 +1746,7 @@ function cafeTable(){
   else{R(x,11,3,3,cream);R(x+1,11,2,3,K)}
  }
  R(1,15,7,1,'#8b462d');R(0,16,2,1,hair);R(8,16,1,1,hair);
- R(2,16,5,1,age>=14.5&&age<cafeResume?K:cream);R(2,18,5,1,'#bd674c');
+ R(2,16,5,1,age>=cupDown-.11&&age<cafeResume?K:cream);R(2,18,5,1,'#bd674c');
  R(-8,0,15,3,K);R(-6,-1,10,2,K);R(-8,2,16,4,curl);R(-6,0,11,3,sun);
  for(let j=0;j<5;j++){
   R(-10+j*2,6-j,5,4,curl);R(-10+j*2,6-j,5,2,sun);
@@ -1639,14 +1767,17 @@ function cafeTable(){
  box(221-reach+round(sip*10),212-lift,7,6,skin,K,1)
 }
 
-const walletEnd=20.25,cafeResume=walletEnd+2.72;
+// Keep the reward, sip, reaction and soundtrack in step with the conversation.
+const globeStart=12.65,globeAward=globeStart+1.03,sipStart=globeStart+3.48;
+const cupDown=sipStart+1.61,coffeeAsk=cupDown+1.32,walletEnd=coffeeAsk+5.25,cafeResume=walletEnd+2.72;
 const cafeLines=[
- [0,2.62,false,'HEY @, CAN I TELL YOU SOMETHING?'],
- [2.82,3.87,true,'YEAH?'],
- [4.09,7.47,false,"I'VE GOT A FEELING YOU BOYS ARE ABOUT TO CHANGE THE WORLD."],
- [7.73,9.52,true,'WOW... THANKS, PHIL.'],
- [15.93,17.95,false,'MATE, CAN YOU SPOT THE COFFEES?'],
- [18.4,walletEnd,false,'I LEFT MY WALLET AT HOME.']
+ [0,3.05,false,'HEY @, CAN I TELL YOU SOMETHING?'],
+ [3.28,4.68,true,'YEAH?'],
+ [5,6.97,false,"I'VE GOT A FEELING..."],
+ [7.24,9.98,false,"YOU BOYS ARE ABOUT TO CHANGE THE WORLD."],
+ [10.36,globeStart,true,'WOW... THANKS, PHIL.'],
+ [coffeeAsk,coffeeAsk+2.47,false,'MATE, CAN YOU COVER THE COFFEES?'],
+ [coffeeAsk+2.98,walletEnd,false,'I LEFT MY WALLET AT HOME.']
 ];
 function cafeTick(dt){
  const inside=hero.x<(cafeJamb+cafeSill)/2;
@@ -1662,29 +1793,30 @@ function cafeTick(dt){
  const prev=cafe.age;
  cafe.age=min(Math.ceil(cafeResume),prev+dt);
  const crossed=at=>prev<at&&cafe.age>=at;
- if(crossed(9.52)){
+ if(crossed(globeStart)){
   cutBand();
   if(audio&&sound)studioStrings([43,55,59,62,69],0,2.05)
  }
- if(crossed(10.55)){
+ if(crossed(globeAward)){
   levelStats.globe=true;score+=globePoints;
   if(audio&&sound)studioStrings([48,55,60,64,71,74],0,2.65)
  }
  for(const [i,n] of [55,62,67,71,74,79,84,88,91].entries()){
-  if(crossed(9.54+i*.145)){
+  if(crossed(globeStart+.02+i*.145)){
    let hz=440*2**((n-69)/12);
    tone(hz,2.1,'sine',.18);tone(2.004*hz,.83,'sine',.045)
   }
  }
- if(crossed(13.04)||crossed(14.61)){
+ if(crossed(sipStart+.04)||crossed(cupDown)){
   tone(1520,.36,'sine',.12);tone(2360,.24,'sine',.06,.015)
  }
- if(crossed(13.7))tone(330,.25,'noise',.045);
+ if(crossed(sipStart+.7))tone(330,.25,'noise',.045);
  if(crossed(cafeResume))cafe.note=0
 }
 function cafeMusic(){
+ if(cafe.ride)return;
  // Let the last chord decay, leaving the saucer and a whole beat of silence.
- if(cafe.age>=9.52&&cafe.age<cafeResume)return;
+ if(cafe.age>=globeStart&&cafe.age<cafeResume)return;
  const now=audio.currentTime;
  if(nextBeat<now)nextBeat=now;
  while(nextBeat<now+.08){
@@ -1729,17 +1861,17 @@ function globeMedallion(){
 function cafeBubbles(){
  const age=cafe.age;
  c.save();c.translate(cafeLeft,0);
- if(age>=9.52&&age<13){
-  const a=age-9.52;
+ if(age>=globeStart&&age<sipStart){
+  const a=age-globeStart;
   const y=round(155+39*(1-min(1,a/.68))**3+2*sin(5*a));
-  c.globalAlpha=min(1,a*4,(13-age)*3);
+  c.globalAlpha=min(1,a*4,(sipStart-age)*3);
   glow(258,y,79,'#ffbc00d9');layer('goldenGlobe',65,65,globeMedallion,226,y-32);
   for(let j=0;j<17;j++){
    const ang=j*2.4+a*.59,r=36+rand(j)*19;
    star(round(258+r*cos(ang)),round(y+r*.77*sin(ang)),round(1.5+1.5*sin(a*6+j)),j%2?cream:gold)
   }
-  if(age>=10.55){
-   const yy=round(y-53+44*(1-min(1,(age-10.55)/.55))**3);
+  if(age>=globeAward){
+   const yy=round(y-53+44*(1-min(1,(age-globeAward)/.55))**3);
    for(let [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[0,3]])txt('+'+globePoints,258+dx,yy+dy,2,K,'center',1);
    txt('+'+globePoints,258,yy,2,cream,'center',1)
   }
@@ -1748,7 +1880,7 @@ function cafeBubbles(){
  const line=cafeLines.find(([start,end])=>age>=start&&age<end);
  if(line){
   const [,,player,msg]=line;
-  inlineSpeech(player?band[sel][0]:'PHIL',msg.replace('@',['MARTS','JOELY','CHISSY','MUNNSY'][sel]),player,player?cafeStop:cafeLeft+204,150)
+  inlineSpeech(player?band[sel][0]:'PHIL',msg.replace('@',['MARTS','JOELY','CHISSY','MUNNSY'][sel]),player,player?cafeStop:cafeLeft+204,150,cafeLeft+116)
  }
 }
 
@@ -2408,6 +2540,7 @@ function update(dt){
  if(showcase==='fall'&&cp===hero.x&&hero.ground&&hero.inv<.85)return sceneMenu();
  if(arena&&arena.state!=='fight'){stackTick(dt);return}
  let h=hero;t+=dt;elapsed+=dt;shake=max(0,shake-dt);
+ if(cafe?.ride){rideTick(dt);return}
  if(garage){
   garage.award=max(0,garage.award-dt);
   if(garage.mail){garage.mail.age=min(mailOpens,garage.mail.age+dt);return}
@@ -3313,9 +3446,9 @@ function peterBubble(){
  const who=player?band[sel][0]:'PETER',msg=peterLines[i];
  inlineSpeech(who,msg,player,player?round(hero.x):peterX,171)
 }
-function inlineSpeech(who,msg,player,at,y){
+function inlineSpeech(who,msg,player,at,y,minLeft=round(cam)+(who==='DARLENE'?163:5)){
  const w=max(76,msg.length*6+18);
- const left=clamp(at-w/2,round(cam)+(who==='DARLENE'?163:5),round(cam)+W-w-5);
+ const left=clamp(at-w/2,minLeft,round(cam)+W-w-5);
  const tag=player?aqua:gold;
  box(left,y,w,21,cream,K,2);txt(msg,left+w/2,y+7,1,K);
  const tagW=who.length*7+16;
@@ -4165,8 +4298,8 @@ function drawWorld(){
  else if(passingGarage)behindWall(garageWall,garageExit);
  else if(passingDock)behindWall(wallLeft,wallRight);
  else if(passingStudio)behindWall(studioJamb,studioSill);
- if(h.shield&&!garage?.solo&&!(cafe?.age>=0)){ring(h.x,h.y-21,27,gold,1);star(h.x+25*cos(4*t),h.y-21+25*sin(4*t),3,cream)}
- if(!loss&&!garage?.solo&&!(cafe?.age>=0)){
+ if(h.shield&&!garage?.solo&&!cafe?.ride&&!(cafe?.age>=0)){ring(h.x,h.y-21,27,gold,1);star(h.x+25*cos(4*t),h.y-21+25*sin(4*t),3,cream)}
+ if(!loss&&!garage?.solo&&!cafe?.ride&&!(cafe?.age>=0)){
   if(h.y>ground+5&&h.vy>0)fallingPose(h.x,ground+5+.25*(h.y-ground-5),h.f,t);
   else if(mode==='clear'||h.inv<=0||floor(t*14)%2==0)sprite(h.x,h.y,sel,1,h.run,!h.ground,h.f,h.act>0)
  }
@@ -4227,7 +4360,7 @@ function hud(){
  }
  if(!coarse){R(0,270,W,22,'#110d2ad9');let dir=gear>stage?'STAGE':gearNames[stage];if(stage<2&&gear>stage)dir='VAN';
  if(dock&&!dock.open)dir=dock.pass?'SECURITY':h.x>badgeX?'< PASS':'PASS';
- txt('MOVE  A D     JUMP X2  SPACE     '+(byVaio()?'COMPUTER  X':garage?.mail?'CLOSE  X':byKit()?'DRUM SOLO  X':'PLAY / SIGN  X'),12,277,1,cream,'left',1);
+ txt('MOVE  A D     JUMP X2  SPACE     '+(byKiddieCar()?'CAR RIDE  X':byVaio()?'COMPUTER  X':garage?.mail?'CLOSE  X':byKit()?'DRUM SOLO  X':'PLAY / SIGN  X'),12,277,1,cream,'left',1);
  txt((gear<=stage&&h.x>grabX?'< ':'')+dir+(gear<=stage&&h.x>grabX||dir==='< PASS'?'':' >'),529,277,1,gold,'right',1)}
  else if(gear<=stage&&h.x>grabX+30)bubble(448,47,'< '+gearNames[stage],gold)
 }
@@ -4308,7 +4441,8 @@ function render(){buttons=[];
  if(showMain)drawMainLink();
 }
 function clearKeys(){for(let k in keys)keys[k]=false;for(let k in hold)delete hold[k];document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('held'))}
-function down(k){if(showcase||garage?.solo)return;
+function down(k){if(showcase||garage?.solo||cafe?.ride)return;
+ if(k==='play'&&byKiddieCar()){startKiddieCar();return}
  if(mode==='play'&&garage?.mail){if(k==='play')closeMail();return}
  if(k==='play'&&byVaio()){openMail();return}
  if(k==='play'&&byKit()){sitAtKit();return}if(k==='play'&&canTalkPeter()){peterTalk();return}if(k==='play'&&webbyNearby()){takeRoomKey();return}if(mode==='cinema')return movieInput(k);if(mode==='peak'){if(race.state==='go'){keys[k]=true;if(k==='jump')jumpPeak()}return}if(mode=='bonus'){if(bonus.state=='run')bonusInput(k);return}if(k=='jump'&&mode=='play')hero.buffer=.12;keys[k]=true}
@@ -6139,6 +6273,7 @@ function startTally(side){
   rows.splice(2,0,[n===3?set.name:set.partial,comboValue(n)])
  }
  if(!side&&stage===0&&levelStats.solo)rows.splice(-1,0,['DRUM SOLO',soloPoints]);
+ if(!side&&stage===1&&levelStats.ride)rows.splice(-1,0,['CAR RIDE',ridePoints]);
  if(!side&&stage===1&&levelStats.globe)rows.splice(-1,0,['GOLD GLOBE',globePoints]);
  if(!side&&stage===2&&levelStats.goldHeart)rows.splice(-1,0,['GOLD HEART',heartBonus]);
  tally={side,won,at:clock,points,rows,beat:0,next:(audio?.currentTime||0)+.09,
@@ -6204,11 +6339,11 @@ function drawTally(){
  box(194,93,307,140,'#1c153c',col,2);
  const roll=(v,start,duration)=>round(v*(1-(1-clamp((u-start)/duration,0,1))**2));
  a.rows.forEach(([name,n],j)=>{
-  let y=a.rows.length===5?99+j*15:a.rows.length===4?102+j*16:108+j*20;
+  let y=a.rows.length===6?99+j*12:a.rows.length===5?99+j*15:a.rows.length===4?102+j*16:108+j*20;
   txt(name,210,y,1,cream,'left',1);
-  txt(roll(n,.15+j*(a.rows.length===5?.41:.52),.64),483,y-3,2,aqua,'right',1)
+  txt(roll(n,.15+j*(a.rows.length===6?.33:a.rows.length===5?.41:.52),.64),483,a.rows.length===6?y:y-3,a.rows.length===6?1:2,aqua,'right',1)
  });
- R(209,a.rows.length===5?172:167,275,1,'#765398');
+ R(209,a.rows.length>=5?172:167,275,1,'#765398');
  txt(a.side?'BONUS POINTS':'STAGE POINTS',210,184,1,gold,'left',1);
  txt(roll(a.points,.33,rollTime-.33),483,175,3,gold,'right',1);
  let msg;
@@ -8026,6 +8161,7 @@ function reportLevel(){
   bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,peak:levelStats.peak||0,
   youth:stage===0?levelStats.collected:0,meal:stage===1?levelStats.collected:0,
   solo:stage===0&&levelStats.solo?1:0,
+  ride:stage===1&&levelStats.ride?1:0,
   globe:stage===1&&levelStats.globe?1:0,
   goldHeart:stage===2&&levelStats.goldHeart?1:0,
   backstage:stage===2?levelStats.collected:0,signOff:(stage===2&&encounter.signedOff||stage===0&&webby?.given||stage===1&&peter?.done)?1:0,points:score});
