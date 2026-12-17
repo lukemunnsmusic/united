@@ -2311,10 +2311,26 @@ function garageOffice(){
  R(354,187,1,4,dark);box(356,187,5,4,'#a598ac',dark,1);
  R(313,192,79,4,'#dbc5bc');R(315,195,75,2,'#795670');
  R(338,192,27,2,'#5d4a6a');
- for(let j=0;j<4;j++){R(395,191-j*3,17,3,K);R(395,191-j*3,15,1,j%2?cream:aqua)}
- for(let x of [421,434]){
+ // A silver MiniDV Handycam perched on the CD cases, aimed at the drums.
+ for(let j=0;j<4;j++){R(396,191-j*3,22,3,K);R(397,191-j*3,19,1,j%2?cream:aqua)}
+ // Raised eyepiece, zoom rocker and tape compartment.
+ R(410,164,9,5,K);R(412,165,6,2,steel);R(416,162,5,6,K);R(417,163,3,1,'#787691');
+ R(399,165,7,3,K);R(400,166,4,1,cream);
+ box(395,167,23,15,'#abb2c8',K,1);
+ R(396,168,19,2,'#fff1d8');R(400,178,16,3,'#68627b');
+ R(404,171,3,2,'#6a344d');
+ // Lens barrel, silver rim and blue glass.
+ R(393,169,9,11,K);R(394,170,7,2,steel);R(399,171,1,8,'#c7d1e4');
+ oval(394,174,5,6,K);oval(394,174,4,5,'#eef0f5');oval(394,174,3,4,'#1a1833');
+ oval(394,174,2,2,'#334580');R(393,172,2,2,'#7be7ff');R(393,172,1,1,cream);
+ // Flip-out LCD with the sunset behind the kit.
+ R(405,174,5,5,K);box(408,171,16,11,steel,K,1);
+ R(410,173,12,7,'#574792');R(410,174,12,2,'#f58585');R(410,176,12,2,'#ffca78');
+ R(410,178,12,2,dark);R(412,176,1,3,dark);R(411,176,3,1,dark);
+ oval(416,178,2,2,dark);R(419,175,1,4,dark);R(418,175,3,1,dark);
+ for(let x of [427,440]){
   R(x,176,10,17,K);R(x+1,177,8,14,'#dbced1');R(x+3,174,5,3,dark);R(x+4,173,3,2,cream);
-  R(x+1,181,8,7,x===421?'#ab3744':dark);R(x+3,182,5,1,cream)
+  R(x+1,181,8,7,x===427?'#ab3744':dark);R(x+3,182,5,1,cream)
  }
  R(271,190,25,3,dark);line(281,189,293,170,dark,3);line(293,170,285,159,dark,3);
  box(276,158,18,9,wood,K,2);R(279,166,12,2,cream);glow(286,170,30,'#ffb54c88');
@@ -2358,6 +2374,11 @@ function drawGarage(){
  layer('office',550,ground,garageOffice,garageLeft,0);
  glow(garageLeft+353,176,34,'#518bea35');
  mark(garageLeft+330,171,48);
+ // The tally light comes on while the solo is playing.
+ if(garage.solo){
+  glow(garageLeft+405,172,6,'#ff22448c');
+  R(garageLeft+404,171,3,2,'#ff1632');R(garageLeft+405,171,1,1,cream)
+ }
 }
 // The same sixteenth-note chart drives sound, hands, heads and cymbals.
 const kitParts={
