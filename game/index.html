@@ -1402,26 +1402,26 @@ function nightYard(){
  R(0,219,860,87,grad(219,H,['#524267','#201531',K]));
  for(let j=0;j<72;j++)R(rand(j)*794,rand(j+14)*25+221,rand(j+43)*35+5,1,'#ffae952d');
 }
-// Clip the player, shield and instrument effects behind the full depth of the
-// loading dock wall, including the shutter jamb and the inside curtain.
+// Both passages conceal the player, shield and instrument effects at the jamb.
 const wallLeft=536+207,wallRight=wingX+24;
-function behindDockWall(){
+function behindWall(left,right){
  c.save();c.beginPath();
  c.rect(round(cam),0,W,H);
- c.rect(wallLeft,0,wallRight-wallLeft,H);
+ c.rect(left,0,right-left,H);
  c.clip('evenodd')
 }
-function dockForeground(){
+function wallForeground(left,right,guard){
  c.restore();
- securityGuard(767,ground,1,false);
+ if(guard)securityGuard(767,ground,1,false);
  // Show where to resume walking if the player stops out of sight.
- if(hero.x>wallLeft+6&&hero.x<wallRight-6&&abs(hero.v)<12&&!loss){
+ if(hero.x>left+6&&hero.x<right-6&&abs(hero.v)<12&&!loss){
   const x=round(hero.x);
   for(let j=0;j<5;j++)R(x-4+j,169+j,9-j*2,1,gold)
  }
 }
 // A quiet side entrance beyond the truck, invisible from the stage start.
-const studioLeft=-512, darleneX=studioLeft+207, studioStop=darleneX+104;
+const studioLeft=-572, darleneX=studioLeft+207, studioStop=darleneX+104;
+const studioJamb=studioLeft+452,studioSill=studioLeft+508;
 const heartBonus=5000;
 function studioWall(){
  const ink='#100e26',wood='#934750',trim='#e29367';
@@ -1439,16 +1439,14 @@ function studioWall(){
  for(const x of [48,166,297,409]){
   glow(x,82,46,'#ff9b4666');R(x-9,76,18,2,'#ffbd64');R(x-6,76,12,1,cream)
  }
- // Door, gold star and illuminated recording sign
+ // Vocal booth and illuminated recording sign
  box(56,111,101,116,wood,ink,3);R(61,115,92,111,trim);
  R(63,117,88,109,ink);R(66,119,81,105,'#582336');
  R(70,123,73,99,grad(123,222,['#ac5353','#5b293f']));R(67,119,1,105,'#fca968');
  for(let i=0;i<3;i++)R(75+i*24,124,1,96,'#41183440');
  R(69,224,77,2,'#ffbf6e');box(124,181,15,6,'#eba758',ink,1);R(126,182,11,1,cream);
  glow(106,100,42,'#ff204550');box(74,91,64,17,'#a11841',ink,2);R(76,93,60,1,'#ff7490');txt('ON AIR',106,96,1,cream,'center',1);
- const emblem=['......#......','.....###.....','.....###.....','....#####....','#############','.###########.','..#########..','...#######...','...#######...','..####.####..','..##.....##..','..#.......#..'];
- emblem.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')R(93+2*i,136+2*j,2,2,j<5?'#fff3a1':'#ffbd46')});
- box(76,167,60,15,'#311d33',trim,1);txt('DARLENE',106,171,1,'#ffe8b1');
+ box(71,147,71,17,'#311d33',trim,1);txt('VOCAL BOOTH',106,152,1,'#ffe8b1');
  // Control room behind glass
  box(182,113,250,105,wood,ink,3);R(186,117,242,97,ink);
  R(190,121,234,88,grad(121,209,['#492448','#dc6950','#ffba5d']));
@@ -1476,10 +1474,29 @@ function studioWall(){
  for(const x of [222,379])for(let j=0;j<66;j++)R(x-j*.47,121+j,6,1,'#ffedcb14');
  R(184,213,246,2,trim);
  box(246,83,125,26,ink,wood,2);txt('STUDIO 1',309,89,2,'#ffda91','center',1);
- flightCase(4,ground,44,35);flightCase(398,ground,53,31)
+ // The entrance faces the yard. The passage leads behind the thick return wall.
+ const jamb=studioJamb-studioLeft,door=studioSill-studioLeft;
+ R(0,0,jamb,61,grad(0,61,['#100e26','#28203c']));
+ R(jamb,0,door-jamb,ground,ink);
+ R(jamb+3,0,door-jamb-6,ground,'#2c223a');
+ for(let x=jamb+5;x<door-3;x+=8){
+  R(x,0,4,ground,'#413047');R(x,0,1,ground,'#674253')
+ }
+ R(jamb,0,2,ground,'#ad6958');R(jamb+2,0,1,ground,'#efae75');
+ R(jamb+3,225,door-jamb-6,23,'#201932');R(jamb+3,225,door-jamb-6,2,wood);
+ R(door-4,0,4,ground,ink);R(door-5,0,1,ground,trim);
+ R(door,110,62,ground-110,ink);
+ R(door,114,59,15,'#483352');R(door,113,59,2,trim);
+ R(door,134,53,114,grad(134,248,['#1b1535','#6f455e','#e99367']));
+ for(let x=door+5;x<door+53;x+=12){
+  R(x,134,2,108,'#1d153b66');R(x+2,134,1,108,'#ffdeae30')
+ }
+ R(door+53,132,3,116,'#8f6072');R(door+56,132,2,116,'#ffcb8e');
+ glow(door+26,142,35,'#ffac6266');R(door+9,134,34,3,'#ffb564');R(door+13,135,26,2,cream);
+ R(door,239,53,9,'#693c50');R(door,239,53,2,'#ffcd85');R(door,246,53,2,trim)
 }
 function drawStudio(){
- layer('studio1',468,ground,studioWall,studioLeft,0);
+ layer('studio1',-studioLeft,ground,studioWall,studioLeft,0);
  for(let j=0;j<8;j++){
   const x=studioLeft+280+j*7,n=1+floor(4*(.5+.5*sin(6*t+j*2)));
   for(let i=0;i<n;i++)R(x,190-2*i,4,1,i>3?pink:i>2?gold:aqua)
@@ -1488,8 +1505,8 @@ function drawStudio(){
 }
 function drawDarlene(){
  const ink='#0e0b24',skin='#ffc094',shade='#de805d',light='#fff4df',creamCoat='#f0d7bd',fold='#b58b88';
- const age=dock.talk,offering=age>=8.65&&age<10.5;
- const talking=age>=0&&(age<2.85||age>=4.15&&age<6.8||age>=7.45&&age<10.65);
+ const age=dock.talk,offering=age>=giftStart-.15&&age<giftEnd-.25;
+ const lineIndex=studioLine(age),talking=lineIndex>=0&&!studioLines[lineIndex].player;
  c.save();c.translate(darleneX,ground);
  oval(0,-1,14,2,'#120c27a8');
  for(const x of [-5,4]){
@@ -1528,13 +1545,18 @@ function drawDarlene(){
  hair.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]!=='.')R(i-11,j-45,1,1,palette[row[i]])});
  R(-6,-28,1,3,gold);R(-6,-26,1,1,cream);c.restore()
 }
+const giftStart=13.45,giftEnd=16.35,studioEnd=19.95;
 const studioLines=[
- "HEY, BEFORE YOU GO ON PLATFORM...",
- "YEAH?",
- "I'M REALLY PROUD OF YOU BOYS.",
- "MAKE SURE YOU KEEP YOUR HEART RIGHT.",
- "THANKS, I'LL DO MY BEST."
+ {start:0,end:3.15,text:"HEY [NAME], BEFORE YOU GO ON PLATFORM..."},
+ {start:3.15,end:4.5,player:true,text:"YEAH?"},
+ {start:4.5,end:6.7,text:"I JUST WANTED TO SAY..."},
+ {start:6.7,end:9.55,text:"I'M REALLY PROUD OF YOU BOYS."},
+ {start:10.35,end:giftStart,text:"MAKE SURE YOU KEEP YOUR HEART RIGHT."},
+ {start:giftEnd+.7,end:studioEnd,player:true,text:"THANKS, I'LL DO MY BEST."}
 ];
+function studioLine(age){
+ return studioLines.findIndex(line=>age>=line.start&&age<line.end)
+}
 function studioTick(dt){
  if(!dock||arena)return;
  if(hero.x>studioStop+34||!hero.ground||hero.y!==ground){
@@ -1545,35 +1567,60 @@ function studioTick(dt){
   hero.f=-1;notice=null;dock.talk=0;dock.beat=0;cutBand()
  }
  dock.talk+=dt;
- if(dock.talk>=10.65&&!levelStats.goldHeart){
+ if(dock.talk>=giftEnd&&!levelStats.goldHeart){
   levelStats.goldHeart=true;score+=heartBonus;
   spark(hero.x,hero.y-50,gold,18);spark(hero.x,hero.y-53,cream,7)
  }
- if(dock.talk>=14)dock.talk=-1
+ if(dock.talk>=studioEnd)dock.talk=-1
+}
+// A sparse D major piano part. The strings enter only when she gives the heart.
+const studioScore=[
+ [0,50,57,64],[.57,66],[1.14,69],[2.28,62],[3.15,55,62,71],[3.74,69],
+ [4.5,47,54,62],[5.08,66],[5.65,69],[6.7,43,50,59,66],[7.28,62],[7.87,69],[8.5,71],
+ [10.35,50,57,66],[10.95,64],[11.52,62],[12.14,57],
+ [giftStart,43,50,59,66],[13.82,62],[14.16,66],[14.5,69],[14.79,45,52,62,71],
+ [15.08,69],[15.34,74],[15.57,76],[15.78,78],[15.98,81],[16.16,85],
+ [giftEnd,50,57,66,86],[16.97,81],[17.61,76],[18.28,62,69,74]
+];
+function studioStrings(notes,delay,duration){
+ const at=audio.currentTime+delay,end=at+duration;
+ const pad=audio.createGain(),filter=audio.createBiquadFilter();
+ filter.type='lowpass';filter.Q.value=.4;filter.frequency.value=1500;
+ filter.connect(pad);pad.connect(bus);
+ pad.gain.setValueAtTime(0,at);
+ pad.gain.linearRampToValueAtTime(.055,at+.54);
+ pad.gain.linearRampToValueAtTime(.041,end-.65);
+ pad.gain.linearRampToValueAtTime(0,end);
+ for(const n of notes)for(const detune of [-5,5]){
+  const o=audio.createOscillator();
+  o.type='sawtooth';o.frequency.value=440*2**((n-69)/12);o.detune.value=detune;
+  o.connect(filter);o.start(at);o.stop(end)
+ }
 }
 function studioMusic(){
  const age=dock.talk;
- // A soft D major piano phrase with an ascending add9 flourish on the gift.
- const notes=[[0,50,57,64],[.45,66],[.9,69],[1.8,62],[2.7,55,62,71],[3.15,69],
-  [4.15,47,54,62],[4.66,66],[5.15,69],[6.02,71],[7.45,43,50,59,66],[8.1,62],
-  [8.72,45,52,62],[9.14,64],[9.5,66],[9.8,69],[10.02,74],[10.24,76],[10.45,78],
-  [10.65,50,57,66,81],[11.2,78],[11.68,76],[12.26,62,69,74]];
- while(dock.beat<notes.length&&notes[dock.beat][0]<=age+.06){
-  const [at,...chord]=notes[dock.beat++];
+ while(dock.beat<studioScore.length&&studioScore[dock.beat][0]<=age+.06){
+  const [at,...chord]=studioScore[dock.beat++];
   if(age-at>.1)continue;
+  const delay=max(0,at-age);
+  if(at===giftStart)studioStrings([43,55,59,62,69],delay,2.01);
+  if(at===14.79)studioStrings([45,57,62,64,69],delay,2.17);
+  if(at===giftEnd)studioStrings([50,57,62,66,76],delay,3.42);
   for(const [i,n] of chord.entries()){
-   const f=440*2**((n-69)/12),delay=max(0,at-age)+i*.013;
-   tone(f,n<60?2.3:1.68,'sine',n<60?.18:.15,delay);
-   tone(f*2.002,.52,'sine',.052,delay);
-   tone(f*3.01,.12,'triangle',.025,delay)
+   const f=440*2**((n-69)/12),d=delay+i*.013;
+   tone(f,n<60?3.3:2.75,'sine',n<60?.18:n>80?.095:.15,d);
+   tone(f*2.002,.82,'sine',.046,d);
+   tone(f*3.01,.27,'triangle',.019,d)
   }
  }
 }
 function goldGift(age){
- const u=clamp((age-8.75)/1.9,0,1),ease=easeStage(u);
- const x=round(darleneX+19+ease*(hero.x-darleneX-19)),y=round(225-39*ease-38*sin(PI*u));
- const scale=min(1,u*4,(1-u)*4);
- glow(x,y,55*scale,'#ffbc2466');
+ const u=clamp((age-giftStart)/(giftEnd-giftStart),0,1);
+ const rise=easeStage(u/.42),land=easeStage((u-.62)/.38);
+ const x=round(darleneX+19+33*rise+(hero.x-darleneX-52)*land);
+ const y=round(225-78*rise+39*land-3*sin(PI*u));
+ const scale=1.36*min(1,u*3.5,(1-u)*3.8);
+ glow(x,y,60*scale,'#ffbc2466');
  c.save();c.translate(x,y);c.scale(scale,scale);
  const widths=[11,13,14,15,15,15,15,15,15,14,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
  for(let j=0;j<widths.length;j++){
@@ -1593,16 +1640,16 @@ function goldGift(age){
 function studioBubbles(){
  const a=dock.talk;
  if(a<0)return;
- if(a>8.75&&a<10.65)goldGift(a);
- if(a>=10.65&&a<13.9){
-  const x=darleneX+52,y=46-round(4*min(1,a-10.65));
+ if(a>giftStart&&a<giftEnd)goldGift(a);
+ if(a>=giftEnd&&a<studioEnd-.15){
+  const x=darleneX+52,y=46-round(4*min(1,a-giftEnd));
   glow(x,y,48,'#f8b63655');label('+'+heartBonus,x,y,2,gold);
   star(x-43,y+6,3,cream);star(x+43,y+6,3,cream)
  }
- if(a>=6.8&&a<7.45||a>=10.65&&a<11.45)return;
- const i=a<2.85?0:a<4.15?1:a<6.8?2:a<10.65?3:4;
- const player=i===1||i===4;
- inlineSpeech(player?band[sel][0]:'DARLENE',studioLines[i],player,player?round(hero.x):darleneX,i===3?126:144)
+ const line=studioLines[studioLine(a)];
+ if(!line)return;
+ const name=band[sel][0];
+ inlineSpeech(line.player?name:'DARLENE',line.text.replace('[NAME]',name),line.player,line.player?round(hero.x):darleneX,144)
 }
 function loadingDock(){
  layer('dockNight',860,H,nightYard,-max(cam,0)*.21);
@@ -3232,7 +3279,9 @@ function drawWorld(){
  if(peter&&cam+W>=peterX-40)drawPeter(peter);
  if(webby&&webby.x<cam+W+40)drawWebby(webby);
  const passingDock=dock?.open&&cam<wallRight&&cam+W>wallLeft;
- if(passingDock)behindDockWall();
+ const passingStudio=dock&&!arena&&cam<studioSill&&cam+W>studioJamb;
+ if(passingDock)behindWall(wallLeft,wallRight);
+ else if(passingStudio)behindWall(studioJamb,studioSill);
  if(h.shield){ring(h.x,h.y-21,27,gold,1);star(h.x+25*cos(4*t),h.y-21+25*sin(4*t),3,cream)}
  if(!loss){
   if(h.y>ground+5&&h.vy>0)fallingPose(h.x,ground+5+.25*(h.y-ground-5),h.f,t);
@@ -3244,7 +3293,8 @@ function drawWorld(){
  let col=[aqua,'#fd985e',gold,'#cef3ff'][a.kind];if(a.kind===2){glow(a.x,a.y,18,col+'bb');note(a.x,a.y,col);line(a.x,a.y,a.x-22*Math.sign(a.v),a.y,cream,2)}
  else{c.globalAlpha=min(1,a.life*4);ring(a.x,a.y,a.r,col);ring(a.x,a.y,max(1,a.r-9),cream,1);
  for(let i=0;i<6;i++)note(a.x+a.r*cos(i*PI/3+t),a.y+a.r*sin(i*PI/3+t),col);c.globalAlpha=1}}
- if(passingDock)dockForeground();
+ if(passingDock)wallForeground(wallLeft,wallRight,true);
+ else if(passingStudio)wallForeground(studioJamb,studioSill,false);
  webbyBubble();peterBubble();
  if(dock&&!arena)studioBubbles();
  if(stage===2&&!arena&&encounter.active&&!encounter.done&&abs(encounter.x-cam-272)<277)managerLine(encounter);
