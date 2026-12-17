@@ -2198,21 +2198,21 @@ let garage=null;
 function oldNorthernRoad(){
  // A suburban drive, green enamel street blade and the raised roller door.
  const slate='#30213e',trim='#c57b66';
- R(0,216,309,32,'#47304d');R(0,218,309,3,'#906077');
- for(let i=0;i<8;i++)R(i*40,237,21,2,'#c29692');
- for(let x=120;x<306;x+=9){
-  R(x,184+round(rand(x)*3),8,35,'#492d48');R(x,185,2,33,'#965961')
+ // Keep the road, kerb and lane markings on the same scrolling layer all the way to the door.
+ for(let x=120;x<293;x+=9){
+  const y=184+round(rand(x)*3);
+  R(x,y,8,217-y,'#492d48');R(x,y+1,2,216-y,'#965961')
  }
- tree(272,212,72,1);tree(154,217,59);
+ tree(263,212,72,1);tree(154,217,59);
  for(let i=0;i<23;i++){
-  let x=123+i*8,y=214-rand(i)*9;
+  let x=123+i*8,y=207-rand(i)*9;
   oval(x,y,9,7,'#78405b');oval(x,y+2,10,7,'#311d41')
  }
- for(let y=0;y<14;y++)R(54-y,220+y*2,54+y*3,2,'#695068');
- for(let x=116;x<148;x+=14)R(x,140,12,84,slate);
- for(let j=0;j<10;j++){
+ for(let x=116;x<148;x+=14)R(x,140,12,77,slate);
+ for(let j=0;j<9;j++){
   R(106,143+j*8,32,7,'#93555d');R(106+(j%2)*14,143+j*8,2,7,slate)
  }
+ R(106,215,32,2,slate);
  R(103,139,38,6,K);R(105,140,34,2,trim);
  for(let i=0;i<51;i++){
   R(0,81+i,24+round(i*2.6),1,i%6===0?'#b56665':i%6===1?'#552e4b':'#813e53')
@@ -2323,6 +2323,30 @@ function garageOffice(){
  box(85,222,159,24,'#873747',K,2);box(89,225,151,18,'#742f46','#eba462',1);
  for(let i=0;i<19;i++)for(let y of [227,240])R(94+8*i,y,3,1,'#ed9c5d');
  for(let x of [82,244])for(let y=224;y<245;y+=3)R(x,y,3,1,cream);
+ // Loose logo drafts and pencil marks under the desk.
+ function draft(x,y,tilt,paper,logo){
+  c.save();c.translate(x,y);
+  for(let j=0;j<10;j++){
+   let left=round((5-j)*.55);
+   for(let i=0;i<22;i++){
+    const row=j+round((i-10)*tilt);
+    R(left+i+1,row+2,1,1,'#301931');
+    R(left+i,row,1,1,j===9?'#c99278':paper)
+   }
+  }
+  for(let i=0;i<15;i++){
+   const row=round((i-7)*tilt);
+   if(logo){
+    R(i+4,row+3,1,1,dark);
+    R(i+3,row+4,1,2,i%3===2?paper:dark)
+   }else if(i%6!==0)R(5+i,row+3,1,1,'#ad776b');
+   if(i<11)R(i+3,row+7,1,1,'#be8c79')
+  }
+  c.restore()
+ }
+ draft(266,230,-.18,'#dfb595',false);
+ draft(280,233,.18,'#ffe4bd',true);
+ draft(365,232,-.15,'#ffdab0',false);
  // Thick timber jamb in front of the entrance.
  R(493,0,57,248,K);R(497,0,49,248,'#402443');
  for(let i=0;i<6;i++){R(498+8*i,0,5,246,'#663749');R(498+8*i,0,1,246,'#935455')}
@@ -2520,7 +2544,8 @@ function surroundings(){
  R(0,176,620,15,'#422753');R(0,178,620,2,'#f6a8a4');R(0,193,620,32,'#493069');
  for(let i=0;i<5;i++){let x=124*i;R(x+8,195,106,30,'#ffb66a');R(x+10,196,102,29,'#684470');for(let j=0;j<11;j++)R(x+6+j*10,192,10,9,j%2?cream:'#de4777');txt(['FOOD COURT','RECORDS','BOOKS','SURF SHOP','HI FI'][i],x+62,207,1,cream,'center',1)}
  }else{venue(31,211,false);venue(372,213,true)}
- R(0,218,620,32,'#251d47');R(0,217,620,3,'#9e597f');for(let i=0;i<620;i+=34)R(i,232,16,2,'#705078');
+ R(0,218,620,32,'#251d47');R(0,217,620,3,'#9e597f');// Space the dashes evenly across the repeating Hills District block.
+ for(let i=0;i<(stage===0?18:19);i++)R(stage===0?round(i*620/18):i*34,232,16,2,'#705078');
  if(stage!=1)for(let i of [203,565]){tree(i,233,72,1);lamp(i+27,234)}
  },x)}
 }
