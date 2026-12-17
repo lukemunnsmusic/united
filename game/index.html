@@ -146,7 +146,15 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
  R(-2,-31,3,4,cream);R(5,-31,3,4,cream);for(let i of [-1,6]){R(i,-31,2,4,K);R(i,-31,1,1,cream);R(i-1,-33,3,1,hair)}
  R(3,-27,2,1,tan);R(2,-25,4,1,D);if(hit)R(2,-24,4,1,'#962849');
  // Michael lifts one corner of his smile, then winks on the last beat.
- if(expression===-1){
+ if(expression?.nervous>=0){
+  const a=expression.nervous;
+  // The seated player faces left, so local positive X points towards Phil.
+  const glance=a<.54||a>=1.32?2:0;
+  for(const x of [-2,5]){
+   R(x-1,-34,4,3,x<0?skin:sun);R(x-1,-34,4,1,hair);
+   R(x-1,-31,4,4,cream);R(x-1+glance,-31,2,4,K);R(x-1+glance,-31,1,1,cream)
+  }
+ }else if(expression===-1){
   R(-3,-32,12,5,skin);
   for(let x of [-2,5]){line(x,-31,x+3,-28,K);line(x,-28,x+3,-31,K)}
   R(1,-26,5,3,K);R(2,-24,3,1,pink)
@@ -177,6 +185,12 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
  ][k];
  let top=k==1?-43:-44;
  for(let outline of [true,false])rows.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(row[i]=='#'){let col=j<5&&(i+j*2)%7<4||j==4&&i<14?light:hair;if(outline)R(i-11,top+j-1,3,3,K);else R(i-10,top+j,1,1,i<4||j>9?'#2a172b':col)}});
+ if(expression?.nervous>=.68){
+  // In front of the hair, including Joel's longer fringe.
+  const drop=clamp((expression.nervous-.68)/1.78,0,1),y=-37+round(13*drop*drop);
+  R(-9,y,2,8,K);R(-10,y+2,4,5,K);R(-11,y+4,6,3,K);
+  R(-9,y+1,2,6,'#3cbfea');R(-10,y+4,4,2,aqua);R(-9,y+3,1,2,'#ffffff')
+ }
  if(bare){c.restore();return}
  if(k==0){guitar(-6,-13,0);R(-7,-14,4,3,skin);if(!hit){micHead(11,-24+micDrop,0);R(9,-20+micDrop,4,3,skin)}}
  if(k==1||k==2){c.save();c.translate(-5,-13);c.scale(1.33,1);guitar(0,0,k);c.restore();R(-6,-15,4,3,skin);R(7,-22,4,3,skin)}
@@ -1577,9 +1591,11 @@ function cafeTable(){
   c.restore()
  }
  if(seated){
-  const blink=(age>17.85&&age<18.02)||(age>18.18&&age<18.3);
+  // Check both ways before admitting where the wallet is.
+  const look=age-18.1;
+  const expression=look>=0&&look<2.46?{nervous:look}:age>7.45&&age<12.8?1:0;
   c.save();c.beginPath();c.rect(290,180,48,46);c.clip();
-  sprite(312,238,sel,1,0,false,-1,false,'bucket',blink?'blink':age>7.45&&age<12.8?1:0);
+  sprite(312,238,sel,1,0,false,-1,false,'bucket',expression);
   c.restore();
   box(317,214,7,12,band[sel][5],K,1);R(318,221,5,5,skin);
   box(298,214,9,7,band[sel][5],K,1);box(292,215,10,6,skin,K,1)
@@ -1601,7 +1617,7 @@ function cafeTable(){
   else{R(x,11,3,3,cream);R(x+1,11,2,3,K)}
  }
  R(1,15,7,1,'#8b462d');R(0,16,2,1,hair);R(8,16,1,1,hair);
- R(2,16,5,1,age>=14.5&&age<21?K:cream);R(2,18,5,1,'#bd674c');
+ R(2,16,5,1,cream);R(2,18,5,1,'#bd674c');
  R(-8,0,15,3,K);R(-6,-1,10,2,K);R(-8,2,16,4,curl);R(-6,0,11,3,sun);
  for(let j=0;j<5;j++){
   R(-10+j*2,6-j,5,4,curl);R(-10+j*2,6-j,5,2,sun);
@@ -1627,8 +1643,8 @@ const cafeLines=[
  [2.82,3.87,true,'YEAH?'],
  [4.09,7.47,false,"I'VE GOT A FEELING YOU BOYS ARE ABOUT TO CHANGE THE WORLD."],
  [7.73,9.52,true,'WOW... THANKS, PHIL.'],
- [15.93,17.95,false,'MATE, CAN YOU SPOT THE COFFEES?'],
- [18.64,21,false,'I LEFT MY WALLET AT HOME.']
+ [15.93,18.24,true,'PHIL, CAN YOU SPOT ME FOR THE COFFEES?'],
+ [19.68,21.98,true,'I LEFT MY WALLET AT HOME.']
 ];
 function cafeTick(dt){
  const inside=hero.x<(cafeJamb+cafeSill)/2;
@@ -1642,7 +1658,7 @@ function cafeTick(dt){
   cafe.age=0;notice=null;hero.f=-1
  }
  const prev=cafe.age;
- cafe.age=min(22,prev+dt);
+ cafe.age=min(23,prev+dt);
  const crossed=at=>prev<at&&cafe.age>=at;
  if(crossed(9.52)){
   cutBand();
@@ -1662,11 +1678,11 @@ function cafeTick(dt){
   tone(1520,.36,'sine',.12);tone(2360,.24,'sine',.06,.015)
  }
  if(crossed(13.7))tone(330,.25,'noise',.045);
- if(crossed(21.08))cafe.note=0
+ if(crossed(22.06))cafe.note=0
 }
 function cafeMusic(){
  // Let the last chord decay, leaving the saucer and a whole beat of silence.
- if(cafe.age>=9.52&&cafe.age<21.08)return;
+ if(cafe.age>=9.52&&cafe.age<22.06)return;
  const now=audio.currentTime;
  if(nextBeat<now)nextBeat=now;
  while(nextBeat<now+.08){
