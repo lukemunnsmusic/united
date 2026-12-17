@@ -66,13 +66,16 @@ function advance(r,b,now) {
   // One optional encounter per stage with Webby, Peter or Karen.
   const signOff=b.signOff===undefined?0:b.signOff;
   if(!valid(signOff,1))return false;
+  // Older clients omit the optional Studio 1 encounter.
+  const goldHeart=b.goldHeart===undefined?0:b.goldHeart;
+  if(!valid(goldHeart,i===2?1:0))return false;
   const collected=youth+meal+backstage;
   if(collected>0&&cymbals>2)return false;
   const comboPoints=collected*250+(collected===3?1000:0);
   const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
   if(now-r.at<minimum) return false;
   const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
-    signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
+    goldHeart*5000+signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
   if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
