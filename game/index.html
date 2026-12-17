@@ -880,10 +880,11 @@ function comboHud(){
  }
 }
 
-let encounter;
+let encounter,webby;
 function begin(){loss=null;tally=null;dock=null;
  encounter=startEncounter();
  bonus=null;doorHeard=doorUsed=false;mode='play';clearKeys();cam=t=shake=atEnd=0;notice=null;goal=route[stage];vanX=goal-7;cp=64;arena=null;
+ webby=stage===0&&!showcase?{x:vanX-43,age:0,given:false,exit:0}:null;
  platforms=[];items=[];foes=[];fx=[];shots=[];fans=[];
  hero={x:64,y:ground,v:0,vy:0,f:1,hp:startingHearts,inv:0,shield:false,ground:true,coy:.1,jumps:2,cd:0,act:0,run:0,buffer:0};
  levelStats={score,notes,signed,gear,elapsed,collected:0};let w=goal+185;
@@ -933,7 +934,8 @@ function begin(){loss=null;tally=null;dock=null;
   startDock();item('flag',lastFlag,ground);item('life',backstageEnd-400,205);
   ledge(backstageEnd-300,178,94,3);ledge(backstageEnd-75,170,88,3)
  }
- else {trail(goal-180,220,6);if(stage==1)ledge(goal-265,187,88,3)}
+ else if(stage===0){for(let i=0;i<6;i++)item('note',goal-176+i*16,220)}
+ else {trail(goal-180,220,6);ledge(goal-265,187,88,3)}
  riff()
 }
 function tell(str,col=gold,d=1.9){notice={str,col,d}}
@@ -1634,7 +1636,7 @@ function wingAudio(){
 // One warning or flying red note at a time. A new stage starts with fresh foes.
 const redNote=4,impRed='#ff273e';
 function impSafeSpot(){
- return (stage===2&&hero.x>=lastFlag)||nearDoor()||hero.ground&&hero.y===ground&&(byArcade()||byCinema())
+ return (stage===2&&hero.x>=lastFlag)||webbyNearby()||nearDoor()||hero.ground&&hero.y===ground&&(byArcade()||byCinema())
 }
 function impAttack(){
  const h=hero;
@@ -1756,6 +1758,40 @@ function managerTick(a,h,dt){
  }
  if(distance<54&&h.y>ground-42)h.v*=.82
 }
+// Optional hotel key handover at the Hills District van.
+const tourGreetings=[
+ "I'VE PRINTED THE NEW SETLIST.",
+ "I GOT YOUR SURFBOARD ON THE FLIGHT.",
+ "I'VE SORTED THE EXTRA BAGGAGE.",
+ "I ORDERED YOU A PEPPERONI PIZZA."
+];
+const roomies=['TULELE','JAD','CROCKER','DOOLEY'];
+const tourReminders=["HERE'S YOUR TOUR ITINERARY.","LOBBY CALL IS AT 5AM.","HAVE YOU GOT YOUR PASSPORT?","HERE ARE YOUR PLANE TICKETS."];
+function webbyNearby(){
+ return webby&&mode==='play'&&!loss&&!showcase&&hero.ground&&hero.y===ground&&
+  hero.x>=webby.x-100&&hero.x<vanX-7
+}
+function webbyLine(){
+ if(webby.given)return "YOU'RE ROOMING WITH "+roomies[sel]+".";
+ const beat=floor(webby.age/2.45)%(tourReminders.length+1);
+ return beat===0?tourGreetings[sel]:tourReminders[beat-1]
+}
+function takeRoomKey(){
+ if(!webbyNearby()||webby.given)return;
+ webby.given=true;webby.exit=0;
+ webby.toX=hero.x;hero.v=0;hero.f=hero.x<webby.x?1:-1;
+ add(250,webby.x+45,ground-47,'+250',gold);riff(523)
+}
+function tourManagerTick(dt){
+ if(!webby||showcase)return;
+ if(webby.given)webby.exit+=dt;
+ if(!webbyNearby()){webby.age=0;return}
+ webby.age+=dt;
+ // Give runners time to read the line. Jumping or backing away stays free.
+ if(hero.v>0&&hero.x<webby.x-31&&!webby.given){
+  hero.v=min(hero.v,46)
+ }
+}
 function update(dt){
  if(showcase==='fall'&&cp===hero.x&&hero.ground&&hero.inv<.85)return sceneMenu();
  if(arena&&arena.state!=='fight'){stackTick(dt);return}
@@ -1763,12 +1799,13 @@ function update(dt){
  if(notice&&(notice.d-=dt)<0)notice=null;
  h.inv-=dt;h.cd-=dt;h.act-=dt;h.buffer-=dt;h.coy-=dt;
  let move=showcase==='fall'?(h.x>cp?1:0):Number(!!keys.right)-Number(!!keys.left);
+ if(move>0&&webby?.given&&webby.exit<1.85&&webbyNearby()&&h.buffer<=0){move=0;h.v=0}
  if(move)h.f=move;
  let speed=move*(sel==2?211:193);h.v+=clamp(speed-h.v,-dt*1340,dt*1340);
  if(h.buffer>0&&(h.coy>0||h.jumps>0)){
  h.jumps=h.coy>0?1:h.jumps-1;h.vy=-(sel==3?410:372);h.buffer=h.coy=0;h.ground=false;
  tone(h.jumps?295:415,.18,'triangle',.26,0,h.jumps?695:980);spark(h.x,h.y,cream,4)}
- if(!arena&&keys.play&&!(stage===2&&encounter.active&&!encounter.done&&abs(encounter.x-h.x)<85&&h.y>ground-58))attack();
+ if(!arena&&keys.play&&!webbyNearby()&&!(stage===2&&encounter.active&&!encounter.done&&abs(encounter.x-h.x)<85&&h.y>ground-58))attack();
  let prev=h.y;h.x=clamp(h.x+h.v*dt,13,arena?W-13:stage===2?curtainX:goal+75);h.vy=min(550,h.vy+dt*895);h.y+=h.vy*dt;h.ground=false;
  for(let p of platforms)if(h.x>p.x-7&&h.x<p.x+p.w+7&&prev<=p.y&&h.y>=p.y&&h.vy>=0){h.y=p.y;h.vy=0;h.ground=true;h.coy=.093;h.jumps=2}
  if(!h.ground&&h.coy<=0&&h.jumps==2)h.jumps=1;
@@ -1779,6 +1816,7 @@ function update(dt){
  cam+=clamp(h.x-(h.f>0?176:300)-cam,-dt*460,dt*460)*min(1,dt*130);
  cam=clamp(cam,0,goal+185-W);
  encounterTick(dt,prev);if(loss)return;
+ tourManagerTick(dt);
  discoverDoor();
  for(let a of items){if(a.done||a.type==='pass'||abs(a.x-h.x)>120)continue;
  let dx=abs(h.x-a.x),dy=abs(h.y-21-a.y);
@@ -1925,6 +1963,96 @@ function drawTrolley(a){
  R(-19,-25,34,2,'#f2faff');R(-17,-19,30,1,'#8da6c9');R(-14,-14,26,1,'#eff7ff');
  if(a.active&&!instantText)for(let j=0;j<3;j++)R(20+j*2,-21+j*6,5+j*3,1,cream);
  c.restore()
+}
+// Webby's red two-line tee uses a tiny font so it reads at 1x.
+function leaderTee(){
+ const type={F:[7,4,6,4,4],E:[7,4,6,4,7],A:[2,5,7,5,5],R:[6,5,6,5,5],
+  L:[4,4,4,4,7],S:[7,4,7,1,7],D:[6,5,5,5,6]};
+ for(const [j,word] of ['FEARLESS','LEADER'].entries()){
+  let x=-floor(word.length*2);
+  for(const ch of word){
+   type[ch].forEach((bits,y)=>{for(let i=0;i<3;i++)if(bits&(4>>i))R(x+i,-31+j*6+y,1,1,y===0?'#ff9852':'#ff493c')});
+   x+=4
+  }
+ }
+}
+function hotelCard(x,y){
+ box(x,y,15,10,cream,K,1);R(x+1,y+2,13,2,'#393452');
+ R(x+2,y+5,4,3,'#ef4b3d');R(x+8,y+6,5,1,'#5694b6')
+}
+function drawWebby(a){
+ const skin='#ffc18c',shade='#d9794d',hair='#f6b347',light='#ffe97e',ink='#0c0b20';
+ const giving=a.given&&a.exit<2.65;
+ const lift=giving?round(5*sin(PI*min(1,a.exit/.7))):0;
+ c.save();c.translate(round(a.x),ground);
+ oval(0,-1,23,2,'#150e2c77');
+ // Denim, trainers, short sleeves and watch.
+ for(const d of [-1,1]){
+  const leg=d*8;
+  box(leg-7,-19,14,18,'#252e52',K,2);R(leg-4,-14,3,9,'#364370');
+  box(leg-8,-6,16,6,ink,K,1);R(leg-7,-3,14,2,cream)
+ }
+ c.translate(0,instantText?0:round(sin(t*3)*.65));
+ box(-18,-37,36,22,ink,K,2);
+ for(let d of [-1,1]){
+  box(d*18-5,-34,10,12,ink,K,2);
+  R(d*18-3,-32,6,6,'#191931')
+ }
+ R(-15,-17,30,1,'#292641');R(15,-30,2,9,'#232440');
+ // Tour lanyard hangs to one side of the print.
+ line(-8,-37,-15,-33,'#68afbb');line(7,-37,15,-33,'#4b899f');
+ R(15,-32,1,13,'#416380');R(14,-20,3,3,'#babaca');
+ box(11,-18,9,11,'#ede3d8',K,1);R(12,-17,7,3,aqua);R(13,-13,5,1,'#7688aa');R(13,-11,3,1,'#7688aa');
+ leaderTee();
+ box(18,-24,7,13,skin,K,1);R(19,-23,2,9,shade);R(18,-18,7,3,ink);R(21,-17,2,1,'#91acd4');
+ // Ticket wallet in the left hand.
+ box(-24,-25,7,11,skin,K,1);
+ box(-32,-23-lift,14,11,'#c87c3e',K,1);
+ R(-30,-25-lift,11,6,'#f6f4e5');R(-29,-24-lift,7,1,'#62c8db');
+ R(-31,-21-lift,12,7,'#ffc96b');R(-25,-19-lift,5,5,skin);
+ R(-26,-17-lift,5,2,shade);
+ // Face and side-swept blond fringe.
+ R(-5,-41,11,6,shade);R(-4,-38,7,3,skin);
+ box(-14,-58,25,23,skin,K,3);
+ R(-11,-51,20,11,skin);R(-12,-46,2,5,'#ffcb98');R(6,-46,4,8,shade);
+ R(-10,-39,16,2,'#ee9768');R(-8,-37,12,1,shade);
+ box(7,-48,6,8,skin,K,1);R(9,-46,2,3,shade);
+ box(-14,-63,28,17,hair,K,3);R(-10,-64,17,3,K);R(-7,-63,13,3,light);
+ R(-12,-59,23,8,hair);R(-11,-60,20,4,light);R(-8,-60,7,2,cream);
+ R(-12,-52,18,6,skin);line(-5,-58,-14,-53,light,3);
+ R(-15,-53,3,5,hair);R(-11,-54,4,3,hair);
+ line(1,-57,-4,-50,hair,3);line(2,-57,-3,-52,light,2);
+ line(5,-56,8,-45,hair,3);line(6,-56,9,-49,light,2);
+ R(11,-54,3,12,hair);R(13,-49,2,9,K);R(11,-44,2,6,'#c27c39');
+ R(-10,-49,5,1,'#914d37');R(-2,-49,5,1,'#914d37');
+ if(giving||t%3.6>0.12){R(-10,-47,2,4,K);R(-1,-47,2,4,K)}
+ else{R(-11,-45,4,1,K);R(-2,-45,4,1,K)}
+ R(-7,-43,2,1,shade);R(-7,-41,6,1,'#8f4539');R(-2,-42,1,1,'#8f4539');
+ if(giving){R(-7,-41,5,1,cream);R(-6,-40,4,1,'#a84c38');R(-8,-42,1,1,'#8f4539')}
+ if(!a.given)hotelCard(-34,-30);
+ c.restore();
+ if(giving&&a.exit<1.45){
+  const u=min(1,a.exit/.57),px=round(a.x-27+(a.toX-a.x+27)*u);
+  const py=round(ground-30-29*u-(instantText?0:18*sin(PI*u)));
+  hotelCard(px-7,py);star(px+10,py-1,2,gold)
+ }
+}
+function webbyBubble(){
+ const a=webby;
+ if(!webbyNearby()||a.given&&a.exit>2.65)return;
+ const words=webbyLine(),w=max(156,words.length*6+20),x=round(a.x-w/2),y=145;
+ const paper=a.given?aqua:cream;
+ box(x,y,w,22,paper,K,2);txt(words,a.x,y+7,1,K);
+ for(let i=0;i<7;i++){
+  R(a.x-7+i,y+21+i,15-2*i,1,K);
+  if(i<6)R(a.x-5+i,y+20+i,11-2*i,1,paper)
+ }
+ box(x+3,y-13,52,15,gold,K,1);txt('WEBBY',x+29,y-9,1,K,'center',1);
+ if(!a.given){
+  const label=coarse?'TAP FOR KEY':'X  ROOM KEY';
+  box(x+w-83,y-13,80,15,aqua,K,1);txt(label,x+w-43,y-9,1,K);
+  button(x-round(cam),y-14,w,39,takeRoomKey)
+ }
 }
 function drawManager(a){
  const hair='#bd6334',light='#ffcd75',skin='#ffc48c',signedOff=a.signedOff;
@@ -2650,7 +2778,7 @@ function drawWorld(){
  c.save();c.translate(-round(cam),0);
  if(stage==0){R(19,179,3,69,D);box(9,171,112,18,'#174449',cream,1);txt('HILLS DISTRICT',65,177,1,cream,'center',1)}
  if(stage===1)van(-78,ground);
- if(stage!=2){van(vanX,ground);if(h.x<vanX-25||h.ground&&h.y===ground)bubble(goal+35,179,gear>stage?'LET\'S GO!':'NEED GEAR',gold)}
+ if(stage!=2){van(vanX,ground);if(!webbyNearby()&&(h.x<vanX-25||h.ground&&h.y===ground))bubble(goal+35,179,gear>stage?'LET\'S GO!':'NEED GEAR',gold)}
  if(stage===1&&abs(cam+272-arcadeX)<354)arcadeFront();
  if(stage===1&&abs(cam+272-cinemaX)<360)cinemaFront();
  for(let p of platforms)if(p.x+p.w>=cam&&p.x<cam+W)floorTile(p);
@@ -2677,6 +2805,7 @@ function drawWorld(){
  c.restore()}else imp(e)
  }
  drawEncounter();
+ if(webby&&webby.x<cam+W+40)drawWebby(webby);
  const passingDock=dock?.open&&cam<wallRight&&cam+W>wallLeft;
  if(passingDock)behindDockWall();
  if(h.shield){ring(h.x,h.y-21,27,gold,1);star(h.x+25*cos(4*t),h.y-21+25*sin(4*t),3,cream)}
@@ -2691,6 +2820,7 @@ function drawWorld(){
  else{c.globalAlpha=min(1,a.life*4);ring(a.x,a.y,a.r,col);ring(a.x,a.y,max(1,a.r-9),cream,1);
  for(let i=0;i<6;i++)note(a.x+a.r*cos(i*PI/3+t),a.y+a.r*sin(i*PI/3+t),col);c.globalAlpha=1}}
  if(passingDock)dockForeground();
+ webbyBubble();
  if(stage===2&&!arena&&encounter.active&&!encounter.done&&abs(encounter.x-cam-272)<277)managerLine(encounter);
  for(let a of fx)if(a.str)label(a.str,a.x,a.y,1,a.col);else R(a.x,a.y,3,3,a.col);
  c.restore();
@@ -2815,7 +2945,7 @@ function render(){buttons=[];
  if(showMain)drawMainLink();
 }
 function clearKeys(){for(let k in keys)keys[k]=false;for(let k in hold)delete hold[k];document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('held'))}
-function down(k){if(showcase)return;if(mode==='cinema')return movieInput(k);if(mode==='peak'){if(race.state==='go'){keys[k]=true;if(k==='jump')jumpPeak()}return}if(mode=='bonus'){if(bonus.state=='run')bonusInput(k);return}if(k=='jump'&&mode=='play')hero.buffer=.12;keys[k]=true}
+function down(k){if(showcase)return;if(k==='play'&&webbyNearby()){takeRoomKey();return}if(mode==='cinema')return movieInput(k);if(mode==='peak'){if(race.state==='go'){keys[k]=true;if(k==='jump')jumpPeak()}return}if(mode=='bonus'){if(bonus.state=='run')bonusInput(k);return}if(k=='jump'&&mode=='play')hero.buffer=.12;keys[k]=true}
 const mappings={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyX:'play',KeyJ:'play',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyZ:'jump'};
 window.addEventListener('keydown',e=>{
  if(gameInfo.open||(e.target===aboutButton&&['Enter','Space'].includes(e.code)))return;
@@ -6519,7 +6649,7 @@ function reportLevel(){
  sendStage(run,{action:'stage',stage,gear,counts:stage===2?run.last:levelCounts(),hp:hero.hp,
   bonus:levelStats.bonus||0,cinema:levelStats.cinema||0,peak:levelStats.peak||0,
   youth:stage===0?levelStats.collected:0,meal:stage===1?levelStats.collected:0,
-  backstage:stage===2?levelStats.collected:0,signOff:stage===2&&encounter.signedOff?1:0,points:score});
+  backstage:stage===2?levelStats.collected:0,signOff:(stage===2&&encounter.signedOff||stage===0&&webby?.given)?1:0,points:score});
  if(stage===2){
   run.table=scoreRequest().catch(()=>null);
   run.table.then(board=>{run.board=board})
@@ -6846,12 +6976,17 @@ const curtainPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearch
 const impPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('imp'));
 const doorPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchParams(location.search).get('door'));
 const clipRequest=typeof location==='undefined'?'':new URLSearchParams(location.search).get('scene');
-const encounterStage=['magpie','trolley','karen'].indexOf(clipRequest);
+const encounterStage=clipRequest==='webby'?0:['magpie','trolley','karen'].indexOf(clipRequest);
 if(encounterStage>=0&&!miniOnly){
  // Unranked shortcuts use the normal stage and controls.
  const who=games.indexOf(new URLSearchParams(location.search).get('player'));
  sel=who<0?3:who;start(true);stage=encounterStage;gear=stage===2?3:stage;begin();
  heardSong=true;hero.x=stage===2?lastFlag+49:356;cam=hero.x-176;
+ if(clipRequest==='webby'){
+  gear=1;hero.x=webby.x-70;cam=goal+185-W;cp=2568;
+  for(const item of items)if(item.x<hero.x||item.type==="note"&&item.y===220)item.done=true;
+  for(const e of foes)if(e.x<hero.x)e.dead=true
+ }
  if(stage===1)fans[0].done=true;
  if(stage===2){
   dock.pass=dock.open=true;cp=lastFlag;
