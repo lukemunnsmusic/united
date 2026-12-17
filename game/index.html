@@ -1422,7 +1422,49 @@ function wallForeground(left,right,guard){
 // A quiet side entrance beyond the truck, invisible from the stage start.
 const studioLeft=-572, darleneX=studioLeft+207, studioStop=darleneX+104;
 const studioJamb=studioLeft+452,studioSill=studioLeft+508;
-const heartBonus=5000;
+const heartBonus=5000,heartLabelTime=1.95;
+function studioPlant(){
+ // Broad leaves, from the back of the plant towards the light.
+ const ink='#101327',stem='#426638',lime='#a4ca68';
+ oval(34,243,20,3,'#150f2cad');
+ function leaf(x,y,dx,dy,width,lit){
+  const length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+  line(32,224,x,y,ink,3);line(33,224,x+1,y,stem,1);
+  const dark=lit?'#306137':'#204933',green=lit?'#639a3e':'#427735';
+  const light=lit?lime:'#86ae4b';
+  for(let i=0;i<=length*2;i++){
+   const u=i/(2*length),bow=sin(PI*u);
+   const cx=x+dx*u,cy=y+dy*u-abs(dx)*.16*bow;
+   const r=width*bow**.66*(1.12-.28*u);
+   for(let j=-r-1;j<=r+1;j+=.5){
+    const color=abs(j)>r?ink:j<1?dark:j>r-.9?light:green;
+    R(cx+j*nx,cy+j*ny,1,1,color)
+   }
+  }
+  for(let i=0;i<length*.9;i++){
+   const u=i/length;
+   R(x+dx*u,y+dy*u-abs(dx)*.16*sin(PI*u),1,1,light)
+  }
+ }
+ leaf(37,176,12,-26,6,false);
+ leaf(27,180,-17,-17,5,true);
+ leaf(32,178,-6,-33,7,true);
+ leaf(23,198,-15,-17,5,false);
+ leaf(40,195,14,-18,5,true);
+ leaf(26,210,-15,-8,4,true);
+ leaf(39,210,11,-13,4,false);
+ leaf(29,218,-13,-5,3,false);
+ leaf(37,218,13,-4,3,true);
+ // Rounded white ceramic pot, rolled rim and dark soil.
+ oval(33,224,11,3,ink);oval(33,224,10,2,'#fffbf4');oval(33,224,8,1,'#40263a');
+ for(let j=0;j<18;j++){
+  const w=j<2?10:j<14?11:j<16?10:j===16?9:7;
+  R(33-w,225+j,2*w+1,1,ink);
+  R(34-w,225+j,2*w-1,1,j>15?'#ad9db2':'#d8cbd6');
+  R(36-w,225+j,2*w-7,1,j>13?'#e6dfdf':'#fffaf1')
+ }
+ R(24,226,19,1,'#fffdf6');R(27,243,13,1,ink)
+}
 function studioWall(){
  const ink='#100e26',wood='#934750',trim='#e29367';
  R(0,68,463,180,ink);
@@ -1493,7 +1535,8 @@ function studioWall(){
  }
  R(door+53,132,3,116,'#8f6072');R(door+56,132,2,116,'#ffcb8e');
  glow(door+26,142,35,'#ffac6266');R(door+9,134,34,3,'#ffb564');R(door+13,135,26,2,cream);
- R(door,239,53,9,'#693c50');R(door,239,53,2,'#ffcd85');R(door,246,53,2,trim)
+ R(door,239,53,9,'#693c50');R(door,239,53,2,'#ffcd85');R(door,246,53,2,trim);
+ studioPlant()
 }
 function drawStudio(){
  layer('studio1',-studioLeft,ground,studioWall,studioLeft,0);
@@ -1569,7 +1612,8 @@ function studioTick(dt){
  }
  dock.talk+=dt;
  if(dock.talk>=giftEnd&&!levelStats.goldHeart){
-  levelStats.goldHeart=true;score+=heartBonus;dock.heartTime=studioEnd-giftEnd;
+  levelStats.goldHeart=true;score+=heartBonus;
+  dock.heartX=round(hero.x);dock.heartTime=heartLabelTime;
   spark(hero.x,hero.y-50,gold,18);spark(hero.x,hero.y-53,cream,7)
  }
  if(dock.talk>=studioEnd)dock.talk=-1
@@ -1639,23 +1683,16 @@ function goldGift(age){
  }
 }
 function studioBubbles(){
- // Let the reward finish even if the player heads straight back to the dock.
  if(dock.heartTime>0){
-  const age=studioEnd-giftEnd-dock.heartTime;
-  const lift=easeStage((age-.26)/.41);
-  const x=round(cam)+259,y=round(154-97*lift+34*easeStage((hero.x+150)/90));
-  const size=age<.15?5:4,msg='+'+heartBonus;
-  glow(x,y,90,'#ffb62c66');
-  const top=y-round(3.5*size);
-  for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,4],[-2,3],[2,3]])
-   txt(msg,x+dx,top+dy,size,K,'center',1);
-  txt(msg,x,top+2,size,'#c36525','center',1);
-  txt(msg,x,top,size,age<.1?cream:gold,'center',1);
-  for(const side of [-1,1]){
-   const pulse=sin(9*age+side);
-   star(x+side*(size*15+13),y,5+round(2*pulse),cream);
-   star(x+side*(size*15+23),y-side*9,2-round(pulse),gold)
-  }
+  const age=heartLabelTime-dock.heartTime;
+  const y=round(179-65*(1-(1-min(1,age/.73))**2));
+  c.save();
+  c.globalAlpha=min(1,dock.heartTime/.48);
+  const x=dock.heartX,msg='+'+heartBonus;
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,2]])
+   txt(msg,x+dx,y+dy,2,K,'center',1);
+  txt(msg,x,y,2,'#fff9ec','center',1);
+  c.restore()
  }
  const a=dock.talk;
  if(a<0)return;
