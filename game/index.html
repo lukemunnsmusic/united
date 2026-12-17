@@ -259,9 +259,134 @@ function amp(x,y,w=78){
 }
 // Road-case decals, drawn at native resolution and cached with their case.
 // Each column is shifted by whole pixels for a slight tilt without blurry type.
-const caseInk={w:'#fff5de',r:'#ec354b',n:'#19234a',b:'#287ad0',a:'#56ebd5',
+const caseInk={K:'#050509',W:'#fff',g:'#009d53',B:'#154bc2',w:'#fff5de',r:'#ec354b',n:'#19234a',b:'#287ad0',a:'#56ebd5',
  y:'#ffd35b',o:'#ff8246',k:'#100f27',l:'#b6cce9',p:'#f9709e',s:'#805038'};
 const caseIcons={
+ // Small flags and tour souvenirs at native resolution.
+ singapore:[
+ 'rrrrrrrrrrrrrrrr',
+ 'rrwwrrrwrrrrrrrr',
+ 'rwrrrwrrrwrrrrrr',
+ 'rwrrrrrrrrrrrrrr',
+ 'rrwwrrwrwrrrrrrr',
+ 'wwwwwwwwwwwwwwww',
+ 'wwwwwwwwwwwwwwww',
+ 'wwwwwwwwwwwwwwww',
+ 'wwwwwwwwwwwwwwww',
+ 'wwwwwwwwwwwwwwww'
+ ],
+ philippines:[
+ 'wBBBBBBBBBBBBBBBBB',
+ 'wywBBBBBBBBBBBBBBB',
+ 'wwwwwBBBBBBBBBBBBB',
+ 'wwwywwwBBBBBBBBBBB',
+ 'wwyyywwywBBBBBBBBB',
+ 'wwyyywwwwrrrrrrrrr',
+ 'wwwywwwrrrrrrrrrrr',
+ 'wwwwwrrrrrrrrrrrrr',
+ 'wywrrrrrrrrrrrrrrr',
+ 'wrrrrrrrrrrrrrrrrr'
+ ],
+ brazil:[
+ 'ggggggggggggggg',
+ 'gggggggyggggggg',
+ 'gggggyyyyyggggg',
+ 'gggyyyBBByyyggg',
+ 'gyyyyBBBBByyyyg',
+ 'gyyyyBllBByyyyg',
+ 'gggyyyBBByyyggg',
+ 'gggggyyyyyggggg',
+ 'gggggggyggggggg',
+ 'ggggggggggggggg'
+ ],
+ england:[
+ 'wwwwwwwrrwwwwwww',
+ 'wwwwwwwrrwwwwwww',
+ 'wwwwwwwrrwwwwwww',
+ 'wwwwwwwrrwwwwwww',
+ 'rrrrrrrrrrrrrrrr',
+ 'rrrrrrrrrrrrrrrr',
+ 'wwwwwwwrrwwwwwww',
+ 'wwwwwwwrrwwwwwww',
+ 'wwwwwwwrrwwwwwww',
+ 'wwwwwwwrrwwwwwww'
+ ],
+ japan:[
+ 'wwwwwwwwwwwwwww',
+ 'wwwwwwwwwwwwwww',
+ 'wwwwwwrrrwwwwww',
+ 'wwwwwrrrrrwwwww',
+ 'wwwwwrrrrrwwwww',
+ 'wwwwwrrrrrwwwww',
+ 'wwwwwrrrrrwwwww',
+ 'wwwwwwrrrwwwwww',
+ 'wwwwwwwwwwwwwww',
+ 'wwwwwwwwwwwwwww'
+ ],
+ crown:[
+ '......r......',
+ '.....wyw.....',
+ 'w.....y.....w',
+ 'yy...yyy...yy',
+ 'yyy.yyyyy.yyy',
+ '.yyyywyyyyyy.',
+ '.yooyryyooyy.',
+ '.oyyyyyyyyyo.',
+ '..ooooooooo..',
+ '..wwyyyyyyy..'
+ ],
+ globe:[
+ '...wwwww...',
+ '..wbbgggw..',
+ '.wggbbggbw.',
+ 'wgggbbbbgbw',
+ 'wbggbbgggbw',
+ 'wbbggbbggbw',
+ 'wbbggbbbgbw',
+ '.wbgbbbbbw.',
+ '..wbbbggw..',
+ '...wwwww...'
+ ],
+ ramen:[
+ '...l..l......y..y',
+ '....w..w....y..y.',
+ '...l..l....y..y..',
+ '..........y..y...',
+ '..gyoywwyyooygg..',
+ 'wwwwwwwwwwwwwwwww',
+ '.rrrrwwwwwrrrrrr.',
+ '..rrrwwrwwrrrrr..',
+ '...rrrrrrrrrrr...',
+ '.....wwwwwww.....'
+ ],
+ tape:[
+ '.lllllllllllllll.',
+ 'lkkkkkkkkkkkkkkkl',
+ 'lkwwwwwwwwwwwwwkl',
+ 'lkrrrrrrrrrrrrrkl',
+ 'lkkkwwkkkkkwwkkkl',
+ 'lkkwkkwaaaawkwkkl',
+ 'lkkkwwkkkkkwwkkkl',
+ 'lkkkkkkkkkkkkkkkl',
+ 'lkkklwwwwwwwlkkkl',
+ '.lllllllllllllll.'
+ ],
+ // Lowercase able vinyl, including the black keyline.
+ able:[
+ '............KKKK.......KKKK...........',
+ '...........KKWWK......KKWWK...........',
+ '...........KWWWK......KWWWK...........',
+ 'KKKKKKKKKK.KWWWKKKKKK.KWWWK.KKKKKKKKK.',
+ 'KWWWWWWWWKKKWWWWWWWWKKKWWWKKKWWWWWWWKK',
+ 'KWWWWWWWWWKKWWWWWWWWWKKWWWKKWWWWWWWWWK',
+ 'KKKKKKKKWWWKWWWKKKKWWWKWWWKWWWKKKKKWWK',
+ 'KKWWWWWKWWWKWWWWWWKWWWKWWWKWWWKWWWWWWK',
+ 'KWWWWWWKWWWKWWWWWWKWWWKWWWKWWWKWWWWWKK',
+ 'KWWKKKKKWWWKWWWKKKKWWWKWWWKWWWKKKKKKKK',
+ 'KWWWWWWWWWWKWWWWWWWWWKKWWWKKWWWWWWWWWK',
+ 'KKWWWWWWWWKKKWWWWWWWKKKKWWKKKWWWWWWWKK',
+ '.KKKKKKKKKK.KKKKKKKKK..KKKK.KKKKKKKKK.'
+ ],
  leaf:[
  '.....r.....',
  '....rrr....',
@@ -328,9 +453,13 @@ const caseIcons={
  'ykyyyyyyky','yykyyyykyy','.yykkkkyy.','.yyyyyyyy.','...yyyy...'
  ]
 };
-const caseWidths={united:35,fragile:33,rowdy:25,one:35,syd:22,tour:16,usa:17,aus:18,check:14};
+const bagTags={syd:'a',sin:'y',mnl:'p',nrt:'r',lax:'y',lhr:'a',gru:'g'};
+const caseWidths={united:35,fragile:33,rowdy:25,one:39,tour:16,usa:17,aus:18,check:14,best:54,iykyk:25};
+for(const code of Object.keys(bagTags))caseWidths[code]=code==='mnl'?26:24;
 for(const [key,art] of Object.entries(caseIcons))caseWidths[key]=art[0].length;
 const caseFont={
+ B:[6,5,6,5,6],H:[5,5,7,5,5],K:[9,10,12,10,9],M:[17,27,21,17,17],
+ T:[7,2,2,2,2],U:[5,5,5,5,7],X:[5,5,2,5,5],
  A:[2,5,7,5,5],D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],
  G:[7,4,5,5,7],I:[7,2,2,2,7],L:[4,4,4,4,7],N:[5,7,7,7,5],
  O:[7,5,5,5,7],R:[6,5,6,5,5],S:[7,4,7,1,7],W:[17,17,21,21,10],
@@ -342,7 +471,7 @@ function caseSticker(key,left,top,tilt){
  const rect=(x,y,w,h,col)=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++)dot(x+i,y+j,col)};
  function type(word,x,col){
   for(const ch of word){
-   const w=ch==='W'?5:3;
+   const w=ch==='W'||ch==='M'?5:ch==='K'?4:3;
    caseFont[ch].forEach((bits,y)=>{for(let i=0;i<w;i++)if(bits&(1<<(w-1-i)))dot(x+i,2+y,col)});
    x+=w+1
   }
@@ -367,10 +496,18 @@ function caseSticker(key,left,top,tilt){
  }else if(key==='one'){
   rect(0,0,width,9,'w');rect(1,1,width-2,7,'k');type('ONE',2,'w');
   type('WAY',15,'w');
-  rect(29,4,4,1,'w');for(let i=0;i<3;i++)rect(30+i,2+i,1,5-i*2,'w')
- }else if(key==='syd'){
-  rect(0,0,width,9,'w');rect(0,0,3,9,'a');type('SYD',4,'n');
-  for(let x of [16,18,19,21])rect(x,1,1,7,'n')
+  rect(29,4,8,1,'w');
+  for(let i=0;i<3;i++){dot(33+i,1+i,'w');dot(33+i,7-i,'w')}
+ }else if(key==='iykyk'){
+  rect(0,0,width,9,'a');type('IYKYK',2,'k')
+ }else if(key==='best'){
+  rect(0,0,width,9,'w');type('BEST',2,'n');type('FRIEND',29,'n');
+  ['.rr..rr.','rrrrrrrr','rrrrrrrr','.rrrrrr.','..rrrr..','...rr...'].forEach((row,j)=>{
+   for(let i=0;i<8;i++)if(row[i]==='r')dot(19+i,j+2,'r')
+  })
+ }else if(bagTags[key]){
+  rect(0,0,width,9,'w');rect(0,0,3,9,bagTags[key]);type(key.toUpperCase(),4,'n');
+  for(const x of [0,2,3,5])rect(width-7+x,1,1,7,'n')
  }else if(key==='tour'){
   rect(0,0,width,9,'p');rect(2,0,1,9,'k');rect(13,0,1,9,'k');type('02',5,'k')
  }else if(key==='united'){
@@ -378,31 +515,43 @@ function caseSticker(key,left,top,tilt){
   ampBadge(true,left,top-1)
  }
 }
-// Shuffle secondary graphics by world position. The same case always gets
-// the same labels, even when the player turns around or retries a jump.
-const caseLabels=['fragile','one','united','rowdy','syd','united','one','tour','rowdy','united','syd','fragile'];
-const caseSpots=['aus','wave','eagle','board','usa','leaf','check','sunset','pick','bolt','smile'];
-function caseLayout(x,y,w,level){
- let seed=Math.imul(x*1531+y*647+level*4127+9271,2654435761)>>>0;
- seed^=seed>>>16;
- const roll=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return floor(seed/4294967296*n)};
- const lead=caseLabels[roll(caseLabels.length)];
- const choices=caseSpots.slice(),labels=[lead];
- let room=w-18-caseWidths[lead];
- const count=w<92?3:3+roll(2);
- for(let i=1;i<count;i++){
-  const k=choices.splice(roll(choices.length),1)[0];
-  if(room<caseWidths[k]+4)break;
-  room-=caseWidths[k]+4;
-  labels.splice(roll(labels.length+1),0,k)
+// Fixed souvenir mixes by world position. Keep the same decals on retries.
+const caseMixes=[
+ {
+  273:'aus rowdy wave',418:'board fragile',559:'able leaf',
+  1007:'syd globe pick',1148:'usa united',1320:'one bolt eagle',
+  1817:'smile england iykyk',1958:'crown united sunset',2130:'best wave',
+  2617:'brazil check tour',2758:'tape united eagle',2930:'fragile japan ramen',3075:'pick rowdy bolt'
+ },{
+  273:'singapore rowdy tape',418:'one wave usa',559:'syd leaf check',
+  915:'tour sunset',935:'ramen japan nrt',1076:'aus united',1248:'globe iykyk smile',
+  1697:'crown best',1838:'philippines mnl bolt',2010:'check united pick',
+  2155:'lax eagle',2547:'wave fragile',2567:'sin singapore tape',
+  2708:'rowdy brazil sunset',2880:'able board',3317:'united england smile',
+  3458:'globe one check',3515:'leaf tour',3630:'bolt united aus'
+ },{
+  273:'usa fragile eagle',418:'tape lhr england',
+  1245:'rowdy wave',1265:'sunset united japan',1406:'globe gru brazil',1578:'pick iykyk check',
+  1723:'one leaf',1979:'singapore best',2120:'board syd aus',2292:'tour tape crown',
+  2869:'ramen bolt',2889:'philippines united',3030:'lax smile usa',3202:'wave rowdy board',
+  3639:'fragile crown pick',3780:'able check',3952:'eagle one',4097:'japan iykyk',
+  4212:'united globe bolt',4437:'tape rowdy',
+  // Feedback arena
+  58:'crown united wave',372:'check one smile'
  }
- const gap=floor(room/(labels.length+1));
- let pos=9+roll(gap+1);
+];
+function caseLayout(x,y,w,level){
+ const labels=(caseMixes[level][x]||'pick tour').split(' ');
+ let seed=Math.imul(x*1531+y*647+level*4127+9271,2654435761)>>>0;
+ const roll=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return floor(seed/4294967296*n)};
+ const space=w-16-labels.reduce((sum,k)=>sum+caseWidths[k],0);
+ const gap=floor(space/(labels.length+1));
+ let pos=8+floor(gap/2)+roll(gap+1);
  return labels.map(key=>{
   const width=caseWidths[key];
   const tilt=['check','board','bolt','pick','smile'].includes(key)?(roll(2)?1:-1):0;
-  const place={key,left:pos,top:width>18?6:5+roll(2),tilt};
-  pos+=width+4+gap;
+  const place={key,left:pos,top:key==='able'?4:width>18?6:5+roll(2),tilt};
+  pos+=width+gap;
   return place
  })
 }
