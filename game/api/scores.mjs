@@ -72,13 +72,15 @@ function advance(r,b,now) {
   // A first solo in the Hills District garage is optional, including on older clients.
   const solo=b.solo===undefined?0:b.solo;
   if(!valid(solo,i===0?1:0))return false;
+  const globe=b.globe===undefined?0:b.globe;
+  if(!valid(globe,i===1?1:0))return false;
   const collected=youth+meal+backstage;
   if(collected>0&&cymbals>2)return false;
   const comboPoints=collected*250+(collected===3?1000:0);
   const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
   if(now-r.at<minimum) return false;
   const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
-    solo*3000+goldHeart*5000+signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
+    solo*3000+globe*4000+goldHeart*5000+signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
   if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
