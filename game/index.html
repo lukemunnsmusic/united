@@ -145,7 +145,7 @@ function sprite(x,y,k,sc=1,run=0,air=false,face=1,hit=false,bare=false,expressio
  R(-8,-39,16,16,K);R(-6,-36,16,11,K);R(-4,-26,11,4,K);R(-7,-36,15,10,skin);R(0,-35,9,9,sun);R(-4,-27,11,4,skin);R(-6,-32,3,7,tan);R(-8,-30,3,4,skin);R(-7,-29,2,2,tan);
  R(-2,-31,3,4,cream);R(5,-31,3,4,cream);for(let i of [-1,6]){R(i,-31,2,4,K);R(i,-31,1,1,cream);R(i-1,-33,3,1,hair)}
  R(3,-27,2,1,tan);R(2,-25,4,1,D);if(hit)R(2,-24,4,1,'#962849');
- // Michael lifts one corner of his smile, then winks on the last beat.
+ // The seated player glances both ways after Phil's punchline.
  if(expression?.nervous>=0){
   const a=expression.nervous;
   // The seated player faces left, so local positive X points towards Phil.
@@ -1591,9 +1591,10 @@ function cafeTable(){
   c.restore()
  }
  if(seated){
-  // Check both ways before admitting where the wallet is.
-  const look=age-18.1;
-  const expression=look>=0&&look<2.46?{nervous:look}:age>7.45&&age<12.8?1:0;
+  // Give the player a silent beat after the bubble clears.
+  const look=age-walletEnd;
+  const expression=look>=0&&look<.15?'blink':
+   look>=.15&&look<.15+2.46?{nervous:look-.15}:age>7.45&&age<12.8?1:0;
   c.save();c.beginPath();c.rect(290,180,48,46);c.clip();
   sprite(312,238,sel,1,0,false,-1,false,'bucket',expression);
   c.restore();
@@ -1617,7 +1618,7 @@ function cafeTable(){
   else{R(x,11,3,3,cream);R(x+1,11,2,3,K)}
  }
  R(1,15,7,1,'#8b462d');R(0,16,2,1,hair);R(8,16,1,1,hair);
- R(2,16,5,1,cream);R(2,18,5,1,'#bd674c');
+ R(2,16,5,1,age>=14.5&&age<cafeResume?K:cream);R(2,18,5,1,'#bd674c');
  R(-8,0,15,3,K);R(-6,-1,10,2,K);R(-8,2,16,4,curl);R(-6,0,11,3,sun);
  for(let j=0;j<5;j++){
   R(-10+j*2,6-j,5,4,curl);R(-10+j*2,6-j,5,2,sun);
@@ -1638,13 +1639,14 @@ function cafeTable(){
  box(221-reach+round(sip*10),212-lift,7,6,skin,K,1)
 }
 
+const walletEnd=20.25,cafeResume=walletEnd+2.72;
 const cafeLines=[
  [0,2.62,false,'HEY @, CAN I TELL YOU SOMETHING?'],
  [2.82,3.87,true,'YEAH?'],
  [4.09,7.47,false,"I'VE GOT A FEELING YOU BOYS ARE ABOUT TO CHANGE THE WORLD."],
  [7.73,9.52,true,'WOW... THANKS, PHIL.'],
- [15.93,18.24,true,'PHIL, CAN YOU SPOT ME FOR THE COFFEES?'],
- [19.68,21.98,true,'I LEFT MY WALLET AT HOME.']
+ [15.93,17.95,false,'MATE, CAN YOU SPOT THE COFFEES?'],
+ [18.4,walletEnd,false,'I LEFT MY WALLET AT HOME.']
 ];
 function cafeTick(dt){
  const inside=hero.x<(cafeJamb+cafeSill)/2;
@@ -1658,7 +1660,7 @@ function cafeTick(dt){
   cafe.age=0;notice=null;hero.f=-1
  }
  const prev=cafe.age;
- cafe.age=min(23,prev+dt);
+ cafe.age=min(Math.ceil(cafeResume),prev+dt);
  const crossed=at=>prev<at&&cafe.age>=at;
  if(crossed(9.52)){
   cutBand();
@@ -1678,11 +1680,11 @@ function cafeTick(dt){
   tone(1520,.36,'sine',.12);tone(2360,.24,'sine',.06,.015)
  }
  if(crossed(13.7))tone(330,.25,'noise',.045);
- if(crossed(22.06))cafe.note=0
+ if(crossed(cafeResume))cafe.note=0
 }
 function cafeMusic(){
  // Let the last chord decay, leaving the saucer and a whole beat of silence.
- if(cafe.age>=9.52&&cafe.age<22.06)return;
+ if(cafe.age>=9.52&&cafe.age<cafeResume)return;
  const now=audio.currentTime;
  if(nextBeat<now)nextBeat=now;
  while(nextBeat<now+.08){
