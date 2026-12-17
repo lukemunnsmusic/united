@@ -899,7 +899,7 @@ function comboHud(){
 
 let encounter,webby,peter;
 function begin(){loss=null;tally=null;dock=null;
- cafe=stage===1&&!showcase?{inside:false,age:-1,note:0,ride:null}:null;
+ cafe=stage===1&&!showcase?{inside:false,age:-1,note:0,ride:null,afterRide:null}:null;
  garage=stage===0&&!showcase?{solo:null,inside:false,award:0,note:0}:null;
  encounter=startEncounter();
  bonus=null;doorHeard=doorUsed=false;mode='play';clearKeys();cam=t=shake=atEnd=0;notice=null;goal=route[stage];vanX=goal-7;cp=64;arena=null;
@@ -1601,7 +1601,7 @@ function drawBarista(){
 // A coin-operated ride on a fixed plinth. Optional, with a single score award.
 const carCentre=606,ridePoints=500,rideEnd=4.15;
 function byKiddieCar(){
- return mode==='play'&&cafe?.inside&&!cafe.ride&&hero.ground&&hero.y===ground&&
+ return mode==='play'&&cafe?.inside&&!cafe.ride&&!cafe.afterRide&&hero.ground&&hero.y===ground&&
   abs(hero.x-(cafeLeft+carCentre))<=57
 }
 function startKiddieCar(){
@@ -1625,7 +1625,46 @@ function rideTick(dt){
   for(const delay of [0,.19])for(const f of [392,494])tone(f,.14,'square',.05,delay);
   if(a.bonus){levelStats.ride=true;score+=ridePoints}
  }
- if(a.age>=rideEnd){cafe.ride=null;clearKeys();cutBand()}
+ if(a.age>=rideEnd){
+  cafe.ride=null;clearKeys();cutBand();
+  // On the first ride, stroll back towards the cafe before noticing Phil.
+  if(a.bonus&&!levelStats.globe){
+   cafe.afterRide={age:0,from:hero.x};hero.f=-1
+  }
+ }
+}
+const afterRideLines=[
+ [.16,1.97,'THAT WAS FUN HA!'],
+ [2.18,4.13,'I HOPE NO ONE SAW.'],
+ [5.42,7.22,'OH HEY PHIL.']
+];
+function strollFromRide(dt){
+ const a=cafe.afterRide;
+ a.age+=dt;
+ // Right or jump leaves immediately. Holding left continues on to the table.
+ if(keys.right||hero.buffer>0||a.age>=7.45){
+  cafe.afterRide=null;return false
+ }
+ const lookBack=a.age>=2.46&&a.age<3.11;
+ const movingTime=a.age-.38-clamp(a.age-2.46,0,.65);
+ const p=clamp(movingTime/3.82,0,1);
+ const next=a.from+(cafeLeft+408-a.from)*p;
+ hero.run+=abs(next-hero.x)*.105;
+ hero.x=next;hero.v=0;
+ if(p===1||lookBack)hero.run=0;
+ hero.f=lookBack?1:-1;
+ return true
+}
+function afterRideFace(age){
+ if(age<1.98||age>=5.42)return 1;
+ if(age>=4.62&&age<4.78)return 'blink';
+ return age>=4.15?'hesitate':0
+}
+function afterRideBubble(){
+ const age=cafe.afterRide.age;
+ const line=afterRideLines.find(([start,end])=>age>=start&&age<end);
+ if(line)inlineSpeech(band[sel][0],line[2],true,round(hero.x),161)
+
 }
 function drawKiddieCar(){
  const a=cafe.ride,age=a?.age||0,cycle=age*PI*2/.86;
@@ -2559,6 +2598,8 @@ function update(dt){
    if(abs(dx)<54)h.x+=Math.sign(dx||-1)*min(54-abs(dx),110*dt)
   }
  }
+ const strolling=cafe?.afterRide&&strollFromRide(dt);
+ if(strolling)move=0;
  if(move)h.f=move;
  let speed=move*(sel==2?211:193);h.v+=clamp(speed-h.v,-dt*1340,dt*1340);
  if(h.buffer>0&&(h.coy>0||h.jumps>0)){
@@ -2582,7 +2623,7 @@ function update(dt){
   if(h.x===cafeStop&&move<0)move=h.v=0;
   cafeTick(dt)
  }
- if(h.ground)h.run=move?h.run+dt*17:0;
+ if(h.ground&&!strolling)h.run=move?h.run+dt*17:0;
  if(arena){if(h.y<82){h.y=82;h.vy=max(0,h.vy)}stackTick(dt);return}
  if(h.y>H+48)hurt(true);if(mode!='play')return;
  // Only reveal the studio when walking back past the starting point.
@@ -4300,7 +4341,8 @@ function drawWorld(){
  else if(passingStudio)behindWall(studioJamb,studioSill);
  if(h.shield&&!garage?.solo&&!cafe?.ride&&!(cafe?.age>=0)){ring(h.x,h.y-21,27,gold,1);star(h.x+25*cos(4*t),h.y-21+25*sin(4*t),3,cream)}
  if(!loss&&!garage?.solo&&!cafe?.ride&&!(cafe?.age>=0)){
-  if(h.y>ground+5&&h.vy>0)fallingPose(h.x,ground+5+.25*(h.y-ground-5),h.f,t);
+  if(cafe?.afterRide)sprite(h.x,h.y,sel,1,h.run,false,h.f,false,false,afterRideFace(cafe.afterRide.age));
+  else if(h.y>ground+5&&h.vy>0)fallingPose(h.x,ground+5+.25*(h.y-ground-5),h.f,t);
   else if(mode==='clear'||h.inv<=0||floor(t*14)%2==0)sprite(h.x,h.y,sel,1,h.run,!h.ground,h.f,h.act>0)
  }
  for(let a of shots){
@@ -4314,6 +4356,7 @@ function drawWorld(){
  else if(passingDock)wallForeground(wallLeft,wallRight,true);
  else if(passingStudio)wallForeground(studioJamb,studioSill,false);
  webbyBubble();peterBubble();
+ if(cafe?.afterRide)afterRideBubble();
  if(cafe?.age>=0)cafeBubbles();
  if(dock&&!arena)studioBubbles();
  if(stage===2&&!arena&&encounter.active&&!encounter.done&&abs(encounter.x-cam-272)<277)managerLine(encounter);
