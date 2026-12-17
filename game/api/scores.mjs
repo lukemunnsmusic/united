@@ -1,5 +1,5 @@
 // Only the function sees the private store. Preview games have their own standings.
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 const realm = process.env.VERCEL_ENV === 'production' ? 'live' : 'preview';
@@ -80,13 +80,20 @@ function advance(r,b,now) {
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
 }
-async function read() {
+async function read(forUpdate=false) {
+  // Get the storage version before the uncached read. A concurrent change
+  // after this point will fail the conditional write and force a fresh read.
+  let version;
+  if(forUpdate){
+    try { version=(await head(path)).etag }
+    catch(e){ if(!(e instanceof BlobNotFoundError)) throw e }
+  }
   const blob=await get(path,{access:'private',useCache:false});
   if(!blob) return {state:{months:{},all:[],used:{}}};
   if(!blob.blob.etag || !blob.stream) throw Error('Incomplete standings');
   const state=await new Response(blob.stream).json();
   state.used??={};
-  return {state,etag:blob.blob.etag};
+  return {state,etag:forUpdate?version:blob.blob.etag};
 }
 function standings(state,now,id) {
   const info=season(now), monthly=state.months[info.month]||[];
@@ -103,7 +110,7 @@ async function record(r,name) {
   const started=Date.now();
   for(let attempt=0;attempt<5;attempt++) {
    try {
-    const {state,etag}=await read(), now=Date.now(), {month}=season(now);
+    const {state,etag}=await read(true), now=Date.now(), {month}=season(now);
     if(now-r.start>=lifetime) return {error:'run'};
     if(state.used[r.id] || state.all.some(row=>row.id===r.id) ||
        state.months[month]?.some(row=>row.id===r.id)) return standings(state,now,r.id);
@@ -119,12 +126,7 @@ async function record(r,name) {
     return result;
    } catch(e) {
     const conflict=e instanceof BlobPreconditionFailedError || e?.statusCode===412;
-    if(attempt>=(conflict?4:2)||Date.now()-started>6000){
-      const detail=String(e?.message||'');
-      const category=['Incomplete standings','ifMatch','precondition','overwrite','etag','forbidden','permission','unauthorized','suspended','rate limit','quota','too many','token','not found','unavailable','timeout','fetch failed','network','connection','access','invalid','read-only','private','service','conflict','storage','locked','limit','unknown','undefined'].filter(k=>detail.toLowerCase().includes(k.toLowerCase()));
-      console.error('Score persistence failed',attempt+1,e?.constructor?.name,e?.cause?.code,category.join(','),detail.match(/\b[45]\d{2}\b/)?.[0]);
-      throw e
-    }
+    if(attempt>=(conflict?4:2)||Date.now()-started>6000)throw e;
     await new Promise(done=>setTimeout(done,(conflict?60:200)*(attempt+1)+Math.random()*90));
    }
   }
@@ -155,7 +157,7 @@ export default async function handler(req,res) {
   } catch(e) {
     // Log only the operation and error type. Keep names and receipts private.
     const action=['start','stage','save'].includes(req.body?.action)?req.body.action:'read';
-    console.error('Leaderboard unavailable',action,e?.name,e?.statusCode);
+    console.error('Leaderboard unavailable',action,e?.constructor?.name,e?.statusCode);
     return reject('offline',503)
   }
 }
