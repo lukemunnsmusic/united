@@ -119,7 +119,12 @@ async function record(r,name) {
     return result;
    } catch(e) {
     const conflict=e instanceof BlobPreconditionFailedError || e?.statusCode===412;
-    if(attempt>=(conflict?4:2)||Date.now()-started>6000)throw e;
+    if(attempt>=(conflict?4:2)||Date.now()-started>6000){
+      const detail=String(e?.message||'');
+      const category=['Incomplete standings','ifMatch','precondition','overwrite','etag','forbidden','permission','unauthorized','suspended','rate limit','quota','too many','token','not found','unavailable','timeout','fetch failed','network','connection','access','invalid','read-only','private','service','conflict','storage','locked','limit','unknown','undefined'].filter(k=>detail.toLowerCase().includes(k.toLowerCase()));
+      console.error('Score persistence failed',attempt+1,e?.constructor?.name,e?.cause?.code,category.join(','),detail.match(/\b[45]\d{2}\b/)?.[0]);
+      throw e
+    }
     await new Promise(done=>setTimeout(done,(conflict?60:200)*(attempt+1)+Math.random()*90));
    }
   }
