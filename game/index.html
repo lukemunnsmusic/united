@@ -1780,7 +1780,7 @@ function takeRoomKey(){
  if(!webbyNearby()||webby.given)return;
  webby.given=true;webby.exit=0;
  webby.toX=hero.x;hero.v=0;hero.f=hero.x<webby.x?1:-1;
- add(250,webby.x+45,ground-47,'+250',gold);riff(523)
+ add(250,webby.x+45,ground-40,'+250',gold);riff(523)
 }
 function tourManagerTick(dt){
  if(!webby||showcase)return;
@@ -1964,85 +1964,71 @@ function drawTrolley(a){
  if(a.active&&!instantText)for(let j=0;j<3;j++)R(20+j*2,-21+j*6,5+j*3,1,cream);
  c.restore()
 }
-// Webby's red two-line tee uses a tiny font so it reads at 1x.
-function leaderTee(){
- const type={F:[7,4,6,4,4],E:[7,4,6,4,7],A:[2,5,7,5,5],R:[6,5,6,5,5],
-  L:[4,4,4,4,7],S:[7,4,7,1,7],D:[6,5,5,5,6]};
- for(const [j,word] of ['FEARLESS','LEADER'].entries()){
-  let x=-floor(word.length*2);
-  for(const ch of word){
-   type[ch].forEach((bits,y)=>{for(let i=0;i<3;i++)if(bits&(4>>i))R(x+i,-31+j*6+y,1,1,y===0?'#ff9852':'#ff493c')});
-   x+=4
-  }
- }
-}
 function hotelCard(x,y){
- box(x,y,15,10,cream,K,1);R(x+1,y+2,13,2,'#393452');
- R(x+2,y+5,4,3,'#ef4b3d');R(x+8,y+6,5,1,'#5694b6')
+ box(x,y,11,8,cream,K,1);R(x+1,y+2,9,1,'#393452');
+ R(x+2,y+4,3,2,'#ef4b3d');R(x+6,y+5,3,1,'#5694b6')
 }
 function drawWebby(a){
  const skin='#ffc18c',shade='#d9794d',hair='#f6b347',light='#ffe97e',ink='#0c0b20';
  const giving=a.given&&a.exit<2.65;
- const lift=giving?round(5*sin(PI*min(1,a.exit/.7))):0;
+ const lift=giving?round(3*sin(PI*min(1,a.exit/.7))):0;
+ const bob=instantText?0:round(.6+.6*sin(clock*3+3));
  c.save();c.translate(round(a.x),ground);
- oval(0,-1,23,2,'#150e2c77');
- // Denim, trainers, short sleeves and watch.
+ oval(0,-1,14,2,'#150e2c77');
  for(const d of [-1,1]){
-  const leg=d*8;
-  box(leg-7,-19,14,18,'#252e52',K,2);R(leg-4,-14,3,9,'#364370');
-  box(leg-8,-6,16,6,ink,K,1);R(leg-7,-3,14,2,cream)
+  const leg=d*5;
+  box(leg-4,-14,9,12,'#252e52',K,1);R(leg-2,-10,2,6,'#445581');
+  box(leg-5,-5,10,6,ink,K,1);R(leg-4,-2,8,2,cream)
  }
- c.translate(0,instantText?0:round(sin(t*3)*.65));
- box(-18,-37,36,22,ink,K,2);
- for(let d of [-1,1]){
-  box(d*18-5,-34,10,12,ink,K,2);
-  R(d*18-3,-32,6,6,'#191931')
+ c.translate(0,-bob);
+ // Black tour tee, two lines of red print and a laminated pass.
+ box(-10,-26,20,16,ink,K,1);
+ for(const d of [-1,1])box(d*10-3,-24,7,8,'#202039',K,1);
+ R(-8,-12,16,1,'#292641');
+ for(const [i,bits] of ['1110110111011','1010101101011','11001101011','10101101011'].entries()){
+  for(let j=0;j<bits.length;j++)if(bits[j]==='1')R(j-8,i-20+(i>1?1:0),1,1,i%2?'#ef4135':'#ff7549')
  }
- R(-15,-17,30,1,'#292641');R(15,-30,2,9,'#232440');
- // Tour lanyard hangs to one side of the print.
- line(-8,-37,-15,-33,'#68afbb');line(7,-37,15,-33,'#4b899f');
- R(15,-32,1,13,'#416380');R(14,-20,3,3,'#babaca');
- box(11,-18,9,11,'#ede3d8',K,1);R(12,-17,7,3,aqua);R(13,-13,5,1,'#7688aa');R(13,-11,3,1,'#7688aa');
- leaderTee();
- box(18,-24,7,13,skin,K,1);R(19,-23,2,9,shade);R(18,-18,7,3,ink);R(21,-17,2,1,'#91acd4');
- // Ticket wallet in the left hand.
- box(-24,-25,7,11,skin,K,1);
- box(-32,-23-lift,14,11,'#c87c3e',K,1);
- R(-30,-25-lift,11,6,'#f6f4e5');R(-29,-24-lift,7,1,'#62c8db');
- R(-31,-21-lift,12,7,'#ffc96b');R(-25,-19-lift,5,5,skin);
- R(-26,-17-lift,5,2,shade);
- // Face and side-swept blond fringe.
- R(-5,-41,11,6,shade);R(-4,-38,7,3,skin);
- box(-14,-58,25,23,skin,K,3);
- R(-11,-51,20,11,skin);R(-12,-46,2,5,'#ffcb98');R(6,-46,4,8,shade);
- R(-10,-39,16,2,'#ee9768');R(-8,-37,12,1,shade);
- box(7,-48,6,8,skin,K,1);R(9,-46,2,3,shade);
- box(-14,-63,28,17,hair,K,3);R(-10,-64,17,3,K);R(-7,-63,13,3,light);
- R(-12,-59,23,8,hair);R(-11,-60,20,4,light);R(-8,-60,7,2,cream);
- R(-12,-52,18,6,skin);line(-5,-58,-14,-53,light,3);
- R(-15,-53,3,5,hair);R(-11,-54,4,3,hair);
- line(1,-57,-4,-50,hair,3);line(2,-57,-3,-52,light,2);
- line(5,-56,8,-45,hair,3);line(6,-56,9,-49,light,2);
- R(11,-54,3,12,hair);R(13,-49,2,9,K);R(11,-44,2,6,'#c27c39');
- R(-10,-49,5,1,'#914d37');R(-2,-49,5,1,'#914d37');
- if(giving||t%3.6>0.12){R(-10,-47,2,4,K);R(-1,-47,2,4,K)}
- else{R(-11,-45,4,1,K);R(-2,-45,4,1,K)}
- R(-7,-43,2,1,shade);R(-7,-41,6,1,'#8f4539');R(-2,-42,1,1,'#8f4539');
- if(giving){R(-7,-41,5,1,cream);R(-6,-40,4,1,'#a84c38');R(-8,-42,1,1,'#8f4539')}
- if(!a.given)hotelCard(-34,-30);
+ line(-6,-25,-9,-21,'#68afbb');line(4,-24,7,-20,'#4b899f');
+ R(7,-20,1,7,'#41718e');R(6,-14,3,2,'#babaca');
+ box(4,-13,7,8,'#ede3d8',K,1);R(5,-12,5,2,aqua);R(6,-9,3,1,'#7688aa');
+ box(10,-18,6,10,skin,K,1);R(11,-17,1,6,shade);R(10,-14,6,2,ink);R(13,-14,2,1,'#91acd4');
+ // Ticket wallet and hotel key.
+ box(-15,-18,6,9,skin,K,1);
+ box(-20,-16-lift,10,8,'#e99543',K,1);
+ R(-19,-17-lift,8,4,cream);R(-18,-16-lift,5,1,'#62c8db');
+ R(-19,-14-lift,8,4,'#ffc96b');R(-15,-13-lift,4,3,skin);R(-16,-10-lift,4,1,shade);
+ // Side-swept blond fringe, with the same head height as the band.
+ box(-10,-41,19,19,skin,K,2);R(-8,-36,9,10,'#ffe2ad');
+ R(4,-33,4,9,shade);R(-7,-24,12,1,'#ee9768');
+ box(5,-32,5,6,skin,K,1);R(7,-30,2,2,shade);
+ box(-10,-42,21,9,hair,K,2);R(-8,-43,17,3,K);R(-6,-44,13,3,K);R(-4,-45,8,2,K);R(-4,-44,8,2,light);R(-6,-43,13,3,light);
+ R(-7,-42,15,4,light);R(-5,-42,6,2,cream);
+ R(-9,-36,13,4,skin);line(-3,-41,-10,-37,light,2);
+ R(-11,-37,2,4,hair);R(-8,-38,3,2,hair);
+ line(1,-40,-4,-36,hair,2);line(2,-40,-2,-37,light,2);
+ line(4,-40,6,-33,hair,2);line(5,-40,7,-35,light,2);
+ R(8,-38,2,7,hair);R(10,-35,1,11,K);R(8,-33,2,8,'#c27c39');
+ for(const x of [-7,0]){
+  R(x-1,-34,4,1,'#914d37');
+  if(giving||clock%3.6<3.48){R(x,-32,3,4,cream);R(x,-32,2,4,K);R(x,-32,1,1,cream)}
+  else R(x-1,-30,4,1,K)
+ }
+ R(-5,-28,2,1,shade);R(-5,-26,5,1,'#8f4539');R(0,-27,1,1,'#8f4539');
+ if(giving){R(-5,-26,5,1,cream);R(-4,-25,3,1,'#a84c38');R(-6,-27,1,1,'#8f4539')}
+ if(!a.given)hotelCard(-21,-22);
  c.restore();
  if(giving&&a.exit<1.45){
-  const u=min(1,a.exit/.57),px=round(a.x-27+(a.toX-a.x+27)*u);
-  const py=round(ground-30-29*u-(instantText?0:18*sin(PI*u)));
-  hotelCard(px-7,py);star(px+10,py-1,2,gold)
+  const u=min(1,a.exit/.57),px=round(a.x-16+(a.toX-a.x+16)*u);
+  const py=round(ground-22-bob-(36-bob)*u-(instantText?0:16*sin(PI*u)));
+  hotelCard(px-5,py);star(px+8,py-1,2,gold)
  }
 }
 function webbyBubble(){
  const a=webby;
  if(!webbyNearby()||a.given&&a.exit>2.65)return;
- const words=webbyLine(),w=max(156,words.length*6+20),x=round(a.x-w/2),y=145;
+ const words=webbyLine(),w=max(156,words.length*6+20),x=max(a.x-86,round(a.x-w/2)),y=160;
  const paper=a.given?aqua:cream;
- box(x,y,w,22,paper,K,2);txt(words,a.x,y+7,1,K);
+ box(x,y,w,22,paper,K,2);txt(words,x+w/2,y+7,1,K);
  for(let i=0;i<7;i++){
   R(a.x-7+i,y+21+i,15-2*i,1,K);
   if(i<6)R(a.x-5+i,y+20+i,11-2*i,1,paper)
