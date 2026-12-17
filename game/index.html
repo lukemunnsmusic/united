@@ -229,7 +229,7 @@ function venue(x,y,mall){
 }
 function lamp(x,y){R(x-2,y-61,4,61,D);R(x-5,y-4,10,4,K);R(x-6,y-62,12,2,D);R(x-4,y-70,8,8,'#ffce67');R(x-6,y-72,12,3,D);R(x-3,y-74,6,3,D);glow(x,y-66,21,'#ff934dae');R(x-2,y-69,4,7,cream)}
 // Keep the wordmark sharp at game resolution, even on odd-width amps.
-function ampBadge(small=false){
+function ampBadge(small=false,x=0,y=0){
  const rows=small?[
   '##.##.##..##.##.####.####.####.',
   '##.##.###.##.##..##..##...##.##',
@@ -246,17 +246,180 @@ function ampBadge(small=false){
  '##..##.##...##.##...##...##....##..##',
  '.####..##...##.##...##...#####.#####.'
  ];
- R(0,0,rows[0].length+4,rows.length+4,K);
+ if(!small)R(x,y,rows[0].length+4,rows.length+4,K);
  rows.forEach((row,j)=>{
-  for(let i=0;i<row.length;i++)if(row[i]==='#')R(i+2,j+2,1,1,'#fff')
+  for(let i=0;i<row.length;i++)if(row[i]==='#')R(x+i+2,y+j+2,1,1,'#fff')
  })
 }
-function amp(x,y,w=78,platform=false){
+function amp(x,y,w=78){
  box(x,y,w,19,'#30264e',K,2);R(x+2,y+2,w-4,2,'#897499');R(x+4,y+5,w-8,12,K);
  for(let i=6;i<w-6;i+=4)for(let j=6;j<16;j+=3)R(x+i+j%2,y+j,2,1,'#493762');
  for(let i of [x+1,x+w-6]){R(i,y+1,5,3,'#fff2bf');R(i,y+15,5,3,'#82749a')}
- if(platform)layer('platformBadge',35,10,()=>ampBadge(true),x+(w-35)/2,y+6)
- else if(w>=53)layer('ampBadge',41,11,ampBadge,x+(w-41)/2,y+6)
+ if(w>=53)layer('ampBadge',41,11,ampBadge,x+(w-41)/2,y+6)
+}
+// Road-case decals, drawn at native resolution and cached with their case.
+// Each column is shifted by whole pixels for a slight tilt without blurry type.
+const caseInk={w:'#fff5de',r:'#ec354b',n:'#19234a',b:'#287ad0',a:'#56ebd5',
+ y:'#ffd35b',o:'#ff8246',k:'#100f27',l:'#b6cce9',p:'#f9709e',s:'#805038'};
+const caseIcons={
+ leaf:[
+ '.....r.....',
+ '....rrr....',
+ '..r.rrr.r..',
+ '..rrrrrrr..',
+ 'r.rrrrrrr.r',
+ 'rrrrrrrrrrr',
+ '.rrrrrrrrr.',
+ '...rrrrr...',
+ '..rrrrrrr..',
+ '.....r.....'
+ ],
+ eagle:[
+ '...wwww.....',
+ '..wwwwwww...',
+ '.wwwwwwwww..',
+ 'wwwwwnnnnww.',
+ 'wwwwwyknnyy.',
+ '.wwlwwwwyyyy',
+ '..wlwwyyyy.y',
+ '.wlwlwwny...',
+ '.w.w.wlwn...',
+ '.....w.w....'
+ ],
+ wave:[
+ '....wwwww.....',
+ '..wwaaaaww....',
+ '.wwabbbaaww...',
+ '.wabbbbb.ww...',
+ 'wwabbbw....w..',
+ 'wabbbw...ww.ww',
+ 'wabbwwwwwawwwa',
+ 'wwabbbbaaaabbw',
+ '.wwaaabbbbbww.',
+ '...wwwwwwww...'
+ ],
+ board:[
+ '.............wwwww',
+ '............waaaaw',
+ '.........wwwaaaaw.',
+ '......wwwaaaywwww.',
+ '...wwwaaaywww.kkw.',
+ 'wwwaaaayww.w..kkw.',
+ 'waaaywww....wwww..',
+ '.wwwww............',
+ '...wkkw...........',
+ '....ww............'
+ ],
+ bolt:[
+ '.....yyyyy','....yyyyy.','...yyyyy..','..yyyyy...','..yyyyyyyy',
+ '.yyyyyyyy.','....yyyy..','...yyy....','..yy......','.y........'
+ ],
+ sunset:[
+ '....yyyy....','..yyyyyyyy..','.ykyyyyyyyy.','.ykykkkyyyy.',
+ 'okkkkooooooo','oookoooooooo','...k........','aaakaaaaaaaa',
+ '.aaaa..aaaa.','...bbbbbb...'
+ ],
+ pick:[
+ '.wwwwwwww.','wppppppppw','wpppkkkppw','wpppkpkppw','wpppkpkppw',
+ '.wkkpkkpw.','.wkkppppw.','..wppppw..','...wppw...','....ww....'
+ ],
+ smile:[
+ '...yyyy...','.yyyyyyyy.','.yykyykyy.','yyykyykyyy','yyyyyyyyyy',
+ 'ykyyyyyyky','yykyyyykyy','.yykkkkyy.','.yyyyyyyy.','...yyyy...'
+ ]
+};
+const caseWidths={united:35,fragile:33,rowdy:25,one:35,syd:22,tour:16,usa:17,aus:18,check:14};
+for(const [key,art] of Object.entries(caseIcons))caseWidths[key]=art[0].length;
+const caseFont={
+ A:[2,5,7,5,5],D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],
+ G:[7,4,5,5,7],I:[7,2,2,2,7],L:[4,4,4,4,7],N:[5,7,7,7,5],
+ O:[7,5,5,5,7],R:[6,5,6,5,5],S:[7,4,7,1,7],W:[17,17,21,21,10],
+ Y:[5,5,2,2,2],0:[7,5,5,5,7],2:[7,1,7,4,7]
+};
+function caseSticker(key,left,top,tilt){
+ const width=caseWidths[key];
+ const dot=(x,y,colour)=>R(left+x,top+y+round(tilt*(x<width/2?-.5:.5)),1,1,caseInk[colour]);
+ const rect=(x,y,w,h,col)=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++)dot(x+i,y+j,col)};
+ function type(word,x,col){
+  for(const ch of word){
+   const w=ch==='W'?5:3;
+   caseFont[ch].forEach((bits,y)=>{for(let i=0;i<w;i++)if(bits&(1<<(w-1-i)))dot(x+i,2+y,col)});
+   x+=w+1
+  }
+ }
+ if(caseIcons[key]){
+  caseIcons[key].forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]!=='.')dot(x,y,row[x])});
+ }else if(key==='aus'){
+  rect(0,0,18,10,'w');rect(1,1,16,8,'n');
+  for(let i=0;i<7;i++){dot(i+1,1+round(i/2),'w');dot(i+1,4-round(i/2),'w')}
+  rect(1,2,7,1,'r');rect(4,1,1,4,'r');
+  rect(3,6,3,1,'w');rect(4,5,1,3,'w');
+  for(const [x,y] of [[12,2],[10,4],[15,3],[13,5],[12,7]])dot(x,y,'w')
+ }else if(key==='usa'){
+  rect(0,0,17,9,'w');for(let i=0;i<9;i+=2)rect(0,i,17,1,'r');
+  rect(0,0,7,5,'n');for(let y of [1,3])for(let x of [1,3,5])dot(x,y,'w')
+ }else if(key==='check'){
+  for(let i=0;i<7;i++)for(let j=0;j<3;j++)rect(i*2,j*2+2,2,2,(i+j)%2?'w':'k')
+ }else if(key==='fragile'){
+  rect(0,0,width,9,'w');rect(1,1,width-2,7,'r');type('FRAGILE',3,'w')
+ }else if(key==='rowdy'){
+  rect(0,0,width,9,'y');type('ROWDY',2,'k')
+ }else if(key==='one'){
+  rect(0,0,width,9,'w');rect(1,1,width-2,7,'k');type('ONE',2,'w');
+  type('WAY',15,'w');
+  rect(29,4,4,1,'w');for(let i=0;i<3;i++)rect(30+i,2+i,1,5-i*2,'w')
+ }else if(key==='syd'){
+  rect(0,0,width,9,'w');rect(0,0,3,9,'a');type('SYD',4,'n');
+  for(let x of [16,18,19,21])rect(x,1,1,7,'n')
+ }else if(key==='tour'){
+  rect(0,0,width,9,'p');rect(2,0,1,9,'k');rect(13,0,1,9,'k');type('02',5,'k')
+ }else if(key==='united'){
+  R(left,top-1,35,10,cream);R(left+1,top,33,8,K);
+  ampBadge(true,left,top-1)
+ }
+}
+// Shuffle secondary graphics by world position. The same case always gets
+// the same labels, even when the player turns around or retries a jump.
+const caseLabels=['fragile','one','united','rowdy','syd','united','one','tour','rowdy','united','syd','fragile'];
+const caseSpots=['aus','wave','eagle','board','usa','leaf','check','sunset','pick','bolt','smile'];
+function caseLayout(x,y,w,level){
+ let seed=Math.imul(x*1531+y*647+level*4127+9271,2654435761)>>>0;
+ seed^=seed>>>16;
+ const roll=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return floor(seed/4294967296*n)};
+ const lead=caseLabels[roll(caseLabels.length)];
+ const choices=caseSpots.slice(),labels=[lead];
+ let room=w-18-caseWidths[lead];
+ const count=w<92?3:3+roll(2);
+ for(let i=1;i<count;i++){
+  const k=choices.splice(roll(choices.length),1)[0];
+  if(room<caseWidths[k]+4)break;
+  room-=caseWidths[k]+4;
+  labels.splice(roll(labels.length+1),0,k)
+ }
+ const gap=floor(room/(labels.length+1));
+ let pos=9+roll(gap+1);
+ return labels.map(key=>{
+  const width=caseWidths[key];
+  const tilt=['check','board','bolt','pick','smile'].includes(key)?(roll(2)?1:-1):0;
+  const place={key,left:pos,top:width>18?6:5+roll(2),tilt};
+  pos+=width+4+gap;
+  return place
+ })
+}
+function roadCase(x,y,w){
+ const layout=caseLayout(x,y,w,stage);
+ box(0,0,w,19,'#231d38',K,1);
+ R(2,2,w-4,2,'#75738e');R(2,4,w-4,1,'#121029');
+ R(2,15,w-4,2,'#554d6c');R(2,17,w-4,1,'#302640');
+ for(const end of [1,w-7]){
+  R(end,1,6,3,'#bdbad1');R(end,1,5,1,'#fff3cf');
+  R(end,15,6,3,'#908ca9');R(end,15,6,1,'#ded7d6');
+  R(end+1,6,4,7,K);R(end+1,6,4,5,'#878099');R(end+2,8,2,4,'#47405e');R(end+2,7,2,1,cream)
+ }
+ for(const s of layout)caseSticker(s.key,s.left,s.top,s.tilt)
+}
+function casePlatform(x,y,w){
+ layer('case:'+stage+':'+x+':'+y+':'+w,w,19,()=>roadCase(x,y,w),x,y)
 }
 function title(){
  let str='SOUNDCHECK',s=5,w=(str.length*7-1)*s;
@@ -1548,7 +1711,7 @@ function surroundings(){
 }
 function floorTile(p){
  let x=p.x,w=p.w,y=p.y;
- if(!p.floor){amp(x,y,w,true);R(x+3,y,w-6,2,stage==1?gold:aqua);return}
+ if(!p.floor){casePlatform(x,y,w);R(x+3,y,w-6,2,stage==1?gold:aqua);return}
  R(x,y,w,60,'#19132f');R(x,y,w,5,'#ffdc9d');R(x,y+5,w,4,'#b96e78');R(x,y+9,w,3,D);R(x,y+12,w,2,'#5e4265');
  for(let i=max(0,floor((cam-x-40)/32)*32);i<w&&x+i<cam+W+50;i+=32){
  R(x+i,y+1,1,8,D);R(x+i,y+5,25,1,'#ffb86c');
@@ -6077,7 +6240,7 @@ function drawStackFight(){
  stageLights(intro?a.age:a.age+riseTime,a.phase,intro&&a.age<2.3);
  if(a.state==='burst'){stackFinale(a);return}
  for(let p of platforms)if(!p.floor){
-  amp(p.x,p.y,p.w,true);R(p.x+3,p.y,p.w-6,2,aqua)
+  casePlatform(p.x,p.y,p.w);R(p.x+3,p.y,p.w-6,2,aqua)
  }
  if(a.state==='intro'){
   const u=a.age,v=easeStage((u-.45)/1.85);
