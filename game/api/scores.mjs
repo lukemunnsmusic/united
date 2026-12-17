@@ -143,20 +143,6 @@ export default async function handler(req,res) {
     const b=req.body,now=Date.now();
     if(!b || JSON.stringify(b).length>2048) return reject('request');
     if(b.action==='start' && valid(b.player,3)){
-      // One-time removal of the verified QA run, scoped by player, score and start window.
-      if(realm==='live' && b.cleanup==='TEST17-20261217'){
-        const {state,etag}=await read(true);
-        const rows=state.all.filter(r=>r.name==='TEST17' && r.points===6200 && r.player===3 &&
-          state.used[r.id]-lifetime>=Date.parse('2026-12-17T04:54:50Z') &&
-          state.used[r.id]-lifetime<Date.parse('2026-12-17T04:56:00Z'));
-        if(etag && rows.length===1){
-          const keep=r=>r.id!==rows[0].id;
-          state.all=state.all.filter(keep);
-          state.months['2026-12']=state.months['2026-12'].filter(keep);
-          await put(path,JSON.stringify(state),{access:'private',contentType:'application/json',
-            addRandomSuffix:false,allowOverwrite:true,ifMatch:etag});
-        }
-      }
       return res.json({ticket:sign({id:randomUUID(),player:b.player,bonusStage:b.bonusStage===0?0:1,start:now,at:now,stage:0,points:0,notes:0})});
     }
     const run=verify(b.ticket,now);
