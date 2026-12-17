@@ -249,7 +249,7 @@ function amp(x,y,w=78){
 }
 // Road-case decals, drawn at native resolution and cached with their case.
 // Each column is shifted by whole pixels for a slight tilt without blurry type.
-const caseInk={K:'#050509',W:'#fff',g:'#009d53',B:'#154bc2',w:'#fff5de',r:'#ec354b',n:'#19234a',b:'#287ad0',a:'#56ebd5',
+const caseInk={v:'#ff1016',Y:'#fff527',K:'#050509',W:'#fff',g:'#009d53',B:'#154bc2',w:'#fff5de',r:'#ec354b',n:'#19234a',b:'#287ad0',a:'#56ebd5',
  y:'#ffd35b',o:'#ff8246',k:'#100f27',l:'#b6cce9',p:'#f9709e',s:'#805038'};
 const caseIcons={
  // Small flags and tour souvenirs at native resolution.
@@ -363,19 +363,16 @@ const caseIcons={
  ],
  // Lowercase able vinyl, including the black keyline.
  able:[
- '............KKKK.......KKKK...........',
- '...........KKWWK......KKWWK...........',
- '...........KWWWK......KWWWK...........',
- 'KKKKKKKKKK.KWWWKKKKKK.KWWWK.KKKKKKKKK.',
- 'KWWWWWWWWKKKWWWWWWWWKKKWWWKKKWWWWWWWKK',
- 'KWWWWWWWWWKKWWWWWWWWWKKWWWKKWWWWWWWWWK',
- 'KKKKKKKKWWWKWWWKKKKWWWKWWWKWWWKKKKKWWK',
- 'KKWWWWWKWWWKWWWWWWKWWWKWWWKWWWKWWWWWWK',
- 'KWWWWWWKWWWKWWWWWWKWWWKWWWKWWWKWWWWWKK',
- 'KWWKKKKKWWWKWWWKKKKWWWKWWWKWWWKKKKKKKK',
- 'KWWWWWWWWWWKWWWWWWWWWKKWWWKKWWWWWWWWWK',
- 'KKWWWWWWWWKKKWWWWWWWKKKKWWKKKWWWWWWWKK',
- '.KKKKKKKKKK.KKKKKKKKK..KKKK.KKKKKKKKK.'
+ '.........KKKK.....KKKK.........',
+ '.........KWWK.....KWWK.........',
+ 'KKKKKKKKKKWWKKKKKKKWWKKKKKKKKK.',
+ 'KWWWWWWWKKWWWWWWWKKWWKKWWWWWWKK',
+ 'KKKKKKKWWKWWKKKKWWKWWKWWKKKKWWK',
+ 'KKWWWWKWWKWWKWWKWWKWWKWWKWWWWWK',
+ 'KWWKKKKWWKWWKKKKWWKWWKWWKKKKKKK',
+ 'KWWWWWWWWKWWWWWWWWKWWKWWWWWWWWK',
+ 'KKWWWWWWWKWWWWWWWKKWWKKWWWWWWWK',
+ '.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK'
  ],
  leaf:[
  '.....r.....',
@@ -413,17 +410,18 @@ const caseIcons={
  '.wwaaabbbbbww.',
  '...wwwwwwww...'
  ],
- board:[
- '.............wwwww',
- '............waaaaw',
- '.........wwwaaaaw.',
- '......wwwaaaywwww.',
- '...wwwaaaywww.kkw.',
- 'wwwaaaayww.w..kkw.',
- 'waaaywww....wwww..',
- '.wwwww............',
- '...wkkw...........',
- '....ww............'
+ santaCruz:[
+ '....WWWW....',
+ '..WWvvvvWW..',
+ '.WvvvvvvvKW.',
+ '.WvvvvKYYYK.',
+ 'WvvKYYYYKvvW',
+ 'WvYYKKKvYYKW',
+ 'WYKvvKYYYKvW',
+ 'WvvKYYYKKvvW',
+ '.WvYKKvvvvW.',
+ '..WWvvvvWW..',
+ '....WWWW....'
  ],
  bolt:[
  '.....yyyyy','....yyyyy.','...yyyyy..','..yyyyy...','..yyyyyyyy',
@@ -508,7 +506,7 @@ function caseSticker(key,left,top,tilt){
 // Fixed souvenir mixes by world position. Keep the same decals on retries.
 const caseMixes=[
  {
-  273:'aus rowdy wave',418:'board fragile',559:'able leaf',
+  273:'aus rowdy wave',418:'santaCruz fragile',559:'able leaf',
   1007:'syd globe pick',1148:'usa united',1320:'one bolt eagle',
   1817:'smile england iykyk',1958:'crown united sunset',2130:'best wave',
   2617:'brazil check tour',2758:'tape united eagle',2930:'fragile japan ramen',3075:'pick rowdy bolt'
@@ -517,13 +515,13 @@ const caseMixes=[
   915:'tour sunset',935:'ramen japan nrt',1076:'aus united',1248:'globe iykyk smile',
   1697:'crown best',1838:'philippines mnl bolt',2010:'check united pick',
   2155:'lax eagle',2547:'wave fragile',2567:'sin singapore tape',
-  2708:'rowdy brazil sunset',2880:'able board',3317:'united england smile',
+  2708:'rowdy brazil sunset',2880:'able santaCruz',3317:'united england smile',
   3458:'globe one check',3515:'leaf tour',3630:'bolt united aus'
  },{
   273:'usa fragile eagle',418:'tape lhr england',
   1245:'rowdy wave',1265:'sunset united japan',1406:'globe gru brazil',1578:'pick iykyk check',
-  1723:'one leaf',1979:'singapore best',2120:'board syd aus',2292:'tour tape crown',
-  2869:'ramen bolt',2889:'philippines united',3030:'lax smile usa',3202:'wave rowdy board',
+  1723:'one leaf',1979:'singapore best',2120:'santaCruz syd aus',2292:'tour tape crown',
+  2869:'ramen bolt',2889:'philippines united',3030:'lax smile usa',3202:'wave rowdy santaCruz',
   3639:'fragile crown pick',3780:'able check',3952:'eagle one',4097:'japan iykyk',
   4212:'united globe bolt',4437:'tape rowdy',
   // Feedback arena
@@ -539,8 +537,8 @@ function caseLayout(x,y,w,level){
  let pos=8+floor(gap/2)+roll(gap+1);
  return labels.map(key=>{
   const width=caseWidths[key];
-  const tilt=['check','board','bolt','pick','smile'].includes(key)?(roll(2)?1:-1):0;
-  const place={key,left:pos,top:key==='able'?4:width>18?6:5+roll(2),tilt};
+  const tilt=['check','bolt','pick','smile'].includes(key)?(roll(2)?1:-1):0;
+  const place={key,left:pos,top:key==='able'||key==='santaCruz'?4:width>18?6:5+roll(2),tilt};
   pos+=width+gap;
   return place
  })
