@@ -1446,7 +1446,7 @@ function studioWall(){
  for(let i=0;i<3;i++)R(75+i*24,124,1,96,'#41183440');
  R(69,224,77,2,'#ffbf6e');box(124,181,15,6,'#eba758',ink,1);R(126,182,11,1,cream);
  glow(106,100,42,'#ff204550');box(74,91,64,17,'#a11841',ink,2);R(76,93,60,1,'#ff7490');txt('ON AIR',106,96,1,cream,'center',1);
- box(71,147,71,17,'#311d33',trim,1);txt('VOCAL BOOTH',106,152,1,'#ffe8b1');
+ box(71,147,71,17,'#311d33',trim,1);txt('VOCAL',104,152,1,'#ffe8b1','right');txt('BOOTH',108,152,1,'#ffe8b1','left');
  // Control room behind glass
  box(182,113,250,105,wood,ink,3);R(186,117,242,97,ink);
  R(190,121,234,88,grad(121,209,['#492448','#dc6950','#ffba5d']));
@@ -1559,6 +1559,7 @@ function studioLine(age){
 }
 function studioTick(dt){
  if(!dock||arena)return;
+ if(dock.heartTime>0)dock.heartTime=max(0,dock.heartTime-dt);
  if(hero.x>studioStop+34||!hero.ground||hero.y!==ground){
   dock.talk=-1;return
  }
@@ -1568,7 +1569,7 @@ function studioTick(dt){
  }
  dock.talk+=dt;
  if(dock.talk>=giftEnd&&!levelStats.goldHeart){
-  levelStats.goldHeart=true;score+=heartBonus;
+  levelStats.goldHeart=true;score+=heartBonus;dock.heartTime=studioEnd-giftEnd;
   spark(hero.x,hero.y-50,gold,18);spark(hero.x,hero.y-53,cream,7)
  }
  if(dock.talk>=studioEnd)dock.talk=-1
@@ -1638,14 +1639,27 @@ function goldGift(age){
  }
 }
 function studioBubbles(){
+ // Let the reward finish even if the player heads straight back to the dock.
+ if(dock.heartTime>0){
+  const age=studioEnd-giftEnd-dock.heartTime;
+  const lift=easeStage((age-.26)/.41);
+  const x=round(cam)+259,y=round(154-97*lift+34*easeStage((hero.x+150)/90));
+  const size=age<.15?5:4,msg='+'+heartBonus;
+  glow(x,y,90,'#ffb62c66');
+  const top=y-round(3.5*size);
+  for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,4],[-2,3],[2,3]])
+   txt(msg,x+dx,top+dy,size,K,'center',1);
+  txt(msg,x,top+2,size,'#c36525','center',1);
+  txt(msg,x,top,size,age<.1?cream:gold,'center',1);
+  for(const side of [-1,1]){
+   const pulse=sin(9*age+side);
+   star(x+side*(size*15+13),y,5+round(2*pulse),cream);
+   star(x+side*(size*15+23),y-side*9,2-round(pulse),gold)
+  }
+ }
  const a=dock.talk;
  if(a<0)return;
  if(a>giftStart&&a<giftEnd)goldGift(a);
- if(a>=giftEnd&&a<studioEnd-.15){
-  const x=darleneX+52,y=46-round(4*min(1,a-giftEnd));
-  glow(x,y,48,'#f8b63655');label('+'+heartBonus,x,y,2,gold);
-  star(x-43,y+6,3,cream);star(x+43,y+6,3,cream)
- }
  const line=studioLines[studioLine(a)];
  if(!line)return;
  const name=band[sel][0];
