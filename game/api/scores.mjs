@@ -63,9 +63,9 @@ function advance(r,b,now) {
   const meal=b.meal===undefined?0:b.meal;
   const backstage=b.backstage===undefined?0:b.backstage;
   if(!valid(youth,i===0?3:0)||!valid(meal,i===1?3:0)||!valid(backstage,i===2?3:0))return false;
-  // Webby at the van and Karen backstage each award one optional sign-off.
+  // One optional encounter per stage with Webby, Peter or Karen.
   const signOff=b.signOff===undefined?0:b.signOff;
-  if(!valid(signOff,i===0||i===2?1:0))return false;
+  if(!valid(signOff,1))return false;
   const collected=youth+meal+backstage;
   if(collected>0&&cymbals>2)return false;
   const comboPoints=collected*250+(collected===3?1000:0);
