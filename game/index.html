@@ -6590,6 +6590,7 @@ function drawArcade(){
 
 // Tribal Wars / Job's Boil. Both campers use the same ramp, spring and grip physics.
 // Track distance from each camper's own side, then mirror for the right lane.
+const twRounds=5;
 let tribal,tribalBest=0;
 try{tribalBest=+localStorage.tribalBest||0}catch{}
 const TWblue='#59f6ff',TWred='#ff675d',TWink='#210f30',TWjam='#a51739';
@@ -6604,6 +6605,7 @@ function twLane(i){
 function twRound(state){
  Object.assign(tribal,{state,age:0,runners:[twLane(0),twLane(1)],drops:[],pool:[],beat:0,drum:0,winner:-1,spent:0});
  const b=tribal,r=b.runners[1],n=b.wins[0]+b.wins[1];
+ b.round=n+1;
  r.target=103+[-15,14,-9,12,-6][n]+random()*7-3;
  r.delay=[.405,.38,.355,.36,.335][n]+random()*.035;
  r.stumble=n===0?2:n===1?3:n===3?2:-1;
@@ -6724,10 +6726,12 @@ function twCheer(){
 function twBurst(i){
  const b=tribal;
  b.state='splat';b.winner=i;b.wins[i]++;b.age=0;
- const win=b.wins[i]===3;
- b.gain=i?0:1000+b.runners[0].bonus+max(0,500-floor(b.spent*20)*5)+(win?1500:0);
- b.points+=b.gain;
- if(win&&b.points>tribalBest){
+ const finalRound=b.round===twRounds;
+ b.gain=i?0:1000+b.runners[0].bonus+max(0,500-floor(b.spent*20)*5);
+ // The match bonus is independent of who pops the last balloon.
+ b.matchBonus=finalRound&&b.wins[0]>b.wins[1]?1500:0;
+ b.points+=b.gain+b.matchBonus;
+ if(finalRound&&b.points>tribalBest){
   b.record=true;tribalBest=b.points;
   try{localStorage.tribalBest=tribalBest}catch{}
  }
@@ -6772,7 +6776,10 @@ function twTick(dt){
   if(hits.length)twBurst(hits.length===2&&hits[1].x>hits[0].x?1:hits[0].i)
  }else if(b.state==='splat'){
   if(b.age>=2.55){
-   if(b.wins[b.winner]===3)b.state='done';else twRound('count');
+   if(b.round===twRounds){
+    b.state='done';
+    if(b.matchBonus)riff(392)
+   }else twRound('count');
    return
   }
   dt*=b.age<.38?.54:1;
@@ -7014,13 +7021,13 @@ function twScore(){
   const x=i?321:60,col=i?TWred:TWblue;
   box(x,8,163,24,D,col,2);
   txt(i?'RIVAL':band[sel][0],x+11,16,1,col,'left',1);
-  for(let j=0;j<3;j++){
-   const a=x+105+20*j;
+  for(let j=0;j<twRounds;j++){
+   const a=x+76+18*j;
    oval(a,19,7,7,'#503854');oval(a,19,6,6,j<b.wins[i]?gold:'#241633');
    if(j<b.wins[i])star(a,19,3,cream)
   }
  }
- box(232,8,80,24,D,'#f0ad49',2);txt('RD '+(b.winner<0?1+b.wins[0]+b.wins[1]:b.wins[0]+b.wins[1])+'/5',272,16,1,cream,'center',1);
+ box(232,8,80,24,D,'#f0ad49',2);txt('RD '+b.round+'/'+twRounds,272,16,1,cream,'center',1);
 }
 function twHints(){
  const b=tribal,r=b.runners[0],action=coarse?'TAP':'SPACE';
@@ -7037,7 +7044,7 @@ function twHints(){
   cue=r.x>=234?action+' TO DIVE!':(coarse?'KEEP TAPPING':'TAP SPACE')+' TO CLIMB!';
   col=r.x>=234?gold:TWblue
  }
- if(b.state==='count'){cue='FIRST TO 3 POPS WINS';col=gold}
+ if(b.state==='count'){cue=b.round===twRounds?'FINAL ROUND!':'5 ROUNDS / MOST POPS WINS';col=gold}
  box(108,267,328,31,D,col,2);txt(cue,272,279,1,col,'center',1,2);
  if(b.state==='run'){
   box(13,267,86,31,D,TWblue,1);txt('SCORE',56,272,1,cream);txt(b.points,56,284,1,gold,'center',1);
@@ -7084,17 +7091,17 @@ function drawTribal(){
   controls(false,true);
   primary(239,coarse?'TAP TO RUN':'SPACE  RUN',twBegin,176);
   R(0,271,W,35,'#110b28f5');
-  txt('POP THE CUSTARD BALLOON FIRST!',272,277,1,gold,'center',1,2);
+  txt('5 ROUNDS / POP THE CUSTARD BALLOON!',272,277,1,gold,'center',1,2);
   txt(coarse?'TAP ON THE TRAMPOLINE / KEEP TAPPING TO CLIMB':'SPACE ON THE TRAMPOLINE / TAP SPACE TO CLIMB',272,291,1,cream,'center',1);
   button(0,38,W,268,twBegin);return
  }
  if(s==='paused'||s==='done'){
-  const done=s==='done',win=b.wins[0]===3;
+  const done=s==='done',win=b.wins[0]>b.wins[1];
   R(0,0,W,H,'#150926ac');twTitle();box(133,77,278,188,D,win?gold:TWblue,2);
   label(done?win?'YOU WIN!':'RIVAL WINS!':'PAUSED',272,94,2,win?gold:cream);
   label(b.wins[0]+' : '+b.wins[1],272,119,3,cream);
-  txt(b.points+' PTS',272,151,1,TWblue,'center',1);
-  txt(done?b.record?'NEW CABINET RECORD!':'BEST '+tribalBest:'FIRST TO 3 POPS WINS',272,170,1,gold,'center',1);
+  txt(b.points+' PTS'+(done&&win?' / INCL. 1500 WIN BONUS':''),272,151,1,TWblue,'center',1);
+  txt(done?b.record?'NEW CABINET RECORD!':'BEST '+tribalBest:'5 ROUNDS / MOST POPS WINS',272,170,1,gold,'center',1);
   primary(191,done?'REPLAY':'RESUME',twBegin,162);secondary(231,'BACK TO ARCADE',twBack);
   controls(false,true);return
  }
@@ -7104,7 +7111,7 @@ function drawTribal(){
    const color=b.winner?TWred:TWblue;
    box(150,165,244,54,D,color,2);label(b.winner?'RIVAL POP!':'YOU POPPED IT!',272,175,2,color);
    label(b.winner?'SPLAT!':'+'+b.gain,272,196,2,gold);
-   label(b.wins[b.winner]===3?'GAME. SET. SPLAT!':'FIRST TO 3 POPS WINS',272,276,1,cream)
+   label(b.round===twRounds?'GAME. SET. SPLAT!':'ROUND '+(b.round+1)+' UP NEXT',272,276,1,cream)
   }
   controls(false,true);return
  }
