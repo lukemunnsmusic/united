@@ -537,7 +537,7 @@ function caseLayout(x,y,w,level){
  return labels.map(key=>{
   const width=caseWidths[key];
   const tilt=['check','board','bolt','pick','smile'].includes(key)?(roll(2)?1:-1):0;
-  const place={key,left:pos,top:key==='able'?5:width>18?6:5+roll(2),tilt};
+  const place={key,left:pos,top:key==='able'?4:width>18?6:5+roll(2),tilt};
   pos+=width+gap;
   return place
  })
