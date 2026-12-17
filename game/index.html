@@ -5094,7 +5094,9 @@ const games=['marty','joel','michael','luke'];
 const arcadeX=1900,course=2160,sector=720;
 let room,race,peakBest=0;
 try{peakBest=+localStorage.peakBest||0}catch{}
-function byArcade(){return mode==='play'&&stage===1&&abs(hero.x-arcadeX)<84}
+function byArcade(){
+ return mode==='play'&&stage===1&&hero.ground&&hero.y===ground&&abs(hero.x-arcadeX)<84
+}
 function arcadeFront(){
  const x=arcadeX;
  glow(x,192,76,'#d232ffa8');
@@ -5118,6 +5120,7 @@ function arcadePrompt(){
  button(158,36,228,42,()=>enterArcade());button(arcadeX-cam-68,151,136,97,()=>enterArcade())
 }
 function enterArcade(direct=false){
+ if(!direct&&!byArcade())return;
  clearKeys();room={direct,x:214,walk:0,f:1};mode='arcade';riff(392);
  if(direct)document.title='Peak Hour | UNITED Arcade'
 }
