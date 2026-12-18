@@ -70,6 +70,13 @@ SEO_ORG_DESCRIPTION = "Independent Christian worship project led by Luke Munns, 
 # Never add font files to this public repo.
 ADOBE_KIT = "jcd6pcn"  # Adobe Fonts web project "UNITED Nights website" on Luke's Adobe account
 
+# Google Analytics 4 (UNITED Nights account, property unitednights.com) and Meta Pixel
+# (UNITED Nights Pixel, United Nights business). Added to every page head except /release.
+GA4_ID = "G-FSNE84CPV3"
+META_PIXEL_ID = "1176818291751147"
+TRACKING_HEAD = '<!-- Google Analytics (GA4) -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-FSNE84CPV3"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\'G-FSNE84CPV3\');</script>\n<!-- Meta Pixel -->\n<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version=\'2.0\';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,\'script\',\'https://connect.facebook.net/en_US/fbevents.js\');fbq(\'init\',\'1176818291751147\');fbq(\'track\',\'PageView\');</script>\n<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1176818291751147&amp;ev=PageView&amp;noscript=1"></noscript>\n'
+
+
 NAV = [("HOME", "/"), ("STORIES", "/stories"), ("GAME", "https://game.unitednights.com/"), ("CONTACT", "/contact")]
 IG_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zM12 0C8.7 0 8.3 0 7.1.1 2.7.3.3 2.7.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.2 4.4 2.6 6.8 7 7 1.2.1 1.6.1 4.9.1s3.7 0 4.9-.1c4.4-.2 6.8-2.6 7-7 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.2-4.4-2.6-6.8-7-7C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg>'
 CARET_L = '<svg viewBox="0 0 9 16" aria-hidden="true"><polyline points="7.3,14.7 2.5,8 7.3,1.2"/></svg>'
@@ -151,7 +158,7 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
     doc = f"""<!doctype html>
 <html lang="en-AU">
 <head>
-{hero_head}<meta charset="utf-8">
+{TRACKING_HEAD}{hero_head}<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {seo_head(path, title, desc, og, url, published, author, headline)}{font}
 <link rel="icon" href="https://unitednights.com/assets/favicon.webp">
