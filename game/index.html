@@ -9745,8 +9745,8 @@ const able=(()=>{
  const stairY=n=>172-stepRise*n;
  const stairPoint=n=>[stairX+stepRun*(perFlight-abs(perFlight-n)),stairY(n)];
  // One reversible path for both directions. Only the flights move the camera.
- const landingWidth=41,walkOut=landingWidth-11;
- const approach=.16,flightTime=1.12,crossTime=.27,pivotTime=.08,doorTime=.4;
+ const landingWidth=41,walkOut=15;
+ const approach=.16,flightTime=1.12,crossTime=.135,pivotTime=.08,doorTime=.4;
  const midStart=approach+flightTime,pivot=midStart+crossTime,turnBack=pivot+pivotTime;
  const upperStart=turnBack+crossTime,upperEnd=upperStart+flightTime,climbSeconds=upperEnd+doorTime;
  function stairPose(q){
