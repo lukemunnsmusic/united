@@ -9575,16 +9575,18 @@ const able=(()=>{
  glyph['[']=[7,4,4,4,4,4,7];
  glyph[']']=[28,4,4,4,4,4,28];
  const lines=[
-  ["Joel","We're on national television tomorrow. What are we playing?"],
+  ["Joel","Guys, we're on national television tomorrow. What are we playing?"],
   ["Marty","One I Want..."],
   ["Luke","OK. One, two, three..."],
-  ["Marty","Hang on. Can we play Not Too Far?"],
+  ["Marty","Hang on. Can we play 'Not Too Far'?"],
   ["Luke","When did we write that one?"],
   ["Marty","We didn't. I wrote it this arvo."],
   ["Joel","Marty. We're on Channel [V] tomorrow."],
   ["Chissy","Have you finished the lyrics?"],
-  ["Marty","Nope, but it will be OK."]
+  ["Marty","Not yet... but I promise it'll all be OK."]
  ];
+ const martyPause=.75;
+ const pausing=()=>page===lines.length-1&&age<martyPause;
  const countPage=2,countLead=.46,countBeat=.43;
  const countWords=['OK.','OK. One,','OK. One, two,',lines[countPage][1]];
  let stickCount=0;
@@ -9679,6 +9681,8 @@ const able=(()=>{
    standUp();inside.x=tvX;inRoom=true;stepNo=1;loadTrack(1);cuePhoto(0);change('tv')
  };
  function advance(){
+   // An early Next reveals the rest of Marty's reply before closing the scene.
+   if(pausing()){age=martyPause;return}
    if(++page>=lines.length){listen();air()}else{
     age=0;stickCount=0;
     if(page!==countPage&&page!==countPage+1)tone(540,.065,'triangle',.09)
@@ -9734,7 +9738,7 @@ const able=(()=>{
       // Three dry stick clicks. Marty cuts in on the missing fourth click.
       if(stickCount<3&&age>=countLead+stickCount*countBeat){knock();stickCount++}
       if(age>=countLead+3*countBeat)advance()
-    }else if(age>max(1.72,.92+lines[page][1].length*.057))advance()
+    }else if(age>max(1.72,.92+lines[page][1].length*.057)+(page===lines.length-1?martyPause:0))advance()
    }
    if(state==='count'){if(idx<4&&age>=.13+idx*.48){knock();idx++}if(age>=2.1){deck();play()}}
    if(playing)motion+=dt;meter();
@@ -10244,7 +10248,7 @@ const able=(()=>{
    const [x,y]=mine?[a.x,a.y]:seats[k];const hue=band[k][4];chip(x,y-(mine?72:82),actorNames[k],hue);
    R(0,256,W,50,ink);R(0,256,W,2,hue);
    txt(actorNames[k],13,265,1,hue,'left',1);
-   const words=page===countPage?countWords[stickCount]:s;
+   const words=page===countPage?countWords[stickCount]:pausing()?'Not yet...':s;
    txt(words.toUpperCase(),13,282,1,cream,'left',1);
    txt('NEXT >',529,282,1,warm,'right',1);
    box(485,6,52,17,ink,warm,1);txt('SKIP',511,11,1,warm,'center',1);
