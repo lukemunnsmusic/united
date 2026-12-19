@@ -154,7 +154,9 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
     font = f'\n<link rel="stylesheet" href="https://use.typekit.net/{ADOBE_KIT}.css">' if ADOBE_KIT else ""
     hero_head = "<link rel=\"preconnect\" href=\"https://www.youtube.com\">\n<link rel=\"preconnect\" href=\"https://www.google.com\">\n<link rel=\"preconnect\" href=\"https://i.ytimg.com\">\n<link rel=\"preconnect\" href=\"https://s.ytimg.com\">\n<script src=\"https://www.youtube.com/iframe_api\" async></script>\n" if path == "/" else ""
     hero_bootstrap = "<script>(function(){\n  var root=document.documentElement;\n  root.classList.add('nights-motion','hero-wait');\n  var started=false;\n  window.startUnitedHero=function(){\n    if(started) return;\n    started=true;\n    root.classList.remove('hero-wait');\n    root.classList.add('hero-started');\n    window.dispatchEvent(new Event('united-hero-start'));\n  };\n  window.setTimeout(window.startUnitedHero,2500);\n})();</script>" if path == "/" else "<script>document.documentElement.classList.add('nights-motion');</script>"
-    early_iframe = "<iframe id=\"hero-background\" src=\"https://www.youtube.com/embed/hqK0pqV-c9c?enablejsapi=1&autoplay=1&mute=1&loop=1&playlist=hqK0pqV-c9c&controls=0&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&cc_load_policy=0&fs=0\" title=\"\" aria-hidden=\"true\" tabindex=\"-1\" loading=\"eager\" fetchpriority=\"high\" allow=\"autoplay; encrypted-media\"></iframe>" if path == "/" else ""
+    early_iframe = "<iframe id=\"hero-background\" src=\"https://www.youtube.com/embed/hqK0pqV-c9c?enablejsapi=1&autoplay=1&mute=1&loop=1&playlist=hqK0pqV-c9c&controls=0&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&cc_load_policy=0&fs=0\" title=\"\" aria-hidden=\"true\" tabindex=\"-1\" loading=\"eager\" fetchpriority=\"high\" allow=\"autoplay; encrypted-media\"></iframe>\n" if path == "/" else ""
+    soundcheck_css = '<link rel="stylesheet" href="/assets/soundcheck.css">\n' if path == "/" else ""
+    body_class = "home" if path == "/" else theme
     doc = f"""<!doctype html>
 <html lang="en-AU">
 <head>
@@ -164,10 +166,9 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
 <link rel="icon" href="https://unitednights.com/assets/favicon.webp">
 {hero_bootstrap}
 <link rel="stylesheet" href="/assets/site.css">
-</head>
-<body class="{theme}{' home' if path == '/' else ''}">
-{early_iframe}
-<header class="site-head">
+{soundcheck_css}</head>
+<body class="{body_class}">
+{early_iframe}<header class="site-head">
   <div class="row">
     <a class="logo" href="/" aria-label="UNITED Nights home"><img src="{HEAD_LOGO}" alt="UNITED Nights" width="210" height="42"></a>
     <nav aria-label="Site">{nav}<a class="ig" href="{IG}" aria-label="Instagram" target="_blank" rel="noopener">{IG_SVG}</a></nav>
@@ -265,7 +266,7 @@ def home():
   </div>
   <a class="scroll-cue" href="#introduction" aria-label="Scroll to introduction"><span aria-hidden="true"></span></a>
 </section>
-<section class="intro fine-divider" id="introduction"><div class="frame"><div class="col c-main">
+<section class="intro" id="introduction"><div class="frame"><div class="col c-main">
   <h2><strong>A new chapter. A new BEGINNING. A new SOUND. </strong></h2>
   <p>For many of us, <strong>the UNITED story began with young people gathering</strong> - powerful prayer meetings, loud and passionate praise, intimate moments of worship - hands raised and hearts abandoned.</p>
   <p>A generation hungry and desperate for <strong>the tangible presence of God</strong>, lifting up the name of Jesus with one heart, one voice and one sound.</p>
@@ -278,6 +279,18 @@ def home():
   <p><strong>JOIN US ON THE JOURNEY.</strong></p>
   <p><strong>COME WITH US ON A NEW ADVENTURE.</strong></p>
 </div></div></section>
+<section id="game" aria-labelledby="soundcheck-heading">
+  <div class="soundcheck">
+    <div class="soundcheck-copy">
+      <h2 id="soundcheck-heading"><img src="/assets/soundcheck-title.png" width="456" height="88" loading="lazy" alt="UNITED Soundcheck"></h2>
+      <p>It’s the early 2000s, and you’re late for soundcheck.</p>
+      <a class="soundcheck-play" href="https://game.unitednights.com/" aria-label="Play game, UNITED Soundcheck">
+        <img src="/assets/soundcheck-play.png" width="134" height="16" loading="lazy" alt="Play game">
+      </a>
+    </div>
+    <img class="soundcheck-band" src="/assets/soundcheck-band.png" width="392" height="212" loading="lazy" alt="Michael, Marty, Luke and Joel racing through Sydney with their instruments in the pixel art game">
+  </div>
+</section>
 <section class="bleed join dark">
   <div class="media" aria-hidden="true"><img src="https://unitednights.com/assets/join-background.webp" alt="" loading="lazy"></div><div class="shade"></div>
   <div class="frame" style="width:100%">
@@ -380,7 +393,7 @@ def search_files():
     xml += "".join(f"  <url><loc>{e(url)}</loc></url>\n" for url in urls)
     xml += "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(xml, encoding="utf-8")
-    (ROOT / "robots.txt").write_text("User-agent: *\nAllow: /\n\nSitemap: https://unitednights.com/sitemap.xml\n", encoding="utf-8")
+    (ROOT / "robots.txt").write_text("User-agent: *\nAllow: /\nDisallow: /release\n\nSitemap: https://unitednights.com/sitemap.xml\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
