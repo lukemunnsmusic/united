@@ -9591,6 +9591,7 @@ const able=(()=>{
  let stickCount=0;
  const defaultVolume=.5;
  const player=new Audio();player.preload='none';let track=1,vol=defaultVolume,eq=[0,0,0],graph,err='',tempo=0,motion=0,age=0,page=0,secs=0,idx=0,slide=0,elapsedSlide=0,started=false,playing=false,inRoom=false;
+ let talkAvailable=false;
  let renderedSlide=-1,tvButtons=null;
  let state='yard',stepNo=0,going=false,flash=0,toast='',toastT=0,focus=0,level=[0,0],duck=0,picReady=false;
  const warm='#ffdf8f',ice='#83ede6',ink='#141227',paper='#ffefd0',rose='#fb7565';
@@ -9681,7 +9682,7 @@ const able=(()=>{
  }
  function openRoom(){
   setup();if(!inRoom)resetVolume();
-  standUp();started=false;change('arrival');page=0;cuePhoto(0);inRoom=true;toastT=0;idx=0;loadTrack(1);
+  standUp();started=false;talkAvailable=true;change('arrival');page=0;cuePhoto(0);inRoom=true;toastT=0;idx=0;loadTrack(1);
   A.found=true;try{localStorage.ableTapes='yes'}catch{}
  }
  // This unranked preview opens the actual TV without starting music or marking the room found.
@@ -9689,6 +9690,11 @@ const able=(()=>{
    if(!A.practice)return;
    resetVolume();standUp();inside.x=tvX;inRoom=true;stepNo=1;loadTrack(1);cuePhoto(0);change('tv')
  };
+ function startTalk(){
+   if(state!=='listen'||!talkAvailable||inside.y!==feet)return;
+   talkAvailable=false;clearKeys();inside.target=inside.then=null;inside.stride=0;
+   page=0;stickCount=0;toastT=0;change('talk')
+ }
  function advance(){
    if(++page>=lines.length){listen();air()}else{
     age=0;stickCount=0;
@@ -9706,7 +9712,7 @@ const able=(()=>{
  };
  function deck(){clearKeys();drag=-1;clicker();change('deck');if(playing)earn('ableTape');focus=0;toastT=0}
  function watch(){clearKeys();inside.target=inside.then=null;change('tv');elapsedSlide=0;tone(700,.14,'noise',.06)}
- function cut(){clearKeys();inside.target=inside.then=null;if(state==='tv'||state==='deck'){change('listen');toastT=0;clicker();cashIn()}else if(state==='arrival'||state==='talk'||state==='count'){started=false;listen()}else if(state==='yard'&&stepNo>0){dir=-1;ending=false}else if(state==='listen'){player.pause();inRoom=false;change('yard');ending=false;stepNo=1;dir=-1}else leave()}
+ function cut(){clearKeys();inside.target=inside.then=null;if(state==='tv'||state==='deck'){change('listen');toastT=0;clicker();cashIn()}else if(state==='arrival'||state==='talk'||state==='count'){if(state==='count')started=false;listen()}else if(state==='yard'&&stepNo>0){dir=-1;ending=false}else if(state==='listen'){player.pause();inRoom=false;change('yard');ending=false;stepNo=1;dir=-1}else leave()}
  A.key=k=>{
    if(k==='KeyF')return full();
    if(k==='KeyM'){toggleSound();mix();if(!sound)player.pause();else if(started&&inRoom&&!['talk','count'].includes(state))play();return}
@@ -9941,7 +9947,7 @@ const able=(()=>{
    if(state==='arrival'){
     let f=easeStage(clamp((age-.22)/.85,0,1));a.x=doorAt+31*f;a.y=159+(feet-159)*f;
     a.stride=f<1?age*15:0;
-    if(age>1.16){change('talk');a.y=feet;a.stride=0}
+    if(age>1.16)listen()
     return
    }
    if(state!=='listen')return;
@@ -9977,7 +9983,7 @@ const able=(()=>{
     say('LAST SLICE   +500   /   SCORE  '+score)
   }
  }
- const nearby=()=>{let x=inside.x;return abs(x-deckX)<=49?'tape':x<=72?'exit':x>=475?'tv':abs(x-pizzaX)<=39&&!levelStats.pizza?'pizza':''};
+ const nearby=()=>{let x=inside.x;return abs(x-deckX)<=49?'tape':x<=72?'exit':x>=475?'tv':abs(x-pizzaX)<=39&&!levelStats.pizza?'pizza':talkAvailable&&x<deckX?'talk':''};
  function exploreKey(k){
   if(k==='KeyT')return interact('tv');
   if(k==='KeyR'){player.pause();openRoom();return}
@@ -9987,7 +9993,9 @@ const able=(()=>{
   if(k==='Space'&&inside.y===feet){inside.vy=-277;tone(300,.11,'triangle',.10,0,560);return}
   if(k==='ArrowUp'||k==='KeyW'||k==='KeyX'||k==='Enter'||k==='KeyJ'){
    if(inside.y!==feet)return;
-   const n=nearby();if(n)interact(n);else if(levelStats.pizza&&abs(inside.x-pizzaX)<=39){if(clock-bite>2.7)say('NOT EVEN A CRUST LEFT')}else say('WALK TO THE FOUR TRACK')
+   const n=nearby();
+   if(n==='talk'){if(k==='KeyX')startTalk();return}
+   if(n)interact(n);else if(levelStats.pizza&&abs(inside.x-pizzaX)<=39){if(clock-bite>2.7)say('NOT EVEN A CRUST LEFT')}else say('WALK TO THE FOUR TRACK')
   }
  }
  function cable(pts,col='#1d142d',width=2){
@@ -10094,12 +10102,41 @@ const able=(()=>{
   }
   for(let u of [4,w-10])R(x+u,y+h,6,3,K)
  }
+ function bassPedals(){
+   // Two loose stompboxes, with a short patch lead between the side jacks.
+   const metal='#c9c4bb',red='#cc343d',x=364,y=201;
+   oval(x+14,y+22,17,3,'#27142da8');oval(405,224,10,2,'#27142da8');
+   cable([390,211,394,211,394,217,397,217,397,211,400,211],K,2);
+   // Big Muff: brushed silver case, three black dials, red stripe and footswitch.
+   box(x,y,27,23,'#746776',K,1);R(x+1,y+1,25,18,metal);R(x+2,y+1,23,1,cream);
+   R(x+2,y+7,23,10,'#262032');R(x+2,y+8,23,2,red);
+   for(let j=0;j<3;j++){
+    const u=x+5+8*j;box(u-2,y+2,5,5,K,K,1);R(u+j-1,y+2,1,2,cream)
+   }
+   // Hand-letter the four tiny capitals on the faceplate.
+   for(let i=0;i<5;i++){
+    const v=y+10+i;
+    const row=['10001010101110111','11011010101000100','10101010101100110','10001010101000100','10001011101000100'][i];
+    for(let j=0;j<row.length;j++)if(row[j]==='1')R(x+5+j,v,1,1,'#ff886c')
+   }
+   R(x+3,y+17,5,1,red);R(x+19,y+17,5,1,red);R(x+4,y+20,19,1,'#a79690');
+   oval(x+13,y+17,3,2,K);oval(x+13,y+17,2,1,metal);R(x+12,y+16,2,1,cream);
+   R(x-2,y+10,3,3,K);R(x+26,y+10,3,3,K);
+   // Ivory tuner, black rubber tread and LED pitch display.
+   box(398,202,15,23,'#857786',K,1);R(399,203,13,18,'#fff0cf');
+   R(400,204,11,8,K);R(404,205,3,1,ice);R(404,206,1,3,ice);R(405,207,2,1,ice);R(405,209,2,1,ice);
+   for(let d of [-4,-2,0,2,4])R(405+d,210,1,1,d?'#ff6254':'#72ff84');
+   R(400,214,11,7,ink);for(let v of [215,217,219])R(401,v,9,1,'#575263');
+   R(411,210,4,3,K);R(414,211,3,1,metal)
+ }
  function furnishing(){
    rug(102,147,359,57);rug(52,192,434,76);
    cable([90,155,74,182,91,192,147,202,117,224,141,230,211,226,235,217,270,218]);
-   cable([404,165,434,192,419,211,367,213,345,237,305,224]);
+   cable([404,165,434,192,419,211,413,211]);
+   cable([364,212,353,212,345,237,305,224]);
    cable([188,160,177,177,205,190,222,189,236,198,274,210]);
    shadeLamp(89,163);shadeLamp(443,163);ampCab(113,123,false);ampCab(366,100,true);
+   bassPedals();
    // Oversized two-row pedalboard and patch cords.
    box(84,204,90,25,'#332945',K,2);R(85,228,88,2,'#9286a0');
    for(let i=0;i<14;i++){
@@ -10169,6 +10206,36 @@ const able=(()=>{
    for(let j=0;j<9;j++)R(519,101+j*3,5,1,ink);
    R(520,136,3,2,ice)
  }
+ // Draw the same count-in for the player on the rug or Luke behind the kit.
+ function countingIn(){return state==='talk'&&page===countPage}
+ function lukeCount(x,y,scale,face){
+  sprite(x,y,3,scale,0,false,face,false,true);
+  const lift=clamp(age/.32,0,1),beatTime=age-countLead-(stickCount-1)*countBeat;
+  const impact=stickCount>0&&beatTime<.075;
+  // Rebound after the third click and hold the sticks apart for Marty's interruption.
+  const phase=clamp((beatTime-.075)/(countBeat-.075),0,1);
+  const swing=!stickCount?clamp((countLead-age)/.2,0,1):
+    sin(PI*(stickCount===3?min(phase,.5):phase));
+  const spread=impact?0:.25+.75*swing;
+  const bob=round(.6+.6*sin(clock*3+3));
+  c.save();c.translate(round(x),round(y));c.scale(scale*face,scale);c.translate(0,-bob);
+  for(const d of [-1,1]){
+   const ex=d*(12+round(3*lift)),ey=-17-round(9*lift);
+   const hx=d*round(11+lift*(2+3*spread)),hy=round(-12-24*lift);
+   const skin=d<0?'#ed9f70':'#ffc18f';
+   line(6*d-3,-25,ex-3,ey-3,K,7);line(ex-3,ey-3,hx-3,hy-3,K,7);
+   line(6*d-2,-24,ex-2,ey-2,d<0?band[3][6]:band[3][5],5);
+   line(ex-2,ey-2,hx-2,hy-2,skin,5);
+   const angle=-.43+lift*(1.23-.64*spread),dx=-d*sin(angle),dy=-cos(angle);
+   const tipX=hx+round(dx*20),tipY=hy+round(dy*20);
+   const tailX=hx-round(dx*4),tailY=hy-round(dy*4);
+   line(tailX-1,tailY-1,tipX-1,tipY-1,K,3);
+   line(tailX,tailY,tipX,tipY,'#ffcb7d');R(tipX-1,tipY-1,2,2,cream);
+   box(hx-3,hy-2,7,6,skin,K,1);R(hx-2,hy-1,4,1,'#ffe2ad')
+  }
+  if(impact){star(0,-49,4,gold);star(0,-49,2,cream)}
+  c.restore()
+ }
  function backline(){
   // Use the game's own band sprites and instrument art. The selected player
   // owns the vacant part and stays on the playable foreground plane.
@@ -10177,7 +10244,8 @@ const able=(()=>{
    for(let k of [-1,1])line(x+6*k,y-16,x+10*k,y,K,3);
    box(x-13,y-18,27,7,'#ad604a',K,1);
    if(i!==sel){
-    if(i===3)sprite(x,y-2,i,1.25,0,false,1,false,'arcade');
+    if(i===3&&countingIn())lukeCount(x,y-2,1.25,1);
+    else if(i===3)sprite(x,y-2,i,1.25,0,false,1,false,'arcade');
     else sprite(x,y-2,i,1.25,0,false,d);
    }else if(i!==3){
     line(x-6,y,x+5,y-21,K,2);line(x+10,y,x+5,y-21,K,2);
@@ -10246,13 +10314,14 @@ const able=(()=>{
   if(walkY<206){sprite(a.x,walkY,sel,1,a.stride,false,a.face,false,'arcade');recorder()}
   else{
    recorder();oval(round(a.x),feet+1,16,3,'#261535a9');
-   sprite(a.x,walkY,sel,1,a.stride,walkY<feet,a.face,false,'arcade')
+   if(sel===3&&countingIn())lukeCount(a.x,walkY,1,a.face);
+   else sprite(a.x,walkY,sel,1,a.stride,walkY<feet,a.face,false,'arcade')
   }
   if(bite>=0&&clock-bite<1.4)snack(clock-bite);
   if(state==='arrival'&&age<.35){c.save();c.globalAlpha=1-age/.35;R(0,0,W,H,ink);c.restore()}
   if(state==='talk'){
    const [who,s]=lines[page],k=actorNames.indexOf(who.toUpperCase()),mine=k===sel;
-   const [x,y]=mine?[a.x,a.y]:seats[k];const hue=band[k][4];chip(x,y-(mine?72:82),actorNames[k],hue);
+   const [x,y]=mine?[a.x,a.y]:seats[k];const hue=band[k][4];chip(x,y-(mine?72:82)-(countingIn()?14:0),actorNames[k],hue);
    R(0,256,W,50,ink);R(0,256,W,2,hue);
    txt(actorNames[k],13,265,1,hue,'left',1);
    const words=page===countPage?countWords[stickCount]:s;
@@ -10263,20 +10332,25 @@ const able=(()=>{
   }
   if(state==='count'){chip(deckX,149,idx?'I '.repeat(idx).trim():'READY',ice);return}
   if(state!=='listen')return;
-  const n=nearby(),active=n==='tape',pulse=round(sin(clock*4));
+  const n=nearby(),active=n==='tape',canTalk=n==='talk'&&a.y===feet,pulse=round(sin(clock*4));
   if(toastT>0){let w=toast.length*7+16;box(272-w/2,5,w,19,ink,warm,1);txt(toast,272,11,1,warm,'center',1)}
   if(active)chip(deckX,171+pulse,levelStats.ableTape?'X  4TRAK':'X  4TRAK +3000',gold);
   else{for(let j=0;j<5;j++)R(deckX-4+j,174+j+pulse,9-2*j,1,gold)}
   if(n==='tv')chip(486,68+pulse,levelStats.ableTV?'X  TV':'X  TV +2000',ice);
+  if(canTalk){
+   chip(a.x,177+pulse,coarse?'TAP TO TALK':'X / TALK',gold);
+   button(a.x-48,169,96,35,startTalk)
+  }
   if(n==='exit')chip(43,105,'X  STAIRS');
   if(n==='pizza')chip(462,184,'X  EAT  +500');
   if(!n&&!levelStats.pizza&&!a.stride&&a.y===feet&&age<4)chip(a.x,a.y-69,'P1',band[sel][4]);
   R(0,269,W,37,ink);R(0,269,W,1,'#b38891');R(0,270,W,1,'#4b3653');
   txt(actorNames[sel],12,277,1,band[sel][4],'left',1);
   txt('SCORE  '+score,78,277,1,warm,'left',1);
-  txt(playing?'PLAYING   /   '+names[track].toUpperCase()+'   '+time(player.currentTime):started?'TAPE PAUSED':'WALK TO THE FOUR TRACK',12,290,1,cream,'left',1);
+  txt(playing?'PLAYING   /   '+names[track].toUpperCase()+'   '+time(player.currentTime):started?'TAPE PAUSED':canTalk?'ABLE REHEARSAL ROOM':'WALK TO THE FOUR TRACK',12,290,1,cream,'left',1);
   txt(coarse?'TAP TO WALK':'MOVE  A D     JUMP  SPACE',306,277,1,paper,'center',1);
-  txt('X  /  USE',306,290,1,warm,'center',1);
+  txt(canTalk?(coarse?'TAP TO TALK':'X  /  TALK'):'X  /  USE',306,290,1,warm,'center',1);
+  if(canTalk)button(254,285,104,21,startTalk);
   box(412,276,59,23,ink,ice,1);txt('4TRAK',441,284,1,ice,'center',1);
   box(476,276,61,23,ink,warm,1);txt('STAIRS',507,284,1,warm,'center',1);
   button(407,271,66,35,()=>interact('tape'));button(474,271,70,35,()=>interact('exit'));
