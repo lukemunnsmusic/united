@@ -9590,7 +9590,8 @@ const able=(()=>{
  const countPage=2,countLead=.46,countBeat=.43;
  const countWords=['OK.','OK. One,','OK. One, two,',lines[countPage][1]];
  let stickCount=0;
- const player=new Audio();player.preload='none';let track=1,vol=.78,eq=[0,0,0],graph,err='',tempo=0,motion=0,age=0,page=0,secs=0,idx=0,slide=0,elapsedSlide=0,started=false,playing=false,inRoom=false;
+ const defaultVolume=.5;
+ const player=new Audio();player.preload='none';let track=1,vol=defaultVolume,eq=[0,0,0],graph,err='',tempo=0,motion=0,age=0,page=0,secs=0,idx=0,slide=0,elapsedSlide=0,started=false,playing=false,inRoom=false;
  let renderedSlide=-1,tvButtons=null;
  let state='yard',stepNo=0,going=false,flash=0,toast='',toastT=0,focus=0,level=[0,0],duck=0,picReady=false;
  const warm='#ffdf8f',ice='#83ede6',ink='#141227',paper='#ffefd0',rose='#fb7565';
@@ -9606,6 +9607,7 @@ const able=(()=>{
    const gain=audio.createGain(),split=audio.createChannelSplitter(2),buf=new Float32Array(1024);
    const meters=[0,1].map(i=>{let an=audio.createAnalyser();an.fftSize=1024;split.connect(an,i);return an});
    const source=audio.createMediaElementSource(player);source.connect(filters[0]);filters[0].connect(filters[1]);filters[1].connect(filters[2]);filters[2].connect(gain);gain.connect(split);gain.connect(audio.destination);
+   gain.gain.value=sound?vol:0;
    graph={gain,filters,meters,buf};player.volume=1;mix()
  }
  function mix(){
@@ -9671,14 +9673,22 @@ const able=(()=>{
   inRoom=false;player.pause();clearKeys();cutBand();hero.v=0;hero.inv=max(hero.inv,1.35);hero.buffer=0;mode='play';overlay.hidden=true;buttons=[];render()
  }
  function stairs(){if(ending)return;unlock();clicker();if(stepNo>=1&&dir===0){ending=true;age=0;return}dir=1}
+ function resetVolume(){
+  vol=defaultVolume;
+  if(graph){
+   graph.gain.gain.cancelScheduledValues(audio.currentTime);
+   graph.gain.gain.setValueAtTime(sound?vol:0,audio.currentTime)
+  }else player.volume=sound?vol:0
+ }
  function openRoom(){
-  setup();standUp();started=false;change('arrival');page=0;cuePhoto(0);inRoom=true;toastT=0;idx=0;loadTrack(1);
+  setup();if(!inRoom)resetVolume();
+  standUp();started=false;change('arrival');page=0;cuePhoto(0);inRoom=true;toastT=0;idx=0;loadTrack(1);
   A.found=true;try{localStorage.ableTapes='yes'}catch{}
  }
  // This unranked preview opens the actual TV without starting music or marking the room found.
  A.previewTV=()=>{
    if(!A.practice)return;
-   standUp();inside.x=tvX;inRoom=true;stepNo=1;loadTrack(1);cuePhoto(0);change('tv')
+   resetVolume();standUp();inside.x=tvX;inRoom=true;stepNo=1;loadTrack(1);cuePhoto(0);change('tv')
  };
  function advance(){
    // An early Next reveals the rest of Marty's reply before closing the scene.
@@ -10345,7 +10355,7 @@ const able=(()=>{
     box(x-10,y-7,21,17,col,ink,1);R(x-9,y+1,19,1,ink);R(x-9,y+6,19,2,'#26172e66');
     text(i===3?round(v*100):eq[i]>0?'+'+eq[i]:eq[i],x,242,1,col);
     text(i===3?'%':'DB',x,253,.72,'#bdacac');
-    button(x-14,69,28,33,()=>setFader(i,i===3?.78:.5));
+    button(x-14,69,28,33,()=>setFader(i,i===3?defaultVolume:.5));
     for(let j=0;j<56;j++)button(x-15,113+2*j,30,2,()=>setFader(i,1-j/55))
    }
    im(2,407,52,71,71);text('THE ABLE EP  /  2002',442,129,.97,warm);
