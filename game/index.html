@@ -8044,7 +8044,7 @@ function drawPeak(){
 const cinemaX=2762,filmLength=25,popBeat=filmLength/64,popGoal=10;
 let movie,popBest=0;
 try{popBest=Number(localStorage.unitedPopcorn)||0}catch{}
-function byCinema(){return mode==='play'&&stage===1&&abs(hero.x-cinemaX)<89}
+function byCinema(){return mode==='play'&&stage===1&&hero.ground&&hero.y===ground&&abs(hero.x-cinemaX)<89}
 function cinemaFront(){
  const x=cinemaX;
  glow(x,190,80,'#ff903bbb');
