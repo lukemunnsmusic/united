@@ -9583,7 +9583,7 @@ const able=(()=>{
   ["Marty","We didn't. I wrote it this arvo."],
   ["Joel","Marty. We're on Channel [V] tomorrow."],
   ["Chissy","Have you finished the lyrics?"],
-  ["Marty","Not yet... but I promise it'll all be OK."]
+  ["Marty","Not yet...\nBut I promise it'll all be OK."]
  ];
  const martyPause=.75;
  const pausing=()=>page===lines.length-1&&age<martyPause;
@@ -10248,8 +10248,9 @@ const able=(()=>{
    const [x,y]=mine?[a.x,a.y]:seats[k];const hue=band[k][4];chip(x,y-(mine?72:82),actorNames[k],hue);
    R(0,256,W,50,ink);R(0,256,W,2,hue);
    txt(actorNames[k],13,265,1,hue,'left',1);
-   const words=page===countPage?countWords[stickCount]:pausing()?'Not yet...':s;
-   txt(words.toUpperCase(),13,282,1,cream,'left',1);
+   const [first,second]=(page===countPage?countWords[stickCount]:s).toUpperCase().split('\n');
+   txt(first,13,second?277:282,1,cream,'left',1);
+   if(second&&!pausing())txt(second,13,289,1,cream,'left',1);
    txt('NEXT >',529,282,1,warm,'right',1);
    box(485,6,52,17,ink,warm,1);txt('SKIP',511,11,1,warm,'center',1);
    button(478,0,66,32,listen);button(0,33,W,273,advance);return
