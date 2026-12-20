@@ -1,5 +1,5 @@
 title: PRIVACY POLICY
-effective: Effective date: 5th August, 2026
+effective: Effective date: 20th December, 2026
 ---
 ## WHO WE ARE
 
@@ -41,6 +41,14 @@ We may use personal information to:
 - comply with legal and regulatory obligations.
 
 We will not sell or rent our mailing list or personal information to third parties.
+
+## UNITED SOUNDCHECK GAME
+
+The game uses local browser storage to remember preferences, unlocked features, scores and pending submissions.
+
+Ranked gameplay data is sent to our servers to validate scores and prevent cheating, regardless of whether a nickname is submitted.
+
+Optional leaderboard entries publicly display your nickname, character and score. Please avoid using your real name or personal information.
 
 ## EMAIL UPDATES
 
