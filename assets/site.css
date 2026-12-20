@@ -50,6 +50,9 @@ strong{font-weight:700}
 .burger{display:none;background:none;border:0;padding:0;color:inherit;cursor:pointer;width:50px;height:37px;position:relative;z-index:60}
 .burger span{position:absolute;left:12px;right:12px;height:1px;background:currentColor;transition:transform .25s,opacity .25s}
 .burger span:nth-child(1){top:14px}.burger span:nth-child(2){top:22px}
+/* home: keep the thin white menu lines visible over bright hero video */
+.home .site-head:not(.solid) .burger span{box-shadow:0 0 1px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)}
+.menu-open .site-head .burger span{box-shadow:none}
 .menu-open .burger span:nth-child(1){transform:translateY(4px) rotate(45deg)}
 .menu-open .burger span:nth-child(2){transform:translateY(-4px) rotate(-45deg)}
 .menu-panel{position:fixed;inset:0;z-index:55;background:var(--white);color:var(--black);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:23px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
