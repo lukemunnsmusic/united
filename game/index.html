@@ -5,6 +5,9 @@
 <link rel="icon" type="image/png" href="/icon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#100f29">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Soundcheck">
 <meta name="description" content="Play UNITED Soundcheck, a free retro platform game inspired by the early days of UNITED. Race through Sydney’s Hills District and unlock four bonus games.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="UNITED Soundcheck Game">
@@ -23,21 +26,77 @@
 #back-main:hover,#back-main:focus-visible{outline:2px solid #ffde51;outline-offset:-2px}
 main.blackout{background:#000}main.blackout #rotate{display:none}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-ratio:16/9;outline:0}
-#touch{position:absolute;inset:0;pointer-events:none;display:none;align-items:end;justify-content:space-between;padding:0 3vw max(8px,env(safe-area-inset-bottom))}button{pointer-events:auto;min-width:50px;height:clamp(40px,10vh,74px);width:clamp(52px,9vw,86px);border:2px solid #fff9;background:#131432c9;color:white;box-shadow:0 3px #090825;border-radius:13px;font:900 clamp(12px,2.5vh,18px) monospace;margin:3px}button:active,.held{background:#ffbc42;color:#18203c}#touch div{display:flex}button[data-k=jump]{color:#ffde58}#rotate{display:none}
-@media(pointer:coarse){main.play #touch{display:flex}}
-@media(orientation:portrait){main{align-content:center}#rotate{display:block;text-align:center;position:absolute;top:12%;font-size:13px;color:#eccbff}main.play #touch{padding-bottom:12vh}}
-main.sidegame:not(.riding) #touch>div:first-child{display:none}
-main.sidegame:not(.riding) #touch{justify-content:flex-end}
-main.riding #touch button{min-width:42px;height:clamp(36px,10vh,66px);width:clamp(48px,9vw,85px)}
-main.riding.surfing button[data-k=play]:after{content:"CARVE";font-size:13px}
-main.riding.surfing.airborne button[data-k=play]:after{content:"TRICK"}
-main.sidegame.grinding button[data-k=play]:after{content:"GRIND";color:#ffde51}
-main.flying #touch>div:last-child{width:100%;justify-content:space-between}
-main.sidegame.flying button[data-k=play]:after{content:"ROLL"}
-main.flying button[data-k=jump]{font-size:0}main.flying button[data-k=jump]:after{content:"LIFT";font-size:16px}
-main.sidegame button[data-k=play]{font-size:0}main.sidegame button[data-k=play]:after{content:"TRICK";font-size:15px}
-main.sidegame.catching button[data-k=play]:after{content:"LID";color:#60faf1}
-main.sidegame.racing button[data-k=play]:after{content:"NITRO";color:#60faf1}
+button{font:900 15px monospace;color:white;cursor:pointer}
+#touch,#rotate,#expand,#expand-note[hidden],#expand path+path,main.expanded #expand path:first-child{display:none}
+main.expanded #expand path+path{display:block}
+main{background:#100f29;isolation:isolate}
+main:fullscreen{height:100%;width:100%;background:#100f29}
+main.mobile{
+ --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
+ --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
+ --rail:max(var(--left),calc(var(--right) + 50px));--pad:clamp(48px,min(7.3vw,16dvh),74px);
+ --foot:max(15px,calc(var(--bottom) + 7px));--gap:clamp(5px,1vw,10px);
+ --frame:min(calc(100vw - var(--rail)*2),calc((100dvh - var(--top))*16/9));
+ height:100vh;height:100dvh;padding-top:var(--top);overflow:hidden
+}
+main.mobile #screen{width:var(--frame)}
+#touch{position:absolute;inset:0;pointer-events:none;z-index:3}
+.mobile.play #touch{display:block}
+#touch>div{position:absolute;bottom:var(--foot);display:flex;gap:var(--gap);align-items:flex-end}
+#move{left:max(14px,calc(var(--left) + 5px))}
+#act{right:max(14px,calc(var(--right) + 5px))}
+#touch button,#expand{
+ -webkit-appearance:none;appearance:none;-webkit-touch-callout:none;
+ display:grid;place-items:center;pointer-events:auto;padding:0;
+ border:2px solid #b49ae4;background:#151334e8;color:#fff5d7;
+ box-shadow:inset 0 3px #ffffff19,0 4px #090721,0 0 0 2px #090721a8;
+ border-radius:14px;height:var(--pad);width:var(--pad);
+ font:900 15px/1 ui-monospace,monospace
+}
+#touch i{width:42%;height:42%;background:currentColor;clip-path:polygon(0 32%,45% 32%,45% 0,100% 50%,45% 100%,45% 68%,0 68%)}
+#touch [data-k=left] i{transform:rotate(180deg)}
+#touch [data-k=up] i{transform:rotate(-90deg)}
+#touch [data-k=down] i{transform:rotate(90deg)}
+#touch [data-k=up]{position:absolute;bottom:calc(100% + var(--gap) + 2px);left:calc(50% - var(--pad)*.5)}
+#touch [data-k=down]{display:none}
+#touch [data-k=play],#touch [data-k=jump]{border-radius:50%;position:relative}
+#touch [data-k=play]{font:bold calc(var(--pad)*.53)/1 ui-monospace,monospace;color:#6bfff2;border-color:#60faf1;background:#10253fef;bottom:calc(.27*var(--pad))}
+#touch [data-k=jump]{width:calc(1.18*var(--pad));height:calc(1.18*var(--pad));border-color:#ffdf62;color:#ffdf62;background:#291934f2;font-size:clamp(13px,calc(var(--pad)*.26),19px)}
+#touch button.held,#touch button:active,#expand:active{background:#ffdf62;color:#140e31;border-color:#fff7d3;box-shadow:0 0 14px #ffde5199,0 2px #090721;transform:translateY(2px)}
+#touch [data-k=play].held{background:#60faf1;box-shadow:0 0 14px #60faf1aa}
+main #expand{display:none}
+main.mobile #expand{display:flex;align-items:center;justify-content:center;position:absolute;top:calc(var(--top) + 6px);right:max(3px,calc(var(--right) + 3px));z-index:4;width:44px;height:44px;border-radius:9px;color:#ffdf62;border-color:#a48ad2}
+#expand span{display:none}
+#expand-note{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff5d7;background:#140e31f7;border:2px solid #ffdf62;font:600 13px/1.4 system-ui;padding:8px 15px;max-width:64%;width:max-content;text-align:center;pointer-events:none;z-index:5}
+main.listening #touch [data-k=up],main.sidegame:not(.riding) #move,main.sidegame #touch [data-k=up],main.roof #touch [data-k=up],main.roof #touch [data-k=right],main.roof #touch [data-k=left],main.yard #touch [data-k=left],main.yard #touch [data-k=jump],main.yard #touch [data-k=play],main.roof #touch [data-k=jump],main.arcade #touch [data-k=jump]{display:none}
+main.yard #touch [data-k=down],main.roof #touch [data-k=down]{display:grid;order:-1}
+main.yard #touch [data-k=up]{left:0}
+main.yard #touch [data-k=right]{position:absolute;left:calc(100% + var(--gap))}
+main.arcade #touch [data-k=play],main.roof #touch [data-k=play]{bottom:0}
+main.flying #act,main.skating #act{left:max(14px,calc(var(--left) + 5px));justify-content:space-between}
+main.sidegame #touch [data-k=play]{bottom:0;font-size:calc(var(--pad)*.42);padding-bottom:12px}
+main.sidegame #touch [data-k=play]:after{position:absolute;bottom:14%;content:"TRICK";font-size:clamp(10px,calc(var(--pad)*.19),14px)}
+main.surfing:not(.airborne) #touch [data-k=play]:after{content:"CARVE"}
+main.grinding #touch [data-k=play]:after{content:"GRIND"}
+main.catching #touch [data-k=play]:after{content:"LID"}
+main.racing #touch [data-k=play]:after{content:"NITRO"}
+main.flying #touch [data-k=play]:after{content:"ROLL"}
+main.flying #touch [data-k=jump] span{display:none}
+main.flying #touch [data-k=jump]:after{content:"LIFT"}
+@media(orientation:portrait){
+ main.mobile:not(.turned){--frame:min(100vw,calc((100dvh - 230px)*16/9));--pad:clamp(46px,14vw,74px);--gap:7px;--foot:max(calc(var(--bottom) + 16px),min(12dvh,calc((100dvh - var(--frame)*.5625)*.5 - var(--pad)*2 - 14px)))}
+ main.mobile:not(.turned) #expand{width:auto;padding:0 17px;gap:12px;right:50%;transform:translateX(50%);top:max(calc(var(--top) + 6px),calc(50% - var(--frame)*.28125 - 68px));border-color:#ffde51}
+ main.mobile:not(.turned) #expand span{display:block}
+ main.mobile:not(.turned) #rotate{display:block;position:absolute;top:calc(50% + var(--frame)*.28125 + 10px);font:600 14px system-ui;color:#cbbae5}
+ main.mobile.turned{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);width:100dvh!important;height:100vw!important;--left:env(safe-area-inset-top,0px);--right:env(safe-area-inset-bottom,0px);--top:0px;--bottom:0px;--frame:min(calc(100dvh - 2*var(--rail)),177.77778vw);--pad:clamp(48px,min(7.3dvh,16vw),74px)}
+}
+main.mobile.expanded{--rail:max(var(--left),calc(var(--right) + 46px))}
+main.mobile.expanded #expand{right:max(1px,var(--right));background:#151334d4}
+main.mobile.expanded #expand-note{bottom:auto;top:16%;max-width:60%}
+@media(orientation:landscape){
+ main.mobile:not(.expanded) #screen{max-height:100dvh}
+}
+
 #about-open{position:absolute;left:21.8%;top:1.63%;width:11.4%;height:9.15%;border:0;min-width:0;margin:0;padding:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer}
 #about-open:is(:hover,:focus-visible){outline:2px solid #ffde51;outline-offset:-2px}
 #game-info{background:#17102f;color:#fff5d7;border:3px solid #ac87db;width:min(94vw,610px);max-height:90dvh;padding:clamp(16px,3vw,28px);font:400 clamp(15px,2vh,18px)/1.45 system-ui,sans-serif;overscroll-behavior:contain}
@@ -50,25 +109,46 @@ main.sidegame.racing button[data-k=play]:after{content:"NITRO";color:#60faf1}
 #game-info h2{font-size:18px;color:#ff85af}
 #game-info ul{padding-left:20px}#game-info li{margin-bottom:6px}
 #game-info .credit{margin:0;color:#dccaff;font-size:.9em}
-</style></head><body><main><div id="screen"><canvas width="544" height="306" aria-label="UNITED Soundcheck. Select a player with left and right. Enter starts. S opens high scores on the menu. Arrows move, Space jumps twice, X plays music and signs autographs. P pauses. Press Up near the bonus door in Hills District to play. Collect your backstage pass at the loading dock in stage three." tabindex="0"></canvas><a id="back-main" href="https://unitednights.com/" aria-label="Back to main" title="Back to UNITED Nights" hidden></a><button id="about-open" type="button" aria-label="About the game" aria-haspopup="dialog" aria-controls="game-info" onclick="document.getElementById('game-info').showModal()"></button>
+</style></head><body><main><div id="screen"><canvas width="544" height="306" aria-label="UNITED Soundcheck. Select a player with left and right. Enter starts. S opens high scores on the menu. Arrows move, Space jumps twice, X talks, plays music and signs autographs. P pauses. Press Up near the bonus door in Hills District to play. Collect your backstage pass at the loading dock in stage three." tabindex="0"></canvas><a id="back-main" href="https://unitednights.com/" aria-label="Back to main" title="Back to UNITED Nights" hidden></a><button id="about-open" type="button" aria-label="About the game" aria-haspopup="dialog" aria-controls="game-info" onclick="document.getElementById('game-info').showModal()"></button>
 <dialog id="game-info" aria-labelledby="info-title" onclose="document.querySelector('canvas').focus()">
 <form method="dialog"><button aria-label="Close game info" autofocus>Close</button></form>
 <a href="https://unitednights.com/">UNITED Nights</a>
 <h1 id="info-title">UNITED Soundcheck Game</h1>
 <p>It’s the early 2000s in Sydney. The band is due at soundcheck and the gear is scattered across the Hills District. Collect musical notes, sign autographs and dodge the paparazzi on your way through Castle Towers Shopping Centre and into the loading dock. Pick up your backstage pass and get past security before the show.</p>
 <h2>Four players, four bonus games</h2>
-<p>Choose Marty, Joel, Michael or Luke. Your pick decides which bonus game is behind the golden door halfway through Hills District, the first stage. Press <strong>Up</strong> or tap the bonus prompt to enter.</p>
+<p>Choose Marty, Joel, Michael or Luke. Your pick decides which bonus game is behind the golden door halfway through Hills District, the first stage. Press <strong>Up</strong> or tap the bonus prompt to enter. Walk up to a guest and press <strong>X</strong> or tap the talk prompt. On phones, use the corner arrows to expand the game.</p>
 <p>In Hills District, collect the Bible, notepad and pen for 250 points each. Find all three for a 1,000-point Youth Night bonus.</p>
 <p>At Castle Towers, grab a burger, fries and a drink for 250 points each. Find all three in one run for a 1,000-point combo bonus.</p>
 <p>Past security in Backstage Pass, look for the setlist, water bottle and in-ear monitors. Each earns 250 points. Collect all three for the 1,000-point Stage Ready bonus.</p>
 <ul>
-<li><strong>Marty Sampson</strong> flies a white jet over Sydney Harbour in Sky High. Hold Space to climb and tap X to barrel roll through hoops for double points. Collect all five notes between hoops for a 50-point bonus.</li>
+<li><strong>Marty Sampson</strong> flies a white jet over Sydney Harbour in Sky High. Hold Lift or the spacebar to climb and tap X to barrel roll through hoops for double points. Collect all five notes between hoops for a 50-point bonus.</li>
 <li><strong>Joel Houston</strong> rides the barrel and jumps shark fins in Surf Break on Sydney’s Northern Beaches.</li>
 <li><strong>Michael Guy Chislett</strong> rides a stunt bike from London to the USA in Stunt Tour.</li>
 <li><strong>Luke Munns</strong> leaves the drums behind to land tricks in Skate Session.</li>
 </ul>
 <p class="credit">A free, independent browser game by UNITED Nights. No download required.</p>
-</dialog></div><div id="touch"><div><button data-k="left" aria-label="Left">&#9664;</button><button data-k="right" aria-label="Right">&#9654;</button></div><div><button data-k="play">PLAY</button><button data-k="jump">JUMP</button></div></div><div id="rotate">Rotate for a full-screen game</div></main>
+</dialog></div><div id="touch" role="group" aria-label="Game controls">
+ <div id="move">
+  <button data-k="left" aria-label="Move left"><i></i></button>
+  <button data-k="right" aria-label="Move right"><i></i></button>
+  <button data-k="up" aria-label="Up, enter or climb"><i></i></button>
+  <button data-k="down" aria-label="Down, return"><i></i></button>
+ </div>
+ <div id="act">
+  <button data-k="play" aria-label="X, interact or attack">X</button>
+  <button data-k="jump" aria-label="Jump"><span>JUMP</span></button>
+ </div>
+</div>
+<button id="expand" type="button" aria-label="Full screen" title="Full screen">
+ <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+  <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/>
+  <path d="M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21"/>
+ </svg>
+ <span>FULL SCREEN</span>
+</button>
+<div id="rotate">Turn sideways to play</div>
+<div id="expand-note" role="status" hidden></div>
+</main>
 <script>'use strict';
 const aboutButton=document.querySelector('#about-open'),gameInfo=document.querySelector('#game-info');
 const mainLink=document.querySelector('#back-main');
@@ -599,8 +679,8 @@ function primary(y,str,fn,w=147){
 function controls(menu=false,select=false){
  if(menu){box(121,9,57,20,D,'#9d7bd3',1);txt('ABOUT',149,15,1,cream,'center',1);box(401,9,84,20,D,'#9d7bd3',1);txt('HOW TO PLAY',443,15,1,cream,'center',1);button(399,6,88,26,()=>{lastMenu=mode;mode='help'})}
  for(let b=0;b<2;b++){
- if((menu||select)&&!canFull&&b==0)continue;
- let x=W-29-((menu||select)&&!canFull?0:b)*25,y=9;box(x,y,20,20,D,'#aa8ad5',1);
+ if((menu||select)&&(coarse||!canFull)&&b==0)continue;
+ let x=W-29-((menu||select)&&(coarse||!canFull)?0:b)*25,y=9;box(x,y,20,20,D,'#aa8ad5',1);
  if(b){R(x+4,y+8,4,5,cream);for(let i=0;i<4;i++)R(x+7+i,y+7-i,1,7+2*i,cream);if(sound){R(x+12,y+8,1,5,gold);R(x+14,y+7,1,7,gold)}else line(x+4,y+16,x+16,y+4,pink,2);button(x-2,y-3,24,26,toggleSound)}
  else if(menu||select){for(let i of [4,12])for(let j of [4,12]){R(x+i,y+(j==4?4:14),5,2,cream);R(x+(i==4?4:14),y+j,2,5,cream)}button(x-2,y-3,24,26,full)}
  else{R(x+6,y+5,3,10,cream);R(x+11,y+5,3,10,cream);button(x-2,y-3,24,26,pause)}
@@ -670,9 +750,58 @@ function music(){if(mode==='splash')return;if(mode==='able')return;if(mode==='dr
  if(gear>2&&[0,2,3,5,6].includes(i))for(let f of [1,1.5,2])tone(r*f,.26,'sawtooth',.038,s);
  step++;nextBeat+=tempo}}
 function toggleSound(){sound=!sound;try{localStorage.unitedAudio=sound?'on':'off'}catch{}if(sound){unlock();if(bus)bus.gain.value=.45;tone(659)}else if(bus)bus.gain.value=0}
-// iPhone Safari has no page fullscreen, so the button is hidden there. iPad Safari uses the webkit-prefixed API.
-const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(main.requestFullscreen||main.webkitRequestFullscreen);
-function full(){if(!canFull)return;try{let p=(document.fullscreenElement||document.webkitFullscreenElement)?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(main.requestFullscreen||main.webkitRequestFullscreen).call(main);p?.catch?.(()=>{})}catch{}}
+const coarse=matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:coarse)').matches;
+const fullRoot=coarse&&document.documentElement||main;
+const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(fullRoot.requestFullscreen||fullRoot.webkitRequestFullscreen);
+const expandButton=document.querySelector('#expand');
+const portraitView=matchMedia('(orientation:portrait)');
+const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+let wideView=false,turned=false,tipTimer=0;
+function syncView(){
+ const expanded=!!nativeFull()||wideView;
+ turned=coarse&&expanded&&portraitView.matches;
+ main.classList.toggle('turned',turned);
+ main.classList.toggle('expanded',expanded);
+ expandButton.setAttribute('aria-label',expanded?'Exit full screen':'Full screen');
+ expandButton.title=expanded?'Exit full screen':'Full screen';
+ expandButton.setAttribute('aria-pressed',String(expanded));
+ if(!expanded)document.querySelector('#expand-note').hidden=true;
+ clearKeys()
+}
+function fitView(){
+ if(!coarse)return;
+ wideView=true;syncView();
+ const tip=document.querySelector('#expand-note');
+ tip.textContent='For full screen, add the game to your Home Screen and open it there.';
+ tip.hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>tip.hidden=true,4200)
+}
+async function full(){
+ if(wideView){wideView=false;syncView();return}
+ if(nativeFull()){
+  try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch{}
+  return
+ }
+ if(!canFull)return fitView();
+ try{
+  await (fullRoot.requestFullscreen||fullRoot.webkitRequestFullscreen).call(fullRoot);
+  if(nativeFull())syncView()
+ }catch{fitView()}
+}
+if(expandButton?.setAttribute){
+ main.classList.toggle('mobile',coarse);
+ expandButton.addEventListener('click',()=>{expandButton.blur();full()});
+ for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncView);
+ for(const event of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(event,()=>{if(!wideView&&!nativeFull())fitView()});
+ if(portraitView.addEventListener)portraitView.addEventListener('change',syncView);
+ else portraitView.addListener?.(syncView);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()})
+}
+// The wide layout can be rotated inside a portrait browser. Translate all canvas inputs together.
+function gamePoint(e){
+ const q=canvas.getBoundingClientRect();
+ const u=(e.clientX-q.left)/q.width,v=(e.clientY-q.top)/q.height;
+ return turned?{x:v*W,y:(1-u)*H}:{x:u*W,y:v*H}
+}
 const areas=['HILLS DISTRICT','CASTLE TOWERS','BACKSTAGE PASS'],gearNames=['PEARL MASTERS','STINGRAY 5','WHITE FALCON'],powers=['MIC CHECK','BASS QUAKE','FALCON RIFF','DRUM SHOCKWAVE'];
 // Leave a clear stretch inside security for the setlist and one safe checkpoint.
 // Shift the course beyond it together to preserve all the existing jumps.
@@ -1826,10 +1955,7 @@ function cafeTick(dt){
   if(cafe.age>=0){cafe.age=-1;cutBand()}
   return
  }
- if(cafe.age<0){
-  if(levelStats.globe)return;
-  cafe.age=0;notice=null;hero.f=-1
- }
+ if(cafe.age<0)return;
  const prev=cafe.age;
  cafe.age=min(Math.ceil(cafeResume),prev+dt);
  const crossed=at=>prev<at&&cafe.age>=at;
@@ -2107,10 +2233,7 @@ function studioTick(dt){
  if(hero.x>studioStop+34||!hero.ground||hero.y!==ground){
   dock.talk=-1;return
  }
- if(dock.talk<0){
-  if(hero.x>studioStop+2||levelStats.goldHeart)return;
-  hero.f=-1;notice=null;dock.talk=0;dock.beat=0;cutBand()
- }
+ if(dock.talk<0)return;
  dock.talk+=dt;
  if(dock.talk>=giftEnd&&!levelStats.goldHeart){
   levelStats.goldHeart=true;score+=heartBonus;
@@ -3832,11 +3955,7 @@ function drawPeter(p){
 function peterBubble(){
  const p=peter;
  if(!canTalkPeter())return;
- if(p.talk<0){
-  bubble(peterX,172,coarse?'TAP  TALK':'X  TALK',aqua);
-  button(peterX-round(cam)-40,162,80,36,peterTalk);
-  return
- }
+ if(p.talk<0)return;
  const i=peterLineIndex(p.talk),player=i===0||i===2;
  const who=player?band[sel][0]:'PETER',msg=peterLines[i];
  inlineSpeech(who,msg,player,player?round(hero.x):peterX,171)
@@ -3921,7 +4040,7 @@ function webbyBubble(){
  }
  box(x+3,y-13,52,15,gold,K,1);txt('WEBBY',x+29,y-9,1,K,'center',1);
  if(!a.given){
-  const label=coarse?'TAP FOR KEY':'X  ROOM KEY';
+  const label='X  ROOM KEY';
   box(x+w-83,y-13,80,15,aqua,K,1);txt(label,x+w-43,y-9,1,K);
   button(x-round(cam),y-14,w,39,takeRoomKey)
  }
@@ -3972,7 +4091,7 @@ function managerLine(a){
  for(let i=0;i<6;i++){R(tip-6+i,y+21+i,13-2*i,1,K);if(i<5)R(tip-4+i,y+20+i,9-2*i,1,col)}
  box(left+4,y-12,53,14,pink,K,1);txt('KAREN',left+30,y-9,1,K,'center',1);
  if(!a.signedOff&&a.age>.72&&abs(hero.x-a.x)<85&&hero.y>ground-58){
-  box(left+w-49,y-12,45,14,aqua,K,1);txt(coarse?'PLAY':'X  OK',left+w-27,y-9,1,K,'center',1)
+  box(left+w-49,y-12,45,14,aqua,K,1);txt('X  OK',left+w-27,y-9,1,K,'center',1)
  }
 }
 function drawEncounter(){
@@ -4094,6 +4213,37 @@ function tickSong(dt){
  }
  if(songTime>=pageEnd())advanceSong()
 }
+// Optional conversations start with a fresh press. Running past with X held never starts one.
+function talkTarget(){
+ if(mode!=='play'||arena||!hero?.ground||hero.y!==ground||loss||showcase||garage?.mail||garage?.solo)return null;
+ if(songNearby())return 'guest';
+ if(cafe?.inside&&!cafe.ride&&!cafe.afterRide&&cafe.age<0&&!levelStats.globe&&hero.x<=cafeStop+42)return 'phil';
+ if(dock&&dock.talk<0&&!levelStats.goldHeart&&hero.x<=studioStop+34)return 'darlene';
+ if(canTalkPeter()&&peter.talk<0)return 'peter';
+ return null
+}
+function talkNow(){
+ const who=talkTarget();
+ if(!who)return false;
+ if(who==='guest')openSong();
+ else if(who==='peter')peterTalk();
+ else{
+  clearKeys();hero.v=hero.run=hero.buffer=hero.act=0;hero.f=-1;notice=null;
+  if(who==='phil'){hero.x=cafeStop;cafe.age=0}
+  else{dock.talk=0;dock.beat=0;cutBand()}
+ }
+ return true
+}
+function talkPrompt(){
+ const who=talkTarget();
+ if(!who)return;
+ const worldX=who==='guest'?guestX:who==='phil'?cafeLeft+204:who==='peter'?peterX:darleneX;
+ const x=clamp(round(worldX-cam),56,W-56),y=who==='phil'?133:146;
+ box(x-49,y,98,24,D,gold,2);txt('X / TALK',x,y+8,1,gold,'center',1,2);
+ for(let j=0;j<5;j++)R(x-5+j,y+24+j,10-2*j,1,gold);
+ button(x-56,y-7,112,ground-y+7,talkNow)
+}
+
 function songNearby(){
  return mode==='play'&&hasGuest()&&!heardSong&&abs(hero.x-guestX)<=103&&hero.ground&&hero.y===ground
 }
@@ -4556,9 +4706,7 @@ function guestStop(){
  else if(sel===1)beachGuest(guestX,ground,1);
  else songwriter(guestX,ground);
  if(heardSong)return;
- const near=songNearby();
- bubble(guestX,178,'...',near?gold:cream);
- if(near)button(guestX-round(cam)-43,169,92,79,openSong)
+ if(!songNearby())bubble(guestX,178,'...',cream)
 }
 function benchConversation(player){
  const beat=songTime-typingEnd();
@@ -4619,7 +4767,7 @@ function songPanel(){
   if(i<=songPage)R(61+i*25,286,21*(i<songPage?1:min(1,songTime/pageEnd())),5,col)
  }
  const action=typing?'SHOW LINE':songPage===scene.length-1?'BACK TO TOUR':'NEXT';
- txt((coarse?'TAP':'SPACE')+'   '+action+' >',519,285,1,cream,'right',1,2);
+ txt((coarse?'TAP':'X')+'   '+action+' >',519,285,1,cream,'right',1,2);
  button(0,0,W,H,stepSong)
 }
 
@@ -4733,16 +4881,13 @@ function hud(){
  controls(false);
 
  if(!arena)comboHud();
- if(dock&&!dock.open&&!arena){
+ if(talkTarget())talkPrompt();
+ else if(dock&&!dock.open&&!arena){
   if(notice&&notice.d>0){const w=notice.str.length*7+22;box(272-w/2,42,w,20,D,notice.col,1);txt(notice.str,272,49,1,notice.col,'center',1)}
   else if(h.x>=0&&(h.x<138||h.x>badgeX+25&&!dock.pass||dock.pass)){
    const msg=dock.pass?'SHOW YOUR PASS >':h.x>badgeX?'< GET YOUR PASS':'FIND YOUR PASS';
    box(200,42,144,19,D,gold,1);txt(msg,272,48,1,gold,'center',1)
   }
- }else if(songNearby()){
-  box(184,43,176,26,D,gold,2);
-  txt(coarse?'TAP TO TALK':'PRESS UP TO TALK',272,53,1,gold,'center',1,2);
-  button(176,36,192,43,openSong)
  }
  else if(byCinema())cinemaPrompt();
  else if(byArcade())arcadePrompt();
@@ -4762,7 +4907,7 @@ function hud(){
  else if(gear<=stage&&h.x>grabX+30)bubble(448,47,'< '+gearNames[stage],gold)
 }
 
-const coarse=matchMedia('(pointer:coarse)').matches;
+
 function secondary(y,str,fn){box(194,y,156,19,'#332754','#9477bf',1);txt(str,272,y+6,1,cream,'center',1);button(194,y,156,20,fn)}
 function modal(){
  R(0,0,W,H,'#0a0825c7');
@@ -4770,15 +4915,15 @@ function modal(){
  if(mode=='help'){
  box(55,13,434,280,'#21183d','#b68ddc');mark(227,24,90);
  label('HOW TO PLAY',272,51,2,gold);
- txt(coarse?'STAGE 1   TAP THE GOLDEN BONUS DOOR':'STAGE 1   PRESS UP AT THE GOLDEN BONUS DOOR',272,77,1,cream,'center',1);
- let tips=coarse?['HOLD LEFT OR RIGHT TO RUN. TAP JUMP TWICE.','HOLD PLAY TO ATTACK AND SIGN AUTOGRAPHS.']:['A D OR ARROWS TO RUN. SPACE TO DOUBLE JUMP.','HOLD X TO ATTACK AND SIGN AUTOGRAPHS.'];
+ txt('UP  /  ENTER DOORS AND CLIMB     X  /  TALK OR USE',272,77,1,cream,'center',1);
+ let tips=coarse?['HOLD LEFT OR RIGHT TO RUN. TAP JUMP TWICE.','HOLD X TO ATTACK AND SIGN AUTOGRAPHS.']:['A D OR ARROWS TO RUN. SPACE TO DOUBLE JUMP.','HOLD X TO ATTACK AND SIGN AUTOGRAPHS.'];
  tips.push('DODGE RED NOTES OR HIT THEM WITH YOUR INSTRUMENT.',
   'JUMP OVER FLASHES. BOUNCE ON KITS AND IMPS.','1 CD SHIELD PER STAGE. 25 NOTES HEAL YOU.');
  tips.forEach((s,i)=>txt(s,272,90+i*12,1,i<2?aqua:i===2?'#ff858b':cream,'center',1));
  R(87,151,370,1,'#67497d');
  let names=['MIC + BLUE TELECASTER','ERNIE BALL MUSIC MAN STINGRAY 5','GRETSCH WHITE FALCON','BLACK PEARL MASTERS'];
  for(let k=0;k<4;k++){let y=164+k*16;txt(band[k][0],83,y,1,gold,'left',1);txt(names[k],146,y,1,cream,'left');txt(band[k][3],460,y,1,aqua,'right',1)}
- txt('P  PAUSE     M  SOUND     F  FULLSCREEN',272,233,1,'#c8acd9');primary(251,'GOT IT',forward);return}
+ txt(coarse?'TAP THE TOP ICONS FOR SOUND, PAUSE OR FULL SCREEN':'P  PAUSE     M  SOUND     F  FULLSCREEN',272,233,1,'#c8acd9');primary(251,'GOT IT',forward);return}
  let end=mode=='win',s={pause:'PAUSED',clear:'STAGE CLEAR!',win:'SHOWTIME!'}[mode];
  if(end)for(let i=0;i<110;i++)R(rand(i)*W,(rand(i+9)*H+clock*52)%H,2,4,[pink,gold,aqua][i%3]);
  box(94,35,356,241,'#21183d','#b38ed9');mark(222,51,100);label(s,272,83,2,gold);
@@ -4809,7 +4954,14 @@ function render(){buttons=[];able.overlay.hidden=mode!=='able'||!['tv','deck'].i
  const racing=mode==='peak',catching=mode==='cinema';
  main.classList.toggle('catching',catching);
  main.classList.toggle('racing',racing);
- main.classList.toggle('play',catching&&movie.state==='run'||racing&&race.state==='go'||mode=='play'&&(!arena||arena.state==='fight')||mode=='bonus'&&bonus.state=='run');
+ const inAble=mode==='able';
+ main.classList.toggle('listening',inAble&&able.state==='listen');
+ const yard=inAble&&able.state==='yard',roof=inAble&&able.state==='roof';
+ main.classList.toggle('yard',yard);
+ main.classList.toggle('roof',roof);
+ main.classList.toggle('arcade',mode==='arcade');
+ main.classList.toggle('skating',mode==='bonus'&&sel===3);
+ main.classList.toggle('play',yard||roof||inAble&&able.state==='listen'||mode==='arcade'||catching&&movie.state==='run'||racing&&race.state==='go'||mode=='play'&&(!arena||arena.state==='fight')||mode=='bonus'&&bonus.state=='run');
  main.classList.toggle('sidegame',catching||racing||mode=='bonus');
  main.classList.toggle('riding',catching||racing||mode==='bonus'&&(sel===1||sel===2));
  main.classList.toggle('grinding',mode==='bonus'&&sel===3&&!!bonus.rail);
@@ -4846,7 +4998,9 @@ function down(k){if(mode==='able')return;if(k==='play'&&able.near()){able.enter(
  if(k==='play'&&byVaio()){openMail();return}
  if(k==='play'&&byKit()){sitAtKit();return}if(k==='play'&&canTalkPeter()){peterTalk();return}if(k==='play'&&webbyNearby()){takeRoomKey();return}if(mode==='cinema')return movieInput(k);if(mode==='peak'){if(race.state==='go'){keys[k]=true;if(k==='jump')jumpPeak()}return}if(mode=='bonus'){if(bonus.state=='run')bonusInput(k);return}if(k=='jump'&&mode=='play')hero.buffer=.12;keys[k]=true}
 const mappings={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyX:'play',KeyJ:'play',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyZ:'jump'};
-window.addEventListener('keydown',e=>{
+window.addEventListener('keydown',handleKey);
+function handleKey(e){
+ if(e.target===expandButton&&['Space','Enter'].includes(e.code))return;
  if(gameInfo.open||(e.target===aboutButton&&['Enter','Space'].includes(e.code)))return;
  if(e.ctrlKey||e.metaKey||e.altKey||(e.target===mainLink&&e.code==='Enter'))return;let a=e.code,k=mappings[a];
  if(mode==='able'||(able.near()&&['ArrowUp','Enter','KeyX','KeyW'].includes(a))||(mode==='menu'&&a==='KeyR'&&able.found)){
@@ -4901,7 +5055,7 @@ if(mode==='drumhero')return dhKey(e);
   return
  }
  if(mode==='song'){
-  if(a==='Enter'||a==='Space')stepSong();
+  if(a==='Enter'||a==='Space'||k==='play')stepSong();
   if(a==='Escape')advanceSong(true);
   return
  }
@@ -4910,7 +5064,7 @@ if(mode==='drumhero')return dhKey(e);
  if(byCinema()&&(a==='ArrowUp'||a==='Enter'))return openCinema();
  if(mode==='arcade'||mode==='peak')return arcadeKey(a,k);
  if(byArcade()&&(a==='ArrowUp'||a==='Enter'))return enterArcade();
- if((a==='ArrowUp'||a==='Enter')&&songNearby()){openSong();return}
+ if((k==='play'||a==='Enter')&&talkNow())return;
  if(tally){if(a=='Enter'||a=='Space')advanceTally();return}
  if(a=='Escape'||a=='KeyP'){if(mode=='help')mode=lastMenu;else if(a=='Escape'&&mode=='bonus'&&bonus.state=='ready')closeBonus();else pause();return}
  if(mode=='bonus'){bonusKey(a,k);return}
@@ -4919,20 +5073,50 @@ if(mode==='drumhero')return dhKey(e);
  if(mode=='menu'&&a=='KeyH'){lastMenu=mode;mode='help';return}
  if(mode=='menu'&&(k=='left'||k=='right'))choose(sel+(k=='left'?-1:1));
  else if(mode=='play'&&k)down(k);else if(a=='Enter'||a=='Space')forward()
-});
+}
 window.addEventListener('keyup',e=>{
  if(e.code==='ArrowUp'||e.code==='KeyW')keys.up=false;
  if(e.code==='ArrowDown'||e.code==='KeyS')keys.down=false;
  if(mappings[e.code])keys[mappings[e.code]]=false});
 window.addEventListener('focus',()=>{songHold=false;if(dock)dock.hold=false});
 window.addEventListener('blur',()=>{if(mode==='splash')splash.pause();if(mode==='song'){songHold=true;cutBand()}if(mode==='security')dock.hold=true;clearKeys();if(mode==='drumhero'&&dh.state==='play'||mode==='tribal'&&['count','run'].includes(tribal.state)||mode=='play'||mode=='bonus'&&bonus.state=='run'||mode==='peak'&&race.state==='go'||mode==='cinema'&&movie.state==='run')pause()});
-function target(e){let q=canvas.getBoundingClientRect(),x=(e.clientX-q.left)*W/q.width,y=(e.clientY-q.top)*H/q.height;return buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)}
+function target(e){let {x,y}=gamePoint(e);return buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)}
 canvas.addEventListener('pointermove',e=>canvas.style.cursor=target(e)?'pointer':'default');
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();unlock();target(e)?.fn();render()});
-document.querySelectorAll('#touch button').forEach(b=>{
- let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);hold[e.pointerId]=k;b.classList.add('held');down(k)});
- b.addEventListener('lostpointercapture',e=>{delete hold[e.pointerId];keys[k]=Object.values(hold).includes(k);if(!keys[k])b.classList.remove('held')})
-});
+const touchCodes={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',jump:'Space',play:'KeyX'};
+const pads=[...document.querySelectorAll('#touch button')];
+function releasePad(id){
+ const k=hold[id];
+ if(!k)return;
+ delete hold[id];
+ if(Object.values(hold).includes(k))return;
+ keys[k]=false;
+ // The tour maps Up to jump in open space. Never release a second finger's jump.
+ if(k==='up'&&!Object.values(hold).includes('jump'))keys.jump=false;
+ pads.find(b=>b.dataset.k===k)?.classList.remove('held')
+}
+function pressPad(b,id){
+ const k=b.dataset.k;
+ hold[id]=k;b.classList.add('held');
+ handleKey({code:touchCodes[k],preventDefault(){}});
+}
+for(const b of pads){
+ b.addEventListener('pointerdown',e=>{
+  e.preventDefault();b.setPointerCapture(e.pointerId);pressPad(b,e.pointerId)
+ });
+ b.addEventListener('pointermove',e=>{
+  // Keep one thumb down when changing direction.
+  const k=hold[e.pointerId];
+  if(k!=='left'&&k!=='right')return;
+  const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('#move button');
+  if(next&&next.dataset.k!==k&&['left','right'].includes(next.dataset.k)){
+   releasePad(e.pointerId);pressPad(next,e.pointerId)
+  }
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,e=>releasePad(e.pointerId));
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+ b.addEventListener('click',e=>{if(e.detail===0){pressPad(b,'assist');releasePad('assist')}})
+}
 let last=0;
 function frame(ms){let dt=clamp((ms-last)/1000,0,.05);last=ms;clock+=dt;if(mode==='able'){able.tick(dt);render();requestAnimationFrame(frame);return}warmTick(dt);wingAudio();music();
  if(mode==='splash'){splash.tick(dt);dt=0}if(mode==='drumhero')dhTick();
@@ -5156,7 +5340,7 @@ function drawDoor(){
 function doorPrompt(){
  box(158,42,228,34,'#20143f',gold);
  txt('BONUS   '+titles[sel],272,49,1,gold,'center',1);
- txt(coarse?'TAP HERE TO ENTER':'PRESS UP TO ENTER',272,62,1,cream);
+ txt('UP  /  ENTER',272,62,1,cream);
  const enter=()=>{if(nearDoor())openBonus(false)};
  button(158,42,228,34,enter);
  button(doorX-round(cam)-doorHalf,ground-64,doorHalf*2,64,enter)
@@ -6452,11 +6636,11 @@ function paintThings(b){
 }
 function bonusGuide(b){
  let tap=coarse;
- if(sel==0)return tap?'HOLD LIFT TO CLIMB. TAP ROLL.':'HOLD SPACE TO CLIMB    X BARREL ROLL';
- if(sel==2)return tap?'TAP JUMP ANYTIME. TRICK IN THE AIR.':'SPACE JUMPS ANYTIME. X TRICKS IN THE AIR.';
- if(sel===1)return tap?'HOLD CARVE. JUMP THEN TAP TRICK.':'HOLD X TO CARVE. SPACE JUMPS. X TRICKS.';
+ if(sel==0)return tap?'HOLD LIFT TO CLIMB. TAP X TO ROLL.':'HOLD SPACE TO CLIMB    X BARREL ROLL';
+ if(sel==2)return tap?'TAP JUMP. TAP X IN THE AIR.':'SPACE JUMPS ANYTIME. X TRICKS IN THE AIR.';
+ if(sel===1)return tap?'HOLD X TO CARVE. JUMP THEN TAP X.':'HOLD X TO CARVE. SPACE JUMPS. X TRICKS.';
  if(b.rail)return tap?'JUMP OFF FOR A TRICK':'SPACE  JUMP OFF    RELEASE X  FINISH GRIND';
- return tap?'JUMP THEN HOLD TRICK TO GRIND.':'SPACE JUMP    TAP X TRICK    HOLD X GRIND'
+ return tap?'JUMP THEN HOLD X TO GRIND.':'SPACE JUMP    TAP X TRICK    HOLD X GRIND'
 }
 function drawBonus(){
  let b=bonus;
@@ -6491,7 +6675,7 @@ function drawBonus(){
   if(finishPreview)label('FINISH PREVIEW',272,106,1,aqua);
   else txt(['FLY THROUGH 7 HOOPS. AVOID THE BOATS.','CLEAR FINS AND BUOYS. GET 12 NOTES','RIDE LONDON TO THE USA. GRAB 12 NOTES','OLLIE OVER CONES AND GET 12 NOTES'][sel],272,106,1,cream,'center',1);
   txt(bonusGuide(b),272,127,1,cream,'center',1);
-  txt(sel===3?(coarse?'HOLD TRICK AND JUMP OFF FOR A BACKFLIP':'HOLD X AND PRESS SPACE TO BACKFLIP OFF THE RAIL'):sel===2?'LEFT FOR WHEELIES. RIGHT FOR SPEED.':sel===1?'CARVE IN THE BARREL FOR 200 POINTS':'NOTE +10   HOOP +100   ROLL THROUGH +200',272,sel===0?146:150,1,aqua);
+  txt(sel===3?(coarse?'HOLD X AND JUMP OFF FOR A BACKFLIP':'HOLD X AND PRESS SPACE TO BACKFLIP OFF THE RAIL'):sel===2?'LEFT FOR WHEELIES. RIGHT FOR SPEED.':sel===1?'CARVE IN THE BARREL FOR 200 POINTS':'NOTE +10   HOOP +100   ROLL THROUGH +200',272,sel===0?146:150,1,aqua);
   if(sel===0)txt('ALL 5 NOTES IN A TRAIL   PERFECT! +50',272,161,1,gold);
  }else{
   txt(b.total+' '+['HOOPS','NOTES','NOTES','NOTES'][sel]+'    +'+b.pts+' POINTS',272,112,1,cream,'center',1);
@@ -6595,7 +6779,7 @@ function skateRail(b,o,x){
  for(let i of [0,width-12]){R(x+i,215,12,7,K);for(let j=0;j<2;j++)line(x+i+j*5,220,x+i+3+j*5,216,gold,2)}
  if(!o.used&&x+width>b.x&&x<460){
   const cx=x+width/2;
-  box(cx-39,224,78,13,D,col,1);txt(coarse?'HOLD TRICK':'HOLD X',cx,227,1,col,'center',1)
+  box(cx-39,224,78,13,D,col,1);txt('HOLD X',cx,227,1,col,'center',1)
  }
 }
 function truckSparks(b){
@@ -6809,7 +6993,7 @@ function arcadeFront(){
 }
 function arcadePrompt(){
  box(166,42,212,29,D,aqua);
- txt(coarse?'TAP TO ENTER ARCADE':'UP  /  ENTER ARCADE',272,53,1,cream,'center',1,2);
+ txt('UP  /  ENTER ARCADE',272,53,1,cream,'center',1,2);
  button(158,36,228,42,()=>enterArcade());button(arcadeX-cam-68,151,136,97,()=>enterArcade())
 }
 function enterArcade(direct=false){
@@ -8495,7 +8679,7 @@ function drawPeak(){
   }
   primary(251,coarse?'RACE':'SPACE  RACE',startPeak,184);
   R(0,282,W,24,'#100d28ee');
-  txt(coarse?'STEER   /   JUMP OVER CARS   /   HOLD NITRO':'A D  STEER    SPACE  JUMP    HOLD X  NITRO',272,291,1,cream,'center',1);
+  txt(coarse?'STEER   /   JUMP OVER CARS   /   HOLD X FOR NITRO':'A D  STEER    SPACE  JUMP    HOLD X  NITRO',272,291,1,cream,'center',1);
   return
  }
  if(b.state!=='go'){
@@ -8529,7 +8713,7 @@ function drawPeak(){
  txt(b.points+' PTS',472,20,1,cream,'right',1);controls();
  box(173,266,198,30,D,b.boost?aqua:'#9964bb',1);
  txt(round(b.speed*3.6),199,274,2,cream,'center',1);txt('KM/H',236,280,1,gold);
- txt('NITRO',266,272,1,aqua,'left',1);txt(coarse?'HOLD':'HOLD X',362,272,1,cream,'right');
+ txt('NITRO',266,272,1,aqua,'left',1);txt('HOLD X',362,272,1,cream,'right');
  for(let i=0;i<16;i++)R(266+i*6,283,5,7,i<round(16*b.nitro)?aqua:'#453560');
  if(b.notice>0)label(b.msg,272,49,1,b.ink);
  else if(b.time<=4)label('HURRY!',272,49,1,pink);
@@ -8573,7 +8757,7 @@ function cinemaFront(){
 }
 function cinemaPrompt(){
  box(157,42,230,29,D,gold);
- txt(coarse?'TAP TO ENTER CINEMA':'UP  /  ENTER CINEMA',272,53,1,cream,'center',1,2);
+ txt('UP  /  ENTER CINEMA',272,53,1,cream,'center',1,2);
  button(151,37,242,40,()=>openCinema());button(cinemaX-cam-69,140,138,108,()=>openCinema())
 }
 function openCinema(direct=false){
@@ -8863,7 +9047,7 @@ function movieIntro(m){
  }
  primary(257,coarse?'PLAY':'SPACE',startMovie,147);
  txt(coarse?'ARROWS  MOVE':'A D  MOVE',443,258,1,cream,'center',1);
- txt(coarse?'HOLD LID':'HOLD X  LID',443,274,1,aqua,'center',1);
+ txt('HOLD X  LID',443,274,1,aqua,'center',1);
  txt('AIR CATCH +50    /    DOUBLE POINTS IN THE ENCORE',285,292,1,gold)
 }
 function movieResults(m){
@@ -8889,7 +9073,7 @@ function movieResults(m){
  }else{
   txt('CATCH 10 PIECES OF POPCORN',272,100,1,cream,'center',1);
   txt('EVERY 5 IN A ROW BUILDS YOUR MULTIPLIER',272,120,1,gold);
-  txt(coarse?'HOLD LID TO BLOCK A DRINK':'HOLD X TO BLOCK A DRINK',272,141,1,aqua,'center',1);
+  txt('HOLD X TO BLOCK A DRINK',272,141,1,aqua,'center',1);
   txt('OPEN THE LID TO CATCH POPCORN',272,161,1,cream)
  }
  primary(196,done?'RETRY':'RESUME',startMovie,145);
@@ -8921,7 +9105,7 @@ function drawCinema(){
  controls();
  if(hot)label('ENCORE  2X',272,272,2,gold);
  else if(m.time>=44*popBeat)label('GET READY FOR THE ENCORE!',272,275,1,gold);
- else if(coarse)label('HOLD LID FOR DRINKS',272,280,1,aqua);
+ else if(coarse)label('HOLD X FOR DRINKS',272,280,1,aqua);
  else{
   txt('A D   MOVE',79,277,1,cream,'center',1);txt('SPACE   JUMP',256,277,1,cream,'center',1);
   txt('HOLD X   BLOCK DRINKS',438,277,1,aqua,'center',1)
@@ -9360,7 +9544,7 @@ function selectStage(){
  label(coarse?'TAP ARROWS TO PICK A PLAYER':'A / D   CHOOSE PLAYER',148,230,1,cream);
  primary(261,'FIGHT',bossPractice,144);
  label(coarse?'JUMP TO DODGE':'SPACE   DODGE',88,270,1,cream);
- label(coarse?'PLAY WHEN GOLD':'X   PLAY WHEN GOLD',451,270,1,gold);
+ label('HOLD X WHEN GOLD',451,270,1,gold);
  controls(false,true)
 }
 
@@ -9378,7 +9562,7 @@ function stackHud(a){
  }
  box(383,6,98,26,D,'#967aca',1);txt(score+' PTS',432,16,1,gold,'center',1);if(loss)return;controls();
  const b=a.beat%8,far=abs(hero.x-a.x)>188;
- let cue=a.landing?'GREAT HIT!':a.open?(far?'MOVE CLOSER':coarse?'HOLD PLAY!':'HOLD X!'):a.hits===2?'GET READY':b>=2?'JUMP!':'DODGE!';
+ let cue=a.landing?'GREAT HIT!':a.open?(far?'MOVE CLOSER':'HOLD X!'):a.hits===2?'GET READY':b>=2?'JUMP!':'DODGE!';
  let ink=a.landing?aqua:a.open?gold:(a.hits===2?cream:pink);
  if(a.open&&far)cue=hero.x<a.x?cue+' >':'< '+cue;
  box(190,262,164,30,D,ink,1);txt(cue,272,270,2,ink,'center',1);
@@ -9610,7 +9794,7 @@ function drawStackFight(){
   c.save();c.globalAlpha=1-easeStage((u-.1)/.83);R(0,0,W,H,'#06051e');c.restore();
   c.save();c.globalAlpha=easeStage((u-.7)/.48)*easeStage((riseTime-u)/.32);
   label('THE FINAL SOUNDCHECK',272,17,1,aqua);stackTitle('FEEDBACK',272,34,4,gold);
-  label(coarse?'DODGE THE NOTES   /   HOLD PLAY WHEN GOLD':'DODGE THE NOTES   /   HOLD X WHEN GOLD',272,270,1,gold);
+  label('DODGE THE NOTES   /   HOLD X WHEN GOLD',272,270,1,gold);
   c.restore();
   controls();return
  }
@@ -10169,7 +10353,7 @@ const able=(()=>{
  A.near=()=>mode==='play'&&stage===1&&!showcase&&hero?.ground&&hero.y===172&&hero.x>=2875&&hero.x<=2995;
  A.hint=()=>{box(2870,91,130,19,ink,warm,1);txt('UP  /  STAIRS',2935,97,1,warm,'center',1);button(2864-round(cam),84,171,103,()=>{A.enter();stairs()})};
  A.entry=()=>{if(!showcase&&abs(cam+272-gate)<530)building()};
- A.menu=()=>{box(414,82,121,21,ink,warm,1);txt('R / ABLE TAPES',474,89,1,warm,'center',1);button(414,82,121,21,A.shortcut)};
+ A.menu=()=>{box(414,82,121,21,ink,warm,1);txt(coarse?'ABLE TAPES':'R / ABLE TAPES',474,89,1,warm,'center',1);button(414,82,121,21,A.shortcut)};
  A.shortcut=()=>{start(true);stage=1;gear=2;begin();A.practice=true;hero.x=gate;hero.y=172;cp=2518;cam=gate-244;
   for(const a of items)if(a.x<gate&&!(a.type==='combo'&&a.kind===2))a.done=true;for(const e of foes)if(e.x<gate)e.dead=true;for(const f of fans)if(f.x<gate)f.done=true;
   A.enter()};
@@ -11225,22 +11409,31 @@ const able=(()=>{
   else{for(let j=0;j<5;j++)R(deckX-4+j,174+j+pulse,9-2*j,1,gold)}
   if(n==='tv')chip(486,68+pulse,levelStats.ableTV?'X  TV':'X  TV +2000',ice);
   if(canTalk){
-   chip(a.x,177+pulse,coarse?'TAP TO TALK':'X / TALK',gold);
+   chip(a.x,177+pulse,'X / TALK',gold);
    button(a.x-48,169,96,35,startTalk)
   }
   if(n==='exit')chip(43,105,'X  STAIRS');
   if(n==='pizza')chip(462,184,'X  EAT  +500');
   if(!n&&!levelStats.pizza&&!a.stride&&a.y===feet&&age<4)chip(a.x,a.y-69,'P1',band[sel][4]);
   R(0,269,W,37,ink);R(0,269,W,1,'#b38891');R(0,270,W,1,'#4b3653');
+  if(coarse){
+   txt('SCORE  '+score,272,277,1,warm,'center',1);
+   txt(playing?names[track].toUpperCase():canTalk?'X / TALK':'TAP TO WALK',272,290,1,cream,'center',1);
+   if(canTalk&&!playing)button(215,282,114,24,startTalk);
+   box(130,274,75,28,ink,ice,1);txt('4TRAK',168,284,1,ice,'center',1);
+   box(339,274,75,28,ink,warm,1);txt('STAIRS',377,284,1,warm,'center',1);
+   button(124,270,87,36,()=>interact('tape'));button(333,270,87,36,()=>interact('exit'))
+  }else{
   txt(actorNames[sel],12,277,1,band[sel][4],'left',1);
   txt('SCORE  '+score,78,277,1,warm,'left',1);
   txt(playing?'PLAYING   /   '+names[track].toUpperCase()+'   '+time(player.currentTime):started?'TAPE PAUSED':canTalk?'ABLE REHEARSAL ROOM':'WALK TO THE FOUR TRACK',12,290,1,cream,'left',1);
-  txt(coarse?'TAP TO WALK':'MOVE  A D     JUMP  SPACE',306,277,1,paper,'center',1);
-  txt(canTalk?(coarse?'TAP TO TALK':'X  /  TALK'):'X  /  USE',306,290,1,warm,'center',1);
+  txt('MOVE  A D     JUMP  SPACE',306,277,1,paper,'center',1);
+  txt(canTalk?('X / TALK'):'X  /  USE',306,290,1,warm,'center',1);
   if(canTalk)button(254,285,104,21,startTalk);
   box(412,276,59,23,ink,ice,1);txt('4TRAK',441,284,1,ice,'center',1);
   box(476,276,61,23,ink,warm,1);txt('STAIRS',507,284,1,warm,'center',1);
   button(407,271,66,35,()=>interact('tape'));button(474,271,70,35,()=>interact('exit'));
+  }
   button(236,170,81,70,()=>interact('tape'));button(443,79,89,111,()=>interact('tv'));
   button(12,28,61,131,()=>interact('exit'));if(!levelStats.pizza)button(411,183,93,62,()=>interact('pizza'));
   button(327,77,46,40,()=>{air();say('AIR CON   /   STILL BROKEN')});
@@ -11323,12 +11516,12 @@ const able=(()=>{
      button(370,y,142,20,()=>i===track?pausePlay():chooseTrack(i))
    });
    R(27,266,485,1,'#7b6570');
-   text('LEFT / RIGHT   SONG       SPACE   PLAY       UP / DOWN   VOL       ESC   ROOM',270,275,1,paper)
+   text(coarse?'TAP A SONG TO PLAY     DRAG THE FADERS FOR EQ AND VOLUME':'LEFT / RIGHT   SONG       SPACE   PLAY       UP / DOWN   VOL       ESC   ROOM',270,275,1,paper)
  }
  let drag=-1;
  function moveFader(e,start){
   if(mode!=='able'||state!=='deck')return;
-  let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  let {x,y}=gamePoint(e);
   if(start&&x>=229&&x<=358&&y>=109&&y<=230){drag=clamp(round((x-244)/33),0,3);canvas.setPointerCapture(e.pointerId)}
   if(drag>=0)setFader(drag,(224-y)/110)
  }
@@ -11559,8 +11752,7 @@ const splash=(()=>{
    if(k==='jump'||k==='play'||a==='Enter'||a==='KeyP')action()
  }
  function locationX(e){
-   const r=canvas.getBoundingClientRect();
-   return clamp(((e.clientX-r.left)*W/r.width-272)/86,-1.55,1.55)
+   return clamp((gamePoint(e).x-272)/86,-1.55,1.55)
  }
  function drag(e){
    if(mode==='splash'&&run.phase==='run'&&run.ptr===e.pointerId)run.target=locationX(e)
@@ -12243,7 +12435,7 @@ const doorPlayer=typeof location==='undefined'?-1:games.indexOf(new URLSearchPar
 const clipRequest=typeof location==='undefined'?'':new URLSearchParams(location.search).get('scene');
 const encounterStage=clipRequest==='peter'?1:clipRequest==='webby'?0:['magpie','trolley','karen'].indexOf(clipRequest);
 const ableReq=new URLSearchParams(location.search);
-if(!miniOnly&&(ableReq.has('able')||((location.hostname==='127.0.0.1'||location.hostname==='localhost'||location.protocol==='file:')&&!location.search&&!location.hash))){
+if(!miniOnly&&ableReq.has('able')){
  const who=games.indexOf(ableReq.get('able'));sel=who<0?3:who;able.shortcut();
  if(ableReq.get('tv')==='1')able.previewTV();else if(ableReq.get('roof')==='1')able.previewRoof()
 }else if(encounterStage>=0&&!miniOnly){
@@ -12315,7 +12507,7 @@ else if(requested==='splash'||requested==='drums'||requested==='tribal'||request
 }
 else if(miniOnly){if(requested==='all')miniChoose();else miniGo(games.indexOf(requested))}
 else if(typeof location!=='undefined'){
- // Deep links open the tour within talking distance. Wait for Up or a tap.
+ // Deep links open the tour within talking distance. Wait for X or a tap.
  const guest=new URLSearchParams(location.search).get('guest');
  const player=conversations.findIndex(scene=>scene?.some(([name])=>name.toLowerCase()===guest&&!games.includes(guest)));
  if(player>=0){sel=player;start(true);hero.x=guestX-70}
