@@ -659,6 +659,7 @@ function music(){if(mode==='splash')return;if(mode==='able')return;if(mode==='dr
  if(mode==='play'&&arena?.state==='concert'&&step>=concertBars*8)break;
  let i=step%8,b=floor(step/8)%8,s=nextBeat-time,r=[146.83,110,123.47,98,146.83,164.81,98,110][b],tempo=30/(mode=='bonus'?[154,136,164,172][sel]:148+stage*8);
  if(mode==='bonus'&&(sel===1||sel===2)){rideBeat(i,b,s);step++;nextBeat+=tempo;continue}
+ if(inVocalBay())warmBeat(s,tempo,b);
  if(track<.01){step++;nextBeat+=tempo;continue}
  let melody=[[3,0,4,0,5,4,3,0],[4,0,3,4,0,3,2,0],[3,0,4,0,5,4,3,2],[3,0,2,0,0,0,1.5,0]];
  let h=melody[b%4][i];if(h)tone(h*146.83,.27,'triangle',.16*track,s);
@@ -935,7 +936,7 @@ function begin(){if(stage===1)able.resetEQ();loss=null;tally=null;dock=null;
  // One CD shield per stage. Keep both upper paths and their notes.
  if(stage===0&&n===0)item('cd',x+270,84);
  if(stage>0&&n===2)item('cd',x+77,57);
- if(n===0||n===2)item('flag',stage===2&&n===0?pits[n][0]-100:x+13,ground);
+ if(n===0||n===2)item('flag',stage===2&&n===0?wingX+209:x+13,ground);
  if(stage!==1||n!==3)trail(x+75,224,3);trail(x+335,224,4);
  // Keep both approaches to the golden door clear, including the upper route.
  const atBonus=stage===bonusStage&&n===0;
@@ -1224,7 +1225,7 @@ function touchVan(h,prevY){
 const badgeX=446,checkX=604,wingX=790;
 let dock=null;
 function startDock(){
- dock={talk:-1,beat:0,pass:false,open:false,page:-1,age:0,hold:false};
+ dock={voices:newWarmup(),talk:-1,beat:0,pass:false,open:false,page:-1,age:0,hold:false};
  items.push({type:'pass',x:badgeX,y:224})
 }
 function credentials(){
@@ -2247,6 +2248,355 @@ function drape(x,w,y=39,h=198){
   R(x+j,y,6,h,'#141330');R(x+j,y,2,h,'#29204a');R(x+j+9,y,3,h,'#1d1641')
  }
 }
+const bandDoorX=74;
+// Four ambient figures. No collision, controls, or dialogue.
+function bandDoor(centre,u){
+ const shirts=['#171524','#211f2a','#212132','#b33541'],lights=['#302b3c','#3a3442','#3e394f','#f0634d'];
+ for(const j of [1,3,0,2]){
+   const l=lights[j],s=shirts[j],face=['#edaa76','#ffc797','#c67743','#ffca97'][j],shade=['#b66549','#d07b52','#884135','#c47949'][j];
+   const hair=['#2b1c25','#905c3a','#191729','#63362d'][j],glint=['#593839','#efc986','#42334b','#cb8550'][j];
+   const q=sin(u*1.9+j*2),rise=round(max(0,q)),broad=j===2?2:0;
+   c.save();c.translate(centre+[-36,-72,72,36][j],[226,224,226,223][j]);
+   if(j>=2)c.scale(-1,1);
+   oval(0,1,15,2,'#1d1831');
+   for(let k of [-1,1]){
+     const lean=j===0&&k<0?-3:0;
+     line(k*4-4,-17,k*5-4+lean,-5,K,8);
+     line(k*4-3,-16,k*5-3+lean,-6,j===3?'#28263d':j===1?'#313453':j===0?'#3662a0':'#344069',6);
+     if(j===0)line(k*4-3,-15,k*5-3+lean,-6,'#6396cb',2);
+     R(k*5-4+lean,-4,11,5,K);R(k*5-3+lean,-3,9,2,'#b0b0c5')
+   }
+   c.translate(0,-rise);
+   box(-11-broad,-30,23+broad*2,16,s,K,2);
+   R(-8,-26,3,10,l);R(-8,-17,15,1,'#29203e');R(-2,-28,6,3,shade);
+   R(-2,-26,6,1,l);
+   if(j===1){
+     // Small chest print on Marcus's black tee.
+     oval(5,-22,3,3,'#a59999');oval(5,-22,2,2,s);
+     R(2,-23,6,2,cream);R(3,-22,1,1,s);R(6,-23,1,1,s)
+   }
+   if(j===0){
+     // Jad in his plain black crew neck and blue jeans.
+     R(-9,-27,19,12,s);R(-9,-28,3,1,l);R(-8,-27,1,9,l);
+     R(-3,-28,9,2,l);R(-1,-27,5,2,l);R(-2,-28,7,2,shade);
+     R(-6,-17,7,1,l);R(-10,-15,21,1,K)
+   }
+   for(const k of [-1,1]){
+     const dx=k*(10+broad)-2;
+     line(dx,-26,dx+k,-20,K,6);R(dx+1,-25,4,6,l);
+     if(j===0){
+       R(dx+1,-24,4,4,s);R(dx+1,-21,4,1,l);
+       if(k<0){
+         R(-12,-20,5,8,K);R(-12,-20,4,6,shade);R(-12,-20,2,5,face);
+         R(-11,-15,4,2,K);R(-11,-13,4,2,face)
+       }
+       continue
+     }
+     line(dx+1,-19,k*5-1,j===2?-21:-17,shade,4);
+     R(k*5-1,j===2?-21:-17,4,3,face)
+   }
+   if(j===2){
+     // Tulele, early black jacket and shirt, rim lit by the doorway.
+     box(-13,-31,27,18,s,K,2);
+     R(-4,-32,10,16,'#120f24');R(-3,-32,9,4,shade);R(-1,-29,5,3,face);
+     for(const k of [-1,1]){
+       line(6*k,-31,9*k,-27,l,2);line(9*k,-27,4*k,-21,'#343041',2);
+       line(6*k,-29,3*k,-23,'#514057',1)
+     }
+     R(0,-23,1,7,l);R(-12,-29,1,10,'#655179');R(-10,-30,5,1,'#756287');
+     R(-13,-24,4,9,s);R(-12,-15,4,2,shade);R(-11,-15,2,1,face)
+   }
+   if(j===3){
+     // Matt's open red flannel, rolled sleeves and white graphic tee.
+     const check='#642438',thread='#f1a05b';
+     box(-12,-30,25,18,s,K,2);
+     R(-13,-26,26,8,s);
+     for(const i of [-12,-7,-3,6,11])R(i,-26,2,11,check);
+     for(const y of [-26,-21,-16]){
+       R(-11,y,23,2,check);R(-10,y,21,1,'#853043');
+       R(-9,y+2,18,1,l)
+     }
+     for(const stripe of [-11,-6,7,11]){
+       R(stripe,-26,2,11,check);
+       for(const y of [-26,-21,-16])R(stripe,y,2,2,'#3e2338')
+     }
+     R(-9,-26,1,10,thread);R(9,-26,1,10,thread);
+     R(-2,-28,9,14,'#fff4d9');R(-2,-16,9,2,'#c9b6be');
+     R(1,-24,2,7,'#393143');R(0,-18,4,1,'#393143');R(-1,-21,6,1,'#393143');
+     R(-1,-20,1,3,'#393143');R(4,-20,1,3,'#393143');
+     R(-13,-19,4,7,K);R(-12,-19,4,4,shade);R(-12,-18,3,3,face);
+     R(-13,-20,5,2,'#422538');R(-12,-15,4,1,'#e3ad36');R(-11,-14,4,2,face)
+   }
+   c.translate(0,j===2?-3:j===1||j===3?-1:0);
+   box(-10,-45,21,18,hair,K,2);R(-6,-40,16,11,face);
+   R(-9,-36,4,5,shade);R(-8,-36,3,3,face);
+   if(j===0){
+     // Jad's brushed-up dark hair and tapered sides.
+     box(-8,-47,16,7,hair,K,1);R(-5,-48,7,2,K);R(-4,-47,5,2,hair);
+     R(-7,-45,4,1,glint);R(-4,-46,3,1,glint);R(0,-45,4,1,glint);
+     R(-8,-42,3,6,'#452c30');R(-6,-41,2,5,hair);
+     R(-4,-42,14,12,face);R(-2,-43,9,2,face);R(9,-42,1,6,shade);
+     R(2,-34,2,1,'#ffd29c');R(2,-33,3,1,shade);
+   }else if(j===1){
+     // Sandy side part and longer pieces falling over the ears.
+     box(-10,-48,18,7,hair,K,1);R(-7,-46,9,4,glint);
+     for(let k=0;k<6;k++){
+       R(1+2*k,-46+k,4,6,K);R(1+2*k,-45+k,3,5,'#c4905c');R(1+2*k,-45+k,3,2,glint);
+       R(-3-2*k,-45+k,4,6,hair);R(-2-2*k,-45+k,2,4,'#cb915e')
+     }
+     R(-10,-40,5,7,hair);R(-10,-41,2,5,glint);R(-12,-36,4,3,'#bc8452');
+     R(9,-40,3,5,hair);R(10,-37,3,2,glint)
+   }else if(j===3){
+     // Longer chestnut fringe and a small in-ear monitor.
+     box(-9,-47,17,8,hair,K,1);R(-5,-48,10,2,K);
+     R(-5,-42,14,12,face);R(-3,-43,7,3,face);
+     R(-11,-43,6,10,K);R(-10,-42,5,9,hair);
+     R(-11,-33,4,4,hair);R(-12,-30,4,2,K);R(-11,-30,2,1,glint);
+     for(let m=0;m<5;m++){
+       R(1+2*m,-46+m,4,5,K);R(1+2*m,-45+m,3,4,hair);R(1+2*m,-45+m,2,1,glint);
+       R(-2-2*m,-46+m,3,4,hair);R(-2-2*m,-45+m,2,1,'#966043')
+     }
+     R(-9,-39,2,5,'#945334');R(-6,-40,1,5,hair);
+     R(-8,-36,3,4,shade);R(-8,-35,2,2,'#d4f6ed');
+     R(-4,-39,13,6,face);
+     R(2,-34,2,1,'#ffddac');R(2,-33,3,1,shade)
+   }else{
+     // Short curls, raised brows and a small in-ear cable.
+     oval(0,-39,11,10,K);oval(0,-40,10,8,hair);
+     for(const [a,b] of [[-10,-39],[-9,-42],[-7,-45],[-4,-47],[-1,-48],[2,-48],[5,-47],[8,-45],[10,-42]]){
+       oval(a,b,2,2,K);R(a-1,b-1,2,2,hair);R(a-1,b-2,2,1,glint)
+     }
+     R(-6,-41,16,11,shade);R(-4,-44,11,16,face);R(-6,-42,15,10,face);
+     R(7,-41,3,10,face);
+     R(-7,-42,2,7,hair);R(-6,-43,2,4,hair);R(-5,-44,3,1,hair);
+     R(-9,-36,4,5,shade);R(-9,-35,3,3,face);R(-10,-33,1,5,'#b59ca0');R(-9,-28,2,1,'#b59ca0');
+     R(-3,-42,3,2,'#de9255');R(8,-41,2,3,'#e38a52');R(3,-35,2,2,'#e69862');R(3,-33,3,1,shade)
+   }
+   // Base jaw and chin with a single-pixel outline.
+   R(-5,-33,15,4,face);R(-4,-30,13,2,face);R(-2,-28,10,1,face);
+   R(-6,-33,1,3,shade);R(-4,-28,2,1,K);R(-2,-27,10,1,K);
+   for(let i of [-2,6]){
+     const blink=(u+j*1.2)%3.4<.15;
+     if(j===2){
+       R(i-1,-39,4,1,hair);R(i<0?i-2:i+2,-38,2,1,hair);
+       R(i-1,-36,3,1,hair);if(!blink)R(i,-36,2,3,K)
+     }else{
+       R(i-1,-38,4,1,hair);R(i,-36,2,blink?1:3,K)
+     }
+   }
+   if(j===2){
+     // Tulele's full beard tapers below the chin, above his jacket.
+     const beard='#281d31',edge='#4d3544';
+     R(-6,-35,2,6,beard);R(-5,-32,2,5,beard);R(9,-33,2,6,beard);
+     R(-4,-30,15,4,beard);R(-2,-27,13,3,K);R(0,-24,9,2,K);
+     R(-2,-28,12,3,beard);R(0,-25,8,2,beard);
+     R(-5,-33,1,3,edge);R(-3,-30,2,2,edge);R(0,-27,1,2,edge);R(7,-26,1,2,edge);
+     R(-1,-32,10,2,beard);R(2,-33,1,1,beard);R(5,-33,1,1,beard);
+     R(1,-31,6,2,shade);R(2,-31,4,1,cream);R(3,-29,2,1,edge)
+   }else if(j===0){
+     // Jad's close dark trim, with his grin showing through.
+     R(-6,-35,2,5,glint);R(-5,-32,2,4,glint);R(-3,-31,3,3,glint);
+     R(-2,-29,11,2,glint);R(-1,-28,9,2,hair);R(1,-26,6,1,K);
+     R(9,-34,1,5,glint);R(8,-32,2,4,glint);
+     R(-1,-32,10,2,glint);R(0,-31,8,1,hair);R(1,-31,6,1,cream);
+     R(1,-30,6,1,'#c86649');R(2,-29,4,1,shade)
+   }else if(j===3){
+     // Matt's lighter chestnut beard follows his jaw.
+     const trim='#9c5635';
+     R(-6,-35,2,5,trim);R(-4,-32,2,4,trim);R(-2,-30,3,3,trim);
+     R(9,-33,1,5,trim);R(8,-31,1,4,trim);R(0,-29,9,3,trim);
+     R(1,-27,7,1,hair);R(2,-26,5,1,K);R(-3,-30,1,2,glint);
+     R(1,-32,6,1,trim);R(1,-31,5,1,'#753236');R(6,-32,1,1,hair)
+   }else{
+     // A sparse sandy shadow for Marcus, with skin visible between the flecks.
+     R(-5,-32,2,3,'#e2a071');R(-3,-30,2,2,'#e2a071');R(-1,-28,9,1,'#e8aa77');
+     for(const [a,b] of [[-5,-33],[-4,-31],[-3,-29],[-1,-30],[0,-28],[2,-29],[4,-28],[6,-29],[8,-30],[9,-32]])
+       R(a,b,1,1,'#b77a53');
+     R(2,-31,4,1,'#98413a');R(6,-32,1,1,'#98413a')
+   }
+   // Stagger the coffee breaks. Lids, sleeves and the hand move with each cup.
+   const phase=(u+j*2.4)%9.6,sip=clamp(min(phase-.75,2.58-phase)*2,0,1);
+   const side=j===1?-1:1,xCup=round(side*8+(3-side*8)*sip),yCup=round(-20-6*sip);
+   line(side*10-2,-21,xCup-2,yCup-1,K,5);
+   line(side*10-1,-20,xCup-1,yCup,j===2?l:j===3?s:shade,3);
+   if(j===1){R(9,-20,3,2,'#6e554c');R(7,-18,2,2,'#75574b')}
+   box(xCup-4,yCup-6,9,11,cream,K,1);
+   R(xCup-5,yCup-6,11,3,K);R(xCup-4,yCup-5,9,1,'#fff1d7');
+   R(xCup-3,yCup-2,7,4,'#b56736');R(xCup-2,yCup-2,4,3,'#db995c');
+   R(xCup+side*3-1,yCup,3,3,face);
+   c.restore()
+ }
+}
+// Only the first VOCALS bay has the two singers. They share the stage's eighth-note clock.
+const vocalParts=[
+ {words:['BUMBLE BEE','BUMBLE BEE','BUMBLE BEE'],steps:[0,2,4,2,4,7,4,2,0],vowels:'uueuueuue'},
+ {words:Array(7).fill('NAY'),steps:[0,2,4,5,4,2,0],vowels:'nnnnnnn'},
+ {words:['MEE','MAY','MAH','MOH','MOO'],steps:[0,2,4,5,7,5,4,2,0],vowels:'enaouoane'},
+ {words:['BRRRRRRRRRR'],steps:[0,2,4,7,9,7,4,2,0],vowels:'rrrrrrrrr'}
+];
+function inVocalBay(){
+ return mode==='play'&&stage===2&&dock?.open&&!arena&&!loss&&!tally&&hero.x>=wingX-9&&cam<wingX+336
+}
+function newWarmup(){
+ return {bag:[],last:-1,singer:random()<.5?0:1,age:30,part:null,beat:0,mark:0,base:0}
+}
+function nextExercise(v){
+ if(!v.bag.length){
+   v.bag=[0,1,2,3];
+   for(let i=3;i>0;i--){const j=floor(random()*(i+1));[v.bag[i],v.bag[j]]=[v.bag[j],v.bag[i]]}
+   if(v.bag[3]===v.last)[v.bag[0],v.bag[3]]=[v.bag[3],v.bag[0]]
+ }
+ v.last=v.bag.pop();v.part=vocalParts[v.last];v.age=0;v.singer=1-v.singer
+}
+// A tiny voiced wavetable with different formants for ee, ay, ah, oh and oo.
+// Reuse each pitched sound. No samples or speech service are needed.
+const warmBuffers=new Map();
+function vocalTone(hz,vowel,voice,delay,beat,vol){
+ const key=[round(hz),vowel,voice].join('/');
+ let buf=warmBuffers.get(key);
+ if(!buf){
+   const sr=audio.sampleRate,roll=vowel==='r',nay=vowel==='n';
+   const [f1,f2]=({e:[350,2650],n:[550,2230],a:[850,1350],o:[510,975],u:[340,800],r:[410,1250]})[vowel];
+   const len=beat*(roll?1.07:.96);
+   buf=audio.createBuffer(1,round(sr*len),sr);
+   const wave=buf.getChannelData(0),weights=[];
+   for(let h=1;h<=13;h++){
+     const f=h*hz/(voice?1.04:1),band=(centre,w)=>Math.exp(-(((f-centre)/w)**2));
+     weights[h]=(h===1?.56:.04)+(.82*band(f1,270)+(nay ? .95:.62)*band(f2,390)+.16*band(3100,380))/sqrt(h)
+   }
+   let phase=0,peak=.01;
+   for(let j=0;j<wave.length;j++){
+     const p=j/sr;
+     phase+=hz*2*PI/sr*(1-.036*Math.exp(-p*64)+.004*sin(33*p));
+     const s=sin(phase),d=2*cos(phase);let a=0,b=s,sample=0;
+     for(let h=1;h<=13;h++){sample+=weights[h]*b;const n=d*b-a;a=b;b=n}
+     const env=min(1,p/.014,(len-p)/.027)*(roll ? .6+.4*sin(p*PI*44):1);
+     wave[j]=sample*env;peak=max(peak,abs(wave[j]))
+   }
+   for(let j=0;j<wave.length;j++)wave[j]/=peak;
+   warmBuffers.set(key,buf)
+ }
+ const src=audio.createBufferSource(),gain=audio.createGain();
+ src.buffer=buf;gain.gain.value=.0675*vol;src.connect(gain);gain.connect(bus);src.start(audio.currentTime+delay)
+}
+function warmBeat(delay,beat,bar){
+ const v=dock.voices;
+ if(audio.state==='suspended')return;
+ if(v.age>=24)nextExercise(v);
+ if(!v.age)v.base=[293.66,329.63,293.66,392,293.66,329.63,392,329.63][bar]
+ const n=v.age++,p=v.part;
+ v.mark=audio.currentTime+delay;v.beat=beat;
+ if(n<p.steps.length){
+   const volume=clamp((wingX+336-cam)/152,0,1);
+   vocalTone(v.base*2**(p.steps[n]/12),p.vowels[n],v.singer,delay,beat,volume)
+ }
+}
+function warmTick(dt){
+ if(!dock?.voices||stage!==2||mode!=='play')return;
+ const v=dock.voices;
+ if(!inVocalBay()){v.part=null;v.age=30;v.silent=null;return}
+ // Continue the visual gag when audio is muted or awaiting a user gesture.
+ if(!sound||!audio||audio.state==='suspended'){
+   if(!v.part||v.silent==null){v.silent=v.part?max(0,v.age-1):0;if(!v.part)nextExercise(v)}
+   v.silent+=dt/(30/164);
+   if(v.silent>=24){v.silent=0;nextExercise(v)}
+   v.age=1+floor(v.silent);v.beat=0
+ }else if(v.silent!=null){
+   // On audio unlock, start the visible exercise from its first syllable.
+   v.silent=null;v.age=0
+ }
+}
+function teaSinger(x,y,holly,u,sing,sip,trill){
+ const hair=holly?'#ad6740':'#462236',hi=holly?'#ffdb89':'#935038',mid=holly?'#e49d58':'#68332b',
+ coat=holly?'#1bbfc1':'#bca6ae',light=holly?'#7af5db':'#f3e4cd',shade=holly?'#17617b':'#73657e',
+ skin='#ffbd8a',face='#ffddad',ink='#190f2a',bob=round(sing?sin(PI*sing)*2:0);
+ c.save();c.translate(x,y);if(holly)c.scale(-1,1);
+ oval(0,1,15,2,'#17132b');
+ for(const k of [-1,1]){
+   const l=k<0?-7:1;
+   R(l-1,-14,8,14,ink);R(l+1,-13,4,10,'#374069');R(l+1,-12,2,8,'#53668f');
+   R(l-1,-4,10,5,ink);R(l,-3,8,2,light);R(l+4,-4,3,2,shade)
+ }
+ c.translate(0,-bob);
+ box(-10,-30,21,17,shade,ink,2);R(-8,-25,16,10,coat);R(-1,-26,4,12,ink);
+ R(-6,-25,2,10,light);R(5,-23,2,8,light);
+ // Hair falls over the shoulders.
+ box(-12,-44,24,25,hair,ink,2);R(-10,-32,4,10,mid);R(-9,-33,2,9,hi);
+ R(8,-35,3,14,mid);R(9,-32,1,9,hi);R(-6,-29,14,15,coat);R(-1,-27,5,12,ink);
+ box(-7,-43,18,16,skin,ink,1);R(-5,-41,15,11,face);R(-3,-30,11,2,skin);
+ const shut=sing>.08||((u+(holly?1.6:0))%3.3<.12);
+ for(const q of [-2,6]){
+   R(q-1,-37,4,1,hair);
+   if(shut){R(q,-34,3,1,ink);R(q-1,-35,1,1,ink)}
+   else{R(q,-35,2,3,ink);R(q,-35,1,1,'#fff');R(q-1,-35,1,1,ink)}
+ }
+ R(-5,-32,3,1,'#ee9280');R(8,-32,2,1,'#ee9280');
+ if(sing){
+   const w=trill?4:3,h=trill?1+round(sin(u*70)**2):2+round(1.5*sing);
+   R(2,-31,w,h,'#742539');R(2,-32,w,1,'#b94e58');R(3,-31+h-1,2,1,'#ff8f89')
+ }else{R(2,-30,4,1,'#9d4142');R(6,-31,1,1,'#9d4142')}
+ if(holly){
+   box(-10,-48,19,7,mid,ink,2);R(-7,-46,15,4,hi);R(-9,-44,18,3,hi);
+   for(let k=0;k<5;k++){R(-10+k*2,-40-k,4,4,hi);R(7-k,-40-k,4,3,mid)}
+   R(-10,-39,3,12,hi);R(-11,-29,3,7,hi);R(-9,-25,3,5,mid);R(10,-39,2,10,hi);
+   R(-6,-27,14,3,'#b9246b');R(-5,-26,7,2,'#ffb2bb');R(4,-27,3,2,cream);
+   R(-3,-25,5,7,'#f1518b');R(-2,-23,3,2,cream);R(1,-25,3,6,'#8143aa')
+ }else{
+   R(-7,-42,5,16,hair);R(-7,-39,2,14,mid);R(-6,-33,1,6,hi);
+   R(-11,-45,22,5,hair);R(-9,-47,18,3,hi);
+   box(-11,-50,19,6,'#e3ccab',ink,2);box(-14,-48,25,10,'#e8d4b9',ink,2);
+   R(-9,-48,14,3,'#fff4d5');R(-12,-46,20,5,'#fff0d0');
+   R(-13,-43,24,4,'#cbb697');for(let j=-12;j<11;j+=3)R(j,-43,2,3,'#ffebca');
+   R(-13,-40,6,4,'#decbab');R(-12,-38,4,3,'#b99f90');R(-3,-27,10,2,'#ffd9bc')
+ }
+ // Raise the mug between phrases.
+ const mx=9-round(5*sip),my=-19-round(10*sip);
+ line(-9,-24,-6,-17,ink,6);line(-8,-23,-5,-17,coat,4);
+ line(-4,-17,mx-4,my,ink,5);line(-4,-16,mx-4,my+1,light,3);
+ box(mx+2,my-3,6,6,ink,ink,1);R(mx+4,my-2,3,4,cream);R(mx+4,my-1,2,2,hair);
+ box(mx-5,my-5,11,10,holly?'#ff7397':'#67dadb',ink,1);
+ R(mx-4,my-4,9,2,cream);R(mx-3,my-4,7,1,'#b65e21');R(mx-3,my-1,2,4,'#fff9dc');
+ R(mx+2,my-5,3,3,gold);R(mx+2,my-5,2,1,'#ffffa2');R(mx-6,my,4,3,skin);
+ for(let n=0;n<2;n++){
+   const a=(u*.87+n*.5)%1;c.globalAlpha=.7*(1-a);
+   R(mx+3+sin(7*a)*2,my-6-a*11,2,3,'#ffead1')
+ }
+ c.restore()
+}
+function vocalBay(x,u){
+ if(!dock?.voices||!dock.open)return;
+ bandDoor(x+bandDoorX+41,u);
+ x+=28;
+ const v=dock.voices,p=v.part;
+ const phase=v.beat?v.age-1+min(1,(audio.currentTime-v.mark)/v.beat):(v.silent??0);
+ const singing=p&&phase>=0&&phase<p.steps.length;
+ const active=singing ? .25+.75*sin(PI*(phase%1)):0;
+ const index=singing?floor(phase):0;
+ for(let j=0;j<2;j++){
+   const at=x+(j?292:235),a=phase-(j===v.singer?12:4);
+   const sip=p&&a>0&&a<6?min(1,a/1.8,(6-a)/1.8):0;
+   teaSinger(at,226,j,u,j===v.singer?active:0,sip,v.last===3)
+ }
+ if(!p||phase<0||phase>p.steps.length+1.7)return;
+ const left=v.singer===0,col=left?'#8affed':'#ffaacb';
+ const w=p.words.join(' ').length*6+18,mid=clamp(x+264,w/2+10,W-w/2-10);
+ const y=108,tail=clamp(x+(left?235:292),mid-w/2+9,mid+w/2-9);
+ c.save();c.globalAlpha=clamp((x+237)/64,0,1)*clamp((p.steps.length+1.7-phase)*1.6,0,1);
+ box(mid-w/2,y,w,21,'#180f2c',col,1);
+ for(let k=0;k<6;k++){R(tail-6+k,y+20+k,12-2*k,1,col);if(k<4)R(tail-5+k,y+19+k,10-2*k,1,'#180f2c')}
+ let tx=mid-w/2+9;
+ const word=v.last===0?floor(index/3):v.last===2?min(index,8-index):v.last===3?0:index;
+ for(let j=0;j<p.words.length;j++){
+   txt(p.words[j],tx,y+7,1,singing&&j===word?col:cream,'left');
+   tx+=6*(p.words[j].length+1)
+ }
+ const nx=x+(left?209:319),ny=164-round(17*((phase*.22)%1));
+ if(singing){
+   R(nx,ny-8,2,9,col);R(nx,ny-8,5,2,col);R(nx+3,ny-6,2,2,col);oval(nx-2,ny,3,2,col)
+ }
+ c.restore()
+}
+
 function greenRoom(x,name){
  box(x,125,82,103,'#706187',K,3);R(x+7,131,68,97,'#241e47');
  R(x+10,134,62,90,'#372c56');R(x+12,136,58,86,'#31274e');
@@ -2301,7 +2651,7 @@ function wingsBay(id){
  for(let j=0;j<4;j++){box(389,65+j*20,46,21,'#252039',K,2);R(392,69+j*20,38,12,'#100f28');R(392,69+j*20,2,12,'#5d5374')}
  for(let j=0;j<3;j++)for(let i=0;i<182;i+=2)R(54+i,60+sin(PI*i/182)*(13+j*11),3,2,K);
  if(id===0){
-  greenRoom(106,'BAND');greenRoom(225,'VOCALS');flightCase(317,226,62,38);
+  greenRoom(bandDoorX,'BAND');greenRoom(253,'VOCALS');flightCase(343,226,62,38);
  }else if(id===1){
   stringsRack(93);rigRack(199);
   c.save();c.translate(307,223);c.scale(1.6,1.6);kit(0,0);c.restore()
@@ -2345,7 +2695,9 @@ function backstage(){
  if(edge<W){
   c.beginPath();c.rect(edge,0,W-edge,H);c.clip();
   R(0,0,W,H,K);
-  const pan=round((cam-wingX)*.73);
+  const dist=cam-wingX;
+  const blend=clamp((dist-350)/720,0,1);
+  const pan=round(dist*(1-.27*blend*blend*(3-2*blend)));
   for(let i=floor(pan/480);i*480<pan+W;i++){
    const x=i*480-pan,id=(i+4)%4;
    layer('wings'+id,480,248,()=>wingsBay(id),x);
@@ -2353,7 +2705,7 @@ function backstage(){
     wingCrew(x+(id===1?170:100),226,u);
     for(let j=0;j<8;j++)R(x+(id===1?208:189),143+j*10,4+5*sin(u*5+j)**2,2,j%2?aqua:pink)
    }
-   wingLights(x,i,u)
+   wingLights(x,i,u);if(i===0)vocalBay(x,u)
   }
  }
  c.restore();
@@ -4582,7 +4934,7 @@ document.querySelectorAll('#touch button').forEach(b=>{
  b.addEventListener('lostpointercapture',e=>{delete hold[e.pointerId];keys[k]=Object.values(hold).includes(k);if(!keys[k])b.classList.remove('held')})
 });
 let last=0;
-function frame(ms){let dt=clamp((ms-last)/1000,0,.05);last=ms;clock+=dt;if(mode==='able'){able.tick(dt);render();requestAnimationFrame(frame);return}wingAudio();music();
+function frame(ms){let dt=clamp((ms-last)/1000,0,.05);last=ms;clock+=dt;if(mode==='able'){able.tick(dt);render();requestAnimationFrame(frame);return}warmTick(dt);wingAudio();music();
  if(mode==='splash'){splash.tick(dt);dt=0}if(mode==='drumhero')dhTick();
  if(mode==='security'){deskTick(dt);dt=0}
  if(mode==='over'&&loss)loss.age+=dt;
@@ -11793,7 +12145,11 @@ if(!miniOnly&&(ableReq.has('able')||((location.hostname==='127.0.0.1'||location.
  }
 }else if(wingPlayer>=0&&!miniOnly){
  // Unranked Stage 3 link for playtesting the full route, from truck to encore.
- sel=wingPlayer;start(true);stage=gear=2;begin()
+ sel=wingPlayer;start(true);stage=gear=2;begin();
+ if(ableReq.get('warmups')==='1'){
+   dock.pass=dock.open=true;items.find(a=>a.type==='pass').done=true;
+   hero.x=905;cam=hero.x-176;for(const p of items)if(p.x<hero.x)p.done=true;
+ }
 }else if(impPlayer>=0&&!miniOnly){
  // Unranked practice at the first checkpoint. Wait for Resume before firing.
  sel=impPlayer;start(true);
