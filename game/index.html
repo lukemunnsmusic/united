@@ -7443,12 +7443,13 @@ function twLane(i){
 function twSoap(b){
  const n=b.round-1;
  for(const r of b.runners){
-  r.foam={start:[211,207,204,201,198][n],end:[226,227,228,229,230][n],
+  r.foam={start:211-6*n,end:226+2*n,level:n,
+    need:[4,5,7,9,11][n],grace:[.365,.338,.3,.267,.24][n],
     active:false,used:false,fade:0,gap:0,catch:0,taps:0,time:0};
  }
  const cpu=b.runners[1];
- cpu.delay=[.337,.318,.300,.278,.253][n]+random()*.014;
- cpu.hesitate=random()<[.48,.34,.24,.16,.1][n]
+ cpu.delay=[.337,.255,.221,.193,.174][n]+random()*.016;
+ cpu.hesitate=random()<[.48,.22,.09,.04,.02][n]
 }
 function twSoapy(r){return r.foam.active}
 function twClearFoam(r){
@@ -7459,12 +7460,12 @@ function twSlip(r){
  const f=r.foam;
  twClearFoam(r);
  r.phase='skid';r.age=0;r.v=0;r.slip=0;
- f.from=r.x;f.to=max(145,r.x-46);f.catch=0;
+ f.skidTime=.48+.11*f.level;f.from=r.x;f.to=max(137,min(r.x-46,f.start-46-2*f.level));f.catch=0;
  twTag(r,'SLIP!');twSpray(r,19);
  if(!r.i){tone(620,.35,'triangle',.19,0,97);tone(900,.13,'noise',.09)}
 }
 function twSlideBack(r,dt){
- const f=r.foam,u=min(1,r.age/.48);
+ const f=r.foam,u=min(1,r.age/f.skidTime);
  // Keep the camper on the slope and let rapid taps prime the recovery.
  r.x=f.from+(f.to-f.from)*(.5-.5*cos(u*PI));r.y=twY(r.x);
  if(floor(r.age*25)!==floor((r.age-dt)*25))twSpray(r,2);
@@ -7480,10 +7481,13 @@ function twClimb(r,dt){
   f.time+=dt;f.gap+=dt;
   const stride=f.time*PI*7;
   r.run+=dt*23;
-  r.x=f.start+2.3*sin(stride)+min(4,f.taps)-max(0,f.gap-.2)*26;
+  // Paddle in place first, then inch up through the thicker part of the patch.
+  const target=max(0,min(f.need,f.taps)-3)*3.6;
+  f.gain=min(target,(f.gain||0)+dt*38);
+  r.x=f.start+2.3*sin(stride)+f.gain-max(0,f.gap-f.grace*.55)*32;
   r.v=0;
-  if(f.gap>.365){twSlip(r);return}
-  if(f.taps>=4&&f.time>=.58){
+  if(f.gap>f.grace){twSlip(r);return}
+  if(f.taps>=f.need&&f.time>=.58+.12*f.level){
    twClearFoam(r);twSpray(r,10);r.v=74;r.slip=0
   }
   return
@@ -7503,10 +7507,11 @@ function twFoam(r,t){
   // Flakes separate and the last few bubbles float up and pop.
   if(f.fade<=0)return;
   const age=1-f.fade;
-  for(let j=0;j<21;j++){
+  const count=20+6*f.level;
+  for(let j=0;j<=count;j++){
    const life=rand(j+92)*.78+.22;
    if(age>=life)continue;
-   const a=f.start+(f.end-f.start)*j/20;
+   const a=f.start+(f.end-f.start)*j/count;
    const x=at(a)+side*age*(rand(j+36)*12-7),y=twY(a)+2-age*(8+rand(j+65)*24);
    const z=Math.ceil((1-age/life)*(2+rand(j+20)*2));
    if(life-age<.07){star(x,y,1,cream);continue}
@@ -7515,21 +7520,30 @@ function twFoam(r,t){
   return
  }
  // Periwinkle shadow, mint edge and white bubbles follow the vinyl slope.
- const edge=f.start+floor((f.end-f.start)*min(3,f.taps)*.18);
+ const left=1-min(.85,f.taps/f.need);
+ const edge=f.start+floor((f.end-f.start)*(1-left)*.82);
+ const depth=f.level*left;
  for(let a=edge;a<=f.end;a++){
   const x=at(a),y=round(twY(a));
   R(x,y-3,1,12,'#263770');R(x,y-2,1,9,'#57e7f3');R(x,y-2,1,5,'#fffaf4')
  }
  for(let j=0;j<=f.end-edge;j+=2){
   const a=edge+j,x=at(a),y=twY(a)+2+3*sin(j*4);
-  const size=2+round(rand(j+17)*2);
+  const size=2+round(rand(j+17)*2+depth*.9);
   oval(x,y,size+1,size+1,'#2769af');oval(x,y-1,size,size,'#95faff');
   oval(x,y-2,size-1,size-1,'#fffef3');R(x-side,y-2,1,1,'#ffffff')
  }
- for(let j=0;j<5;j++){
-  const p=(t*.82+j*.214)%1,a=f.start+2+rand(4+j)*(f.end-f.start-3);
-  const x=at(a)+side*round(2*sin(p*6+j)),y=twY(a)-5-p*17;
-  const z=p>.78?1:j%2?2:3;
+ for(let j=0;j<floor(depth*3);j++){
+  const a=edge+rand(j+80)*(f.end-edge);
+  const x=at(a),y=twY(a)-depth*(1+rand(j+47)*2)+sin(t*4+j);
+  const z=2+round(depth*rand(j+5));
+  oval(x,y,z+1,z+1,'#237ac4');oval(x,y,z,z,'#7ceaff');
+  oval(x,y-1,z-1,z-1,'#e9ffff');R(x-1,y-z,2,2,'#fff')
+ }
+ for(let j=0;j<5+floor(depth*3);j++){
+  const p=(t*.82+j*.214)%1,a=edge+2+rand(4+j)*(f.end-edge-3);
+  const x=at(a)+side*round(2*sin(p*6+j)),y=twY(a)-5-depth*1.7-p*(17+depth*3);
+  const z=p>.78?1:(j%2?2:3)+round(depth*rand(j+9));
   if(p>.93){star(x,y,2,cream);continue}
   oval(x,y,z+1,z+1,'#363574');oval(x,y,z,z,'#85ebff');
   if(z>1)oval(x,y,z-1,z-1,'#678aea');
@@ -7539,7 +7553,7 @@ function twFoam(r,t){
 // Draw a few kicked-up bubbles over the shoes so the camper never hides the patch.
 function twKickFoam(r){
  const f=r.foam,side=r.i?-1:1;
- for(let j=0;j<12-min(3,f.taps)*2;j++){
+ for(let j=0;j<12+f.level*2-floor(min(1,f.taps/f.need)*9);j++){
   const u=(f.time*1.9+j*.37)%1;
   const x=twX(r)+side*((j%2?7:-7)-u*10+sin(j*5)*4);
   const y=r.y-2+u*5-sin(PI*u)*(7+rand(j+12)*8);
@@ -7906,7 +7920,7 @@ function twCamper(r){
  const b=tribal,side=r.i?-1:1,x=twX(r),y=r.y,col=r.i?TWred:TWblue;
  const skid=r.phase==='skid',climbing=r.phase==='climb'||skid,dive=r.phase==='dive',slip=skid||climbing&&r.v<-18;
  const flying=r.phase==='fly'||dive||r.phase==='toss';
- const angle=skid?-.32-.83*sin(PI*r.age/.48):climbing&&twSoapy(r)?.24+.29*cos(r.foam.time*PI*7):r.phase==='slide'?-1.21:r.phase==='toss'?-min(1,r.age*2.6)*PI*2.38:climbing?slip?-.39:.46:dive?.5:r.phase==='fly'?-.14:r.phase==='run'&&r.v>0?.2:0;
+ const angle=skid?-.32-.83*sin(PI*r.age/r.foam.skidTime):climbing&&twSoapy(r)?.24+.29*cos(r.foam.time*PI*7):r.phase==='slide'?-1.21:r.phase==='toss'?-min(1,r.age*2.6)*PI*2.38:climbing?slip?-.39:.46:dive?.5:r.phase==='fly'?-.14:r.phase==='run'&&r.v>0?.2:0;
  oval(x,twY(r.x)+1,12,2,'#0d0b3566');
  c.save();c.translate(round(x),round(y));c.scale(side,1);c.rotate(angle);
  const z=r.phase==='spring'?.79:1;
@@ -7996,7 +8010,7 @@ function twHints(){
  if(r.phase==='skid'){cue='SLIP!  KEEP TAPPING TO RECOVER';col=TWred}
  if(r.phase==='climb'&&r.foam.used&&r.x<r.foam.end){cue='SUDS CLEARED!  KEEP TAPPING';col=TWblue}
  if(r.phase==='climb'&&twSoapy(r)){
-   const slipping=r.foam.gap>.3;
+   const slipping=r.foam.gap>r.foam.grace*.82;
    cue=slipping?'SLIPPING!  TAP FASTER!':coarse?'SUDS!  KEEP TAPPING!':'SUDS!  KEEP TAPPING SPACE!';
    col=slipping?TWred:gold
  }
