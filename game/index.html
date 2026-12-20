@@ -7436,16 +7436,126 @@ function twY(x){
  return 252-116*(u+.09*sin(PI*2*(u-.42))-.09*sin(-.84*PI))
 }
 function twLane(i){
- return {i,x:26,y:252,v:0,vy:0,age:0,phase:'run',grip:0,run:0,
-   launch:null,tag:'',say:0,bonus:0,slip:0,ready:.52,step:0}
+ return {i,x:26,y:252,v:0,vy:0,age:0,phase:'run',run:0,
+   launch:null,tag:'',say:0,bonus:0,slip:0,ready:.52}
 }
+// One patch per lane per round. Once it breaks up there is no second penalty.
+function twSoap(b){
+ const n=b.round-1;
+ for(const r of b.runners){
+  r.foam={start:[211,207,204,201,198][n],end:[226,227,228,229,230][n],
+    active:false,used:false,fade:0,gap:0,catch:0,taps:0,time:0};
+ }
+ const cpu=b.runners[1];
+ cpu.delay=[.337,.318,.300,.278,.253][n]+random()*.014;
+ cpu.hesitate=random()<[.48,.34,.24,.16,.1][n]
+}
+function twSoapy(r){return r.foam.active}
+function twClearFoam(r){
+ const f=r.foam;
+ f.active=false;f.used=true;f.fade=1
+}
+function twSlip(r){
+ const f=r.foam;
+ twClearFoam(r);
+ r.phase='skid';r.age=0;r.v=0;r.slip=0;
+ f.from=r.x;f.to=max(145,r.x-46);f.catch=0;
+ twTag(r,'SLIP!');twSpray(r,19);
+ if(!r.i){tone(620,.35,'triangle',.19,0,97);tone(900,.13,'noise',.09)}
+}
+function twSlideBack(r,dt){
+ const f=r.foam,u=min(1,r.age/.48);
+ // Keep the camper on the slope and let rapid taps prime the recovery.
+ r.x=f.from+(f.to-f.from)*(.5-.5*cos(u*PI));r.y=twY(r.x);
+ if(floor(r.age*25)!==floor((r.age-dt)*25))twSpray(r,2);
+ if(u>=1){
+  r.phase='climb';r.age=0;r.v=18+f.catch*24;r.ready=.11;r.say=0;
+  if(!r.i)tone(155,.09,'sine',.13,0,73)
+ }
+}
+function twClimb(r,dt){
+ const f=r.foam;
+ if(f.active){
+  // Feet paddle fast, but each short gain slides away until the suds break.
+  f.time+=dt;f.gap+=dt;
+  const stride=f.time*PI*7;
+  r.run+=dt*23;
+  r.x=f.start+2.3*sin(stride)+min(4,f.taps)-max(0,f.gap-.2)*26;
+  r.v=0;
+  if(f.gap>.365){twSlip(r);return}
+  if(f.taps>=4&&f.time>=.58){
+   twClearFoam(r);twSpray(r,10);r.v=74;r.slip=0
+  }
+  return
+ }
+ r.v=max(-92,r.v-(r.x>226?100:154)*dt);
+ r.x+=r.v*dt;r.run+=dt*r.v*.14;
+ if(!f.used&&r.x>=f.start){
+  f.active=true;f.gap=0;r.x=f.start;r.v=0;twSpray(r,7);
+  if(r.i&&r.hesitate){r.ready=.45;r.hesitate=false}
+ }
+}
+function twFoam(r,t){
+ const f=r.foam;
+
+ const side=r.i?-1:1,at=a=>r.i?W-a:a;
+ if(f.used){
+  // Flakes separate and the last few bubbles float up and pop.
+  if(f.fade<=0)return;
+  const age=1-f.fade;
+  for(let j=0;j<21;j++){
+   const life=rand(j+92)*.78+.22;
+   if(age>=life)continue;
+   const a=f.start+(f.end-f.start)*j/20;
+   const x=at(a)+side*age*(rand(j+36)*12-7),y=twY(a)+2-age*(8+rand(j+65)*24);
+   const z=Math.ceil((1-age/life)*(2+rand(j+20)*2));
+   if(life-age<.07){star(x,y,1,cream);continue}
+   oval(x,y,z,z,'#61ddff');oval(x,y-1,max(1,z-1),max(1,z-1),'#edffff')
+  }
+  return
+ }
+ // Periwinkle shadow, mint edge and white bubbles follow the vinyl slope.
+ const edge=f.start+floor((f.end-f.start)*min(3,f.taps)*.18);
+ for(let a=edge;a<=f.end;a++){
+  const x=at(a),y=round(twY(a));
+  R(x,y-3,1,12,'#263770');R(x,y-2,1,9,'#57e7f3');R(x,y-2,1,5,'#fffaf4')
+ }
+ for(let j=0;j<=f.end-edge;j+=2){
+  const a=edge+j,x=at(a),y=twY(a)+2+3*sin(j*4);
+  const size=2+round(rand(j+17)*2);
+  oval(x,y,size+1,size+1,'#2769af');oval(x,y-1,size,size,'#95faff');
+  oval(x,y-2,size-1,size-1,'#fffef3');R(x-side,y-2,1,1,'#ffffff')
+ }
+ for(let j=0;j<5;j++){
+  const p=(t*.82+j*.214)%1,a=f.start+2+rand(4+j)*(f.end-f.start-3);
+  const x=at(a)+side*round(2*sin(p*6+j)),y=twY(a)-5-p*17;
+  const z=p>.78?1:j%2?2:3;
+  if(p>.93){star(x,y,2,cream);continue}
+  oval(x,y,z+1,z+1,'#363574');oval(x,y,z,z,'#85ebff');
+  if(z>1)oval(x,y,z-1,z-1,'#678aea');
+  R(x-1,y-z+1,2,1,'#fff')
+ }
+}
+// Draw a few kicked-up bubbles over the shoes so the camper never hides the patch.
+function twKickFoam(r){
+ const f=r.foam,side=r.i?-1:1;
+ for(let j=0;j<12-min(3,f.taps)*2;j++){
+  const u=(f.time*1.9+j*.37)%1;
+  const x=twX(r)+side*((j%2?7:-7)-u*10+sin(j*5)*4);
+  const y=r.y-2+u*5-sin(PI*u)*(7+rand(j+12)*8);
+  const z=u>.8?1:j%3?2:3;
+  oval(x,y,z+1,z+1,'#2977b9');oval(x,y,z,z,'#8efbff');
+  oval(x,y-1,max(1,z-1),max(1,z-1),'#fffef3')
+ }
+}
+
 function twRound(state){
  Object.assign(tribal,{state,age:0,runners:[twLane(0),twLane(1)],drops:[],pool:[],beat:0,drum:0,winner:-1,spent:0});
  const b=tribal,r=b.runners[1],n=b.wins[0]+b.wins[1];
  b.round=n+1;
- r.target=103+[-15,14,-9,12,-6][n]+random()*7-3;
- r.delay=[.405,.38,.355,.36,.335][n]+random()*.035;
- r.stumble=n===0?2:n===1?3:n===3?2:-1;
+ r.target=103+[-15,14,-9,7,-4][n]+random()*7-3;
+ twSoap(b);
+
 }
 function openTribal(){
  clearKeys();cutBand();mode='tribal';
@@ -7477,16 +7587,18 @@ function twInput(a,k){
 }
 function twTag(r,msg){r.tag=msg;r.say=.56}
 function twPress(r){
+ if(r.phase==='skid'){r.foam.catch=min(2,r.foam.catch+1);return}
  if(r.phase==='run'){
   if(r.x<73){if(!r.i&&r.say<=0)twTag(r,'WAIT...');return}
   r.launch=r.x;twSpring(r)
- }else if(r.phase==='climb'&&r.grip<=0){
+ }else if(r.phase==='climb'){
   if(r.x>=234){
    r.phase='dive';r.age=0;r.v=150;r.vy=-227;
    tone(330,.2,'triangle',.24,0,990);return
   }
-  r.grip=.19;r.step++;r.slip=0;
-  r.v=min(74,max(47,r.v+68));r.run+=1;
+  r.slip=0;r.foam.gap=0;
+  if(twSoapy(r))r.foam.taps++;
+  else {r.v=min(74,max(16,r.v+68));r.run+=1}
   if(!r.i)tone(192+2*(r.x-135),.1,'triangle',.19,0,145);
   twSpray(r,4)
  }
@@ -7504,7 +7616,9 @@ function twSpray(r,n){
 }
 function twTickLane(r,dt){
  const b=tribal;
- r.age+=dt;r.say-=dt;r.grip-=dt;
+ r.age+=dt;r.say-=dt;
+ if(r.foam.fade>0)r.foam.fade=max(0,r.foam.fade-dt/.96);
+ if(r.phase==='skid'){twSlideBack(r,dt);return}
  if(r.phase==='run'){
   r.v=min(115,r.v+245*dt);r.x+=r.v*dt;r.run+=r.v*dt*.15;
   r.y=252-12*clamp((r.x-65)/15,0,1);
@@ -7521,19 +7635,17 @@ function twTickLane(r,dt){
   r.x+=r.v*dt;r.vy+=856*dt;r.y+=r.vy*dt;
 
   if(r.y>=twY(r.x)&&r.vy>=0){
-   r.phase='climb';r.y=twY(r.x);r.age=0;r.v=16;r.vy=0;r.grip=0;
+   r.phase='climb';r.y=twY(r.x);r.age=0;r.v=16;r.vy=0;
    r.ready=.15;twSpray(r,10);tone(210,.16,'noise',.13);
    tone(116,.16,'sine',.25,0,47)
   }
  }else if(r.phase==='climb'){
   r.ready-=dt;
   if(r.i&&r.ready<=0){
-   twPress(r);r.ready=r.x>=234?.19:r.delay;
-   if(r.step===r.stumble)r.ready+=.28
+   twPress(r);r.ready+=r.delay
   }
   if(r.phase==='dive')return;
-  r.v=max(-92,r.v-dt*(r.x>226?100:154));
-  r.x+=r.v*dt;r.run+=dt*r.v*.14;
+  twClimb(r,dt);
   if(r.x>246){r.x=246;r.v=min(0,r.v)}
   r.y=twY(r.x);
   if(r.v<-18){r.slip+=dt;if(r.slip>dt&&floor(r.slip*12)!==floor((r.slip-dt)*12))twSpray(r,2)}
@@ -7543,7 +7655,7 @@ function twTickLane(r,dt){
   }
  }else if(r.phase==='return'){
   r.x+=r.v*dt;r.run+=dt*17;r.y=252-15*max(0,sin((132-r.x)*PI/73));
-  if(r.x<=26){Object.assign(r,twLane(r.i));r.target=100;r.delay=.31;r.stumble=-1}
+  if(r.x<=26){Object.assign(r,twLane(r.i));r.target=100;r.foam.active=false}
  }
 }
 // A brief filtered crowd roar follows the crack of the balloon.
@@ -7792,9 +7904,9 @@ function twBalloon(t){
 
 function twCamper(r){
  const b=tribal,side=r.i?-1:1,x=twX(r),y=r.y,col=r.i?TWred:TWblue;
- const climbing=r.phase==='climb',dive=r.phase==='dive',slip=climbing&&r.v<-18;
+ const skid=r.phase==='skid',climbing=r.phase==='climb'||skid,dive=r.phase==='dive',slip=skid||climbing&&r.v<-18;
  const flying=r.phase==='fly'||dive||r.phase==='toss';
- const angle=r.phase==='slide'?-1.21:r.phase==='toss'?-min(1,r.age*2.6)*PI*2.38:climbing?slip?-.39:.46:dive?.5:r.phase==='fly'?-.14:r.phase==='run'&&r.v>0?.2:0;
+ const angle=skid?-.32-.83*sin(PI*r.age/.48):climbing&&twSoapy(r)?.24+.29*cos(r.foam.time*PI*7):r.phase==='slide'?-1.21:r.phase==='toss'?-min(1,r.age*2.6)*PI*2.38:climbing?slip?-.39:.46:dive?.5:r.phase==='fly'?-.14:r.phase==='run'&&r.v>0?.2:0;
  oval(x,twY(r.x)+1,12,2,'#0d0b3566');
  c.save();c.translate(round(x),round(y));c.scale(side,1);c.rotate(angle);
  const z=r.phase==='spring'?.79:1;
@@ -7876,12 +7988,19 @@ function twHints(){
    line(97,y+1,103,y-4,gold,2);line(103,y-4,109,y+1,gold,2)
   }
   if(r.x>=73&&r.phase==='run'){cue=action+' NOW!';col=gold;glow(103,237,32,'#ffe93488')}
- }else if(r.phase==='fly'||r.phase==='spring')cue='GET READY TO CLIMB';
+ }else if(r.phase==='fly'||r.phase==='spring')cue=coarse?'KEEP TAPPING TO CLIMB':'KEEP TAPPING SPACE TO CLIMB';
  else if(r.phase==='climb'){
   cue=r.x>=234?action+' TO DIVE!':(coarse?'KEEP TAPPING':'TAP SPACE')+' TO CLIMB!';
   col=r.x>=234?gold:TWblue
  }
- if(b.state==='count'){cue=b.round===twRounds?'FINAL ROUND!':'5 ROUNDS / MOST POPS WINS';col=gold}
+ if(r.phase==='skid'){cue='SLIP!  KEEP TAPPING TO RECOVER';col=TWred}
+ if(r.phase==='climb'&&r.foam.used&&r.x<r.foam.end){cue='SUDS CLEARED!  KEEP TAPPING';col=TWblue}
+ if(r.phase==='climb'&&twSoapy(r)){
+   const slipping=r.foam.gap>.3;
+   cue=slipping?'SLIPPING!  TAP FASTER!':coarse?'SUDS!  KEEP TAPPING!':'SUDS!  KEEP TAPPING SPACE!';
+   col=slipping?TWred:gold
+ }
+ if(b.state==='count'){cue=b.round===twRounds?'FINAL ROUND!':'TAP FASTER THROUGH THE SUDS!';col=gold}
  box(108,267,328,31,D,col,2);txt(cue,272,279,1,col,'center',1,2);
  if(b.state==='run'){
   box(13,267,86,31,D,TWblue,1);txt('SCORE',56,272,1,cream);txt(b.points,56,284,1,gold,'center',1);
@@ -7899,7 +8018,10 @@ function drawTribal(){
   let x=149+rand(j+10)*247,v=sin(t*4+j*2);
   if(v>.65)star(x,twY(min(x,W-x))+2,round(9*(v-.65)),cream)
  }
- if(!splat)twBalloon(t);
+ if(!splat){
+  for(const r of b.runners)twFoam(r,t);
+  twBalloon(t)
+ }
  for(const r of b.runners)twTramp(r);
  if(s==='ready')twBanner();
  if(s==='splat'&&t<.31){
@@ -7913,7 +8035,7 @@ function drawTribal(){
   const h=round(min((t-at)*37,2+size*4));
   oval(x,y,size*2,max(1,size-1),color);R(x-size,y,size*2,h,color);oval(x,y+h,size,size,color)
  }
- for(const r of b.runners)twCamper(r);
+ for(const r of b.runners){twCamper(r);if(!splat&&twSoapy(r))twKickFoam(r)}
  for(const d of b.drops){
   if(d.custard&&d.size>=3&&t<.76){
    const n=clamp(t*.10,0,.038);
@@ -7929,7 +8051,7 @@ function drawTribal(){
   primary(239,coarse?'TAP TO RUN':'SPACE  RUN',twBegin,176);
   R(0,271,W,35,'#110b28f5');
   txt('5 ROUNDS / POP THE CUSTARD BALLOON!',272,277,1,gold,'center',1,2);
-  txt(coarse?'TAP ON THE TRAMPOLINE / KEEP TAPPING TO CLIMB':'SPACE ON THE TRAMPOLINE / TAP SPACE TO CLIMB',272,291,1,cream,'center',1);
+  txt(coarse?'TAP TO JUMP / TAP FASTER THROUGH THE SUDS':'SPACE TO JUMP / TAP SPACE FASTER THROUGH THE SUDS',272,291,1,cream,'center',1);
   button(0,38,W,268,twBegin);return
  }
  if(s==='paused'||s==='done'){
