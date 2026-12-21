@@ -217,8 +217,10 @@ body.home{background:#000;overflow-x:clip}
 .home .intro{position:relative;z-index:1;background:var(--white)}
 .home .join{z-index:1}
 .hero-wait .hero .hero-mark{opacity:0}
-body.home > #hero-background{position:absolute;top:calc((100svh - max(100svh,56.25vw)) / 2);left:50%;width:max(100vw,177.78svh);height:max(100svh,56.25vw);transform:translateX(-50%);border:0;z-index:0;opacity:0;transition:opacity .4s;filter:contrast(.8);pointer-events:none}
-body.home > #hero-background.is-playing{opacity:1}
+/* Clip the oversized video to the page width. Without this, Chrome on Android widens the page to the video (about 1400px on a phone) and the fixed header, menu button included, stretches off screen. */
+body.home > .hero-bg{position:absolute;top:0;left:0;right:0;height:max(100svh,calc((100svh + 56.25vw) / 2));overflow:hidden;z-index:0;pointer-events:none}
+.hero-bg > #hero-background{position:absolute;top:calc((100svh - max(100svh,56.25vw)) / 2);left:50%;width:max(100vw,177.78svh);height:max(100svh,56.25vw);transform:translateX(-50%);border:0;z-index:0;opacity:0;transition:opacity .4s;filter:contrast(.8);pointer-events:none}
+.hero-bg > #hero-background.is-playing{opacity:1}
 
 /* Existing footer lockup: same proportions as the approved opening mark. */
 .footer-mark{position:relative;aspect-ratio:1200 / 595}
