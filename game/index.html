@@ -40,11 +40,13 @@ main.mobile{
  height:100vh;height:100dvh;padding-top:var(--top);overflow:hidden
 }
 main.mobile #screen{width:var(--frame)}
-#touch{position:absolute;inset:0;pointer-events:none;z-index:3}
+#touch{position:absolute;inset:0;pointer-events:none;z-index:3;--thumb-edge:14px}
 .mobile.play #touch{display:block}
 #touch>div{position:absolute;bottom:var(--foot);display:flex;gap:var(--gap);align-items:flex-end}
-#move{left:max(14px,calc(var(--left) + 5px))}
-#act{right:max(14px,calc(var(--right) + 5px))}
+/* Keep both thumb clusters at the bottom corners. Screen and fullscreen
+   controls still respect the cutout along the middle of a landscape edge. */
+#move{left:var(--thumb-edge)}
+#act{right:var(--thumb-edge)}
 #touch button,#expand{
  -webkit-appearance:none;appearance:none;-webkit-touch-callout:none;
  display:grid;place-items:center;pointer-events:auto;padding:0;
@@ -73,7 +75,7 @@ main.yard #touch [data-k=down],main.roof #touch [data-k=down]{display:grid;order
 main.yard #touch [data-k=up]{left:0}
 main.yard #touch [data-k=right]{position:absolute;left:calc(100% + var(--gap))}
 main.arcade #touch [data-k=play],main.roof #touch [data-k=play]{bottom:0}
-main.flying #act,main.skating #act{left:max(14px,calc(var(--left) + 5px));justify-content:space-between}
+main.flying #act,main.skating #act{left:var(--thumb-edge);justify-content:space-between}
 main.sidegame #touch [data-k=play]{bottom:0;font-size:calc(var(--pad)*.42);padding-bottom:12px}
 main.sidegame #touch [data-k=play]:after{position:absolute;bottom:14%;content:"TRICK";font-size:clamp(10px,calc(var(--pad)*.19),14px)}
 main.surfing:not(.airborne) #touch [data-k=play]:after{content:"CARVE"}
