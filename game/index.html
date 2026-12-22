@@ -2899,7 +2899,7 @@ function wingAudio(){
 // One warning or flying red note at a time. A new stage starts with fresh foes.
 const redNote=4,impRed='#ff273e';
 function impSafeSpot(){
- return (stage===2&&hero.x>=lastFlag)||webbyNearby()||nearPeter()||nearDoor()||hero.ground&&hero.y===ground&&(byArcade()||byCinema())
+ return (stage===2&&(hero.x>=lastFlag||mine.near()))||webbyNearby()||nearPeter()||nearDoor()||hero.ground&&hero.y===ground&&(byArcade()||byCinema())
 }
 function impAttack(){
  const h=hero;
@@ -3133,6 +3133,7 @@ function update(dt){
  if(e.dead||abs(e.x-h.x)>540)continue;
  let dx=h.x-e.x;
  if(e.type=='press'){
+ if(mine.near()){e.aim=0;e.flash=0;continue}
  e.cool-=dt;if(e.aim>0){e.aim-=dt;if(e.aim<=0){e.flash=.16;e.cool=2.25;tone(3400,.09,'noise',.25);if(dx*e.dir>=-12&&abs(dx)<167&&h.y>e.y-37&&(e.y===ground||h.y<=e.y+34))hurt(false,e.x)}}
  else if(e.cool<=0&&abs(dx)<173&&(e.y===ground||abs(h.y-e.y)<65)){e.aim=.78;e.dir=dx<0?-1:1}
  e.flash-=dt;
@@ -12457,7 +12458,8 @@ const clipRequest=typeof location==='undefined'?'':new URLSearchParams(location.
 const encounterStage=clipRequest==='peter'?1:clipRequest==='webby'?0:['magpie','trolley','karen'].indexOf(clipRequest);
 // Store Room. The main stage stays frozen while the lift is away.
 const mine=(()=>{
- const door=4345,finish=7150,fork=2820,merge=4110;
+ // Beside catering, on the approach to the third gap.
+ const door=2426+backstageRunway,finish=7150,fork=2820,merge=4110;
  const gaps=[800,1880,2510,4590,5570,6100,6800],beams=[1320,2170,4300,5050,6420];
  // The loading dock is level with the first rail. Follow the wheels out of the bay.
  const dockY=216, dockCamera=-265, boardingTime=.68;
@@ -12682,7 +12684,11 @@ const mine=(()=>{
   box(x+72,y+55,12,19,K,'#837082',2);oval(x+78,y+64,3,3,'#ff4358');glow(x+78,y+64,13,'#ff304abb');
   flightCase(x-24,ground,38,26);flightCase(x-17,ground-26,29,18)
  }
- function hint(){box(210,42,124,22,D,gold,1);txt('X / STORE ROOM',272,49,1,gold,'center',1);button(208,38,128,31,()=>enter())}
+ function hint(){
+  const u=clamp(door-round(cam),66,W-66);
+  box(u-62,96,124,22,D,gold,1);txt('X / STORE ROOM',u,103,1,gold,'center',1);
+  button(u-64,92,128,31,()=>enter())
+ }
  function shaft(){
   R(0,0,W,H,K);
   // The camera rides with the car. Shaft crossbeams pass upwards.
@@ -13379,10 +13385,15 @@ if(!miniOnly&&ableReq.has('basement')){
  sel=games.indexOf(ableReq.get('basement'));if(sel<0)sel=3;
  mine.practice=true;start(true);stage=2;gear=3;begin();heardSong=true;
  dock.pass=dock.open=true;items.find(a=>a.type==='pass').done=true;
- hero.x=mine.door;cam=hero.x-210;cp=lastFlag;encounter.x=mine.door-94;
- for(const a of items)if(a.type==='flag'&&a.x<=cp)a.done=true;
  const entry=ableReq.get('at');
- if(entry!=='door')mine.enter(entry==='piano')
+ // The direct preview starts beyond the previous camera trap.
+ for(const f of foes)if(f.x<mine.door)f.dead=true;
+ hero.x=mine.door-(entry==='approach'?88:0);cam=hero.x-176;
+ for(const a of items){
+  if(a.type==='gear')a.done=true;
+  if(a.type==='flag'&&a.x<hero.x){a.done=true;cp=max(cp,a.x)}
+ }
+ if(entry!=='door'&&entry!=='approach')mine.enter(entry==='piano')
 }else if(!miniOnly&&ableReq.has('able')){
  const who=games.indexOf(ableReq.get('able'));sel=who<0?3:who;able.shortcut();
  if(ableReq.get('tv')==='1')able.previewTV();else if(ableReq.get('roof')==='1')able.previewRoof()
