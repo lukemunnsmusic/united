@@ -12469,7 +12469,7 @@ const mine=(()=>{
  const inGap=x=>gaps.some(g=>x>=g&&x<g+82);
  // Each pickup has a stable index, shared across retries and both routes.
  const values=[50,100,200,300,500,1000,2000];
- const junk=[[480,'CHAIRS'],[1590,'PROJECTOR'],[4820,'TV'],[5350,'CABLES'],[5850,'CARPET']];
+ const junk=[[480,'CHAIRS'],[1590,'PROJECTOR'],[4848,'TV'],[5350,'CABLES'],[5850,'CARPET']];
  const prizes=[];
  function arc(u,item){
   prizes.push([u-48,78,0],[u,98,item],[u+48,78,0])
@@ -12486,7 +12486,9 @@ const mine=(()=>{
  const near=()=>mode==='play'&&stage===2&&dock?.open&&!arena&&!loss&&!tally&&hero.ground&&hero.y===ground&&abs(hero.x-door)<42;
  const pad=()=>!held&&(scene==='room'&&page<0||scene==='ride')?scene:'';
  const track=u=>upper?top(u):hills(u);
- const lift=()=>j>0?70*sin(PI*j/.98):0;
+ const jumpTime=.98,landingBuffer=.15;
+ let jumpQueued=false;
+ const lift=()=>j>0?70*sin(PI*j/jumpTime):0;
  const hz=n=>440*2**((n-69)/12);
  function piano(n,s,v=.16){
    const f=hz(n);
@@ -12523,7 +12525,7 @@ const mine=(()=>{
    }
  }
  function state(next){
-   scene=next;age=beat=tickAt=0;held=duck=false;spark=[];clearKeys();cutBand()
+   scene=next;age=beat=tickAt=0;held=duck=jumpQueued=false;spark=[];clearKeys();cutBand()
  }
  function enter(pianoOnly=false){
    if(!near())return;
@@ -12538,7 +12540,7 @@ const mine=(()=>{
    tone(523,.18,'triangle',.22);tone(784,.25,'triangle',.15,.1)
  }
  function pause(force=false){
-   held=force||!held;clearKeys();cutBand();tickAt=0
+   held=force||!held;jumpQueued=false;clearKeys();cutBand();tickAt=0
  }
  function startRide(){
    x=cpX;j=0;upper=false;state(cpX?'ride':'board');tone(140,.3,'triangle',.3,0,245)
@@ -12591,13 +12593,17 @@ const mine=(()=>{
    if(scene==='ride'){
     if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(a)){
      if(x>=fork-245&&x<fork){upper=a==='ArrowUp'||a==='KeyW';tone(upper?880:440,.12,'triangle',.22)}
-     else if((a==='ArrowUp'||a==='KeyW')&&!j)jump()
-    }else if(k==='jump'&&!j)jump();
+     else if(a==='ArrowUp'||a==='KeyW')requestJump()
+    }else if(k==='jump')requestJump();
     else if(k==='play')keys.play=true
    }else if(use)action();
    else if(scene==='room'&&page<0&&(k==='left'||k==='right')){keys[k]=true;aim=null}
  }
- function jump(){j=.0001;tone(210,.24,'triangle',.23,0,610)}
+ function requestJump(){
+   if(!j)jump();
+   else if(j>=jumpTime-landingBuffer)jumpQueued=true
+ }
+ function jump(){jumpQueued=duck=false;j=.0001;tone(210,.24,'triangle',.23,0,610)}
  function crash(why){
    miss=why;state('crash');tone(106,.6,'sawtooth',.12,0,32);tone(550,.4,'noise',.13)
  }
@@ -12618,12 +12624,14 @@ const mine=(()=>{
      const old=x;
      const roll=cpX===0?easeStage((age-dt-d/2)/.3):1;
      x+=d*roll*(178+32*easeStage(x/3400)+13*sin(x*.009));
-     if(j>0){j+=d;if(j>=.98)j=0}
+     if(j>0){j+=d;if(j>=jumpTime)j=0}
      duck=keys.play&&!j;
      if(inGap(x)&&!j)return crash('JUMP THE BROKEN RAIL');
      for(const [u,type] of junk)if(abs(u-x)<24&&lift()<35)return crash('JUMP THE '+type);
      if(!duck&&beams.some(b=>abs(x-b)<19))return crash('HOLD X UNDER THE BEAM');
      if(x>5680)cpX=5680;else if(x>3990)cpX=3990;else if(x>1990)cpX=1990;
+     // Only spend the buffered tap after a safe landing on solid rail.
+     if(!j&&jumpQueued)jump();
      if(floor(x/44)!==floor(old/44)&&!j)tone(240,.065,'triangle',.08,0,80);
      for(let i=0;i<prizes.length;i++){
        const [u,y,item,high]=prizes[i];
