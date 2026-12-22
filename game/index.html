@@ -12867,11 +12867,59 @@ const mine=(()=>{
   c.restore()
  }
 
- function stack(u,v){
-  for(let d of [0,38]){
-   box(u,v-38-d,50,38,'#242139',K,2);R(u+4,v-34-d,42,3,'#d79b58');
-   for(let i=0;i<6;i++)R(u+6+i*5,v-33-d,2,1,cream);
-   txt('MARSHALL',u+25,v-25-d,.85,cream)
+ function storeBackline(){
+  // Full stack with a separate valve head, two grille cloths and brass piping.
+  const black='#0d0c1e',edge='#585169',brass='#cea16c',ivory='#fff4d7';
+  for(const x of [40,80])box(x,122,7,6,'#6a6376',black,1);
+  for(const y of [24,74]){
+   box(33,y,60,50,'#252238',black,2);
+   R(37,y+2,51,1,edge);R(90,y+4,1,40,'#393346');
+   box(37,y+4,52,42,'#1a192b','#b59068',1);
+   for(let j=6;j<45;j+=2)for(let i=39+(j%4)/2;i<88;i+=2)R(i,y+j,1,1,'#353040');
+   if(y===24){
+    R(38,y+17,50,2,'#110e20');R(38,y+19,50,1,'#4e4050');
+    R(38,y+5,50,12,'#ddd0b410')
+   }
+   for(let x of [35,87])for(let j of [2,46])R(x,y+j,4,2,edge);
+   // Script badge, drawn on the pixel grid.
+   const badge=[
+    '##..##................##........##..##.',
+    '###.##................##........##..##.',
+    '#.##.#..###.###..###..####..###.##..##.',
+    '#.#..#.#..#.##..#....##..#.#..#.##..##.',
+    '#....#.#..#.#....##..##..#.#..#.##..##.',
+    '#....#.#..#.#......#.##..#.#..#.##..##.',
+    '#....#..###.#...###..##..#..###.###.###'
+   ];
+   for(let j=0;j<badge.length;j++)for(let i=0;i<badge[j].length;i++){
+    if(badge[j][i]==='#')R(46+i+floor((6-j)/3),y+8+j,1,1,ivory)
+   }
+  }
+  box(52,0,22,6,'#59495b',black,1);R(55,3,16,3,black);
+  box(34,4,58,20,'#232032',black,2);
+  R(38,6,50,1,'#857688');R(38,8,50,1,brass);
+  R(38,15,50,6,brass);R(38,15,50,1,'#ffe794');
+  R(40,16,3,4,'#ac3044');R(40,16,2,2,'#ff6848');R(44,16,2,4,ivory);
+  for(let i=0;i<8;i++){R(49+i*4,17,3,3,black);R(50+i*4,17,1,2,ivory)}
+  for(let i of [82,85])for(let j of [16,19])R(i,j,2,2,'#523335');
+  for(let i of [52,71])R(i,23,6,2,black);
+  // Full A0 to C8 stage piano leaning against the left side of the stack.
+  // Offset the scanlines so the keys stay crisp on the pixel grid.
+  for(let y=0;y<116;y++){
+   const x=2+round((115-y)*.135),v=12+y;
+   R(x+3,v,25,1,'#0b091c80');R(x,v,26,1,black);
+   if(y===0||y===115)continue;
+   R(x+1,v,23,1,'#323448');R(x+2,v,1,1,'#838598');R(x+4,v,1,1,'#17172b');
+   R(x+6,v,8,1,'#23283b');R(x+24,v,1,1,edge);
+   if(y<5||y>=109){R(x+3,v,20,1,y===1||y===110?'#9592a4':'#444658');continue}
+   const k=108-y,white=floor(k/2);
+   R(x+14,v,1,1,'#bb4650');R(x+15,v,9,1,k%2?'#cbc7c2':'#fffcec');
+   R(x+23,v,2,1,k%2?'#737287':'#cecfd4');
+   if(k%2&&[0,2,3,5,6].includes(white%7)&&white<51)R(x+15,v,6,1,black);
+   if(y>10&&y<99&&y%4<2){R(x+7,v,2,1,'#787b88');R(x+11,v,2,1,'#9695a4')}
+   if(y>=50&&y<60){R(x+6,v,7,1,black);if(y>51&&y<58)R(x+7,v,4,1,'#56d4df')}
+   if(y===26||y===65||y===87)R(x+10,v,3,1,'#ff7558');
+   if(y>94&&y<108){R(x+7,v,4,1,black);if(y===99||y===103)R(x+7,v,4,1,'#d9d6cc')}
   }
  }
  function sign(u,v,msg,col=gold){
@@ -12882,9 +12930,9 @@ const mine=(()=>{
   c.save();c.translate(dockCamera,dockY);
   R(-12,0,237,100,grad(0,90,['#80444b','#322036','#100c25']));
   for(let u=-10;u<213;u+=23){R(u,0,14,13,'#a2664c');R(u,6,14,2,'#543344')}
-  R(-12,0,237,4,K);R(-12,0,237,2,'#ffc58c');stack(36,0);
-  crate(84,0,94,40,'LOST PROPERTY');crate(89,-40,84,35,'STORE ROOM');
-  prop(60,-76,'PROJECTOR');prop(17,0,'CABLES');
+  R(-12,0,237,4,K);R(-12,0,237,2,'#ffc58c');layer('storeBackline',94,128,storeBackline,0,-128);
+  crate(94,0,91,40,'LOST PROPERTY');crate(97,-40,84,35,'STORE ROOM');
+  prop(111,-75,'PROJECTOR');prop(157,-75,'CABLES');
   R(213,0,12,98,K);R(215,3,4,91,'#94544a');
   for(let i=0;i<4;i++)line(186+i*8,12,192+i*8,4,gold,3);
   glow(264,-46,95,'#ffa54966');c.restore()
