@@ -79,6 +79,9 @@ function advance(r,b,now) {
   // Older clients have no rehearsal room. Each reward is available once at Castle Towers.
   const {ableTV=0,ableTape=0,pizza=0}=b;
   if(![ableTV,ableTape,pizza].every(n=>valid(n,i===1?1:0)))return false;
+  // Optional backstage railway. Each pickup and the piano reward count once per tour.
+  const {cartNotes=0,goldenNote=0}=b;
+  if(!valid(cartNotes,i===2?46:0)||!valid(goldenNote,i===2?1:0))return false;
   const roomPoints=ableTV*2000+ableTape*3000+ableTV*ableTape*5000+pizza*500;
   const collected=youth+meal+backstage;
   if(collected>0&&cymbals>2)return false;
@@ -86,7 +89,7 @@ function advance(r,b,now) {
   const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
   if(now-r.at<minimum) return false;
   const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
-    roomPoints+solo*3000+ride*500+globe*4000+goldHeart*5000+signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
+    cartNotes*50+goldenNote*5000+roomPoints+solo*3000+ride*500+globe*4000+goldHeart*5000+signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
   if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
