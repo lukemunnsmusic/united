@@ -86,7 +86,7 @@ The website uses cookies and similar technologies to:
 - understand website traffic and activity; and
 - improve the website.
 
-We use Google Analytics to understand how visitors use the website, and the Meta Pixel to measure and improve our advertising on Facebook and Instagram. These tools may set cookies and send information about your visit, such as the pages you view and your browser and device, to Google and Meta, who may process it outside Australia.
+We use Google Analytics to understand how visitors use the website and the UNITED Soundcheck game (game.unitednights.com), and the Meta Pixel to measure and improve our advertising on Facebook and Instagram. These tools may set cookies and send information about your visit, such as the pages you view and your browser and device, to Google and Meta, who may process it outside Australia.
 
 Where available, you can use the website’s cookie controls to accept, decline or manage non-essential cookies.
 
