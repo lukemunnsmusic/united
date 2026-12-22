@@ -12536,7 +12536,9 @@ const mine=(()=>{
   [false,'HOW LONG HAVE YOU BEEN DOWN HERE?'],
   [true,'WHAT YEAR IS IT?']
  ];
- let revealing=0,showing=-1;
+ // Spoken time per line, excluding the pause before Geoff turns.
+ const lineSeconds=[1.45,1.75,2.05,2.55,2.7,2.8,2.5];
+ let revealing=0,showing=-1,lineLeft=0;
  function room(){
    loadSleeves();revealing=0;showing=-1;
    state('room');walk=80;aim=null;page=-1;run=award=0;dir=1
@@ -12544,8 +12546,11 @@ const mine=(()=>{
  function talk(){
    if(page===-1&&walk<166){aim=184;return}
    aim=null;run=0;clearKeys();dir=1;
-   if(revealing>0)return;
+   advanceLine()
+ }
+ function advanceLine(){
    ++page;
+   lineLeft=lineSeconds[page]||0;
    if(page===2){revealing=.74;return}
    if(page===exchange.length){
     page=-1;
@@ -12560,7 +12565,7 @@ const mine=(()=>{
    if(held)return pause();
    if(scene==='lift')state('depot');
    else if(scene==='depot'||scene==='crash'&&age>.34)startRide();
-   else if(scene==='room'&&award<3)talk()
+   else if(scene==='room'&&page<0&&showing<0&&award<3)talk()
  }
  function key(a,k){
    if(scene==='room'&&showing>=0&&!held){
@@ -12614,9 +12619,14 @@ const mine=(()=>{
     spark=spark.filter(p=>age-p.at<.5)
    }else if(scene==='arrival'){
     if(age>=.96)room()
-   }else if(scene==='room'&&revealing>0){
-    revealing=max(0,revealing-dt);
-    if(!revealing)tone(494,.085,'triangle',.06)
+   }else if(scene==='room'&&page>=0){
+    if(revealing>0){
+     revealing=max(0,revealing-dt);
+     if(!revealing)tone(494,.085,'triangle',.06)
+    }else{
+     lineLeft-=dt;
+     if(lineLeft<=0)advanceLine()
+    }
    }else if(scene==='room'&&page<0&&showing<0){
     award=max(0,award-dt);
     let v=aim===null?Number(!!keys.right)-Number(!!keys.left):Math.sign(aim-walk);
@@ -13182,14 +13192,9 @@ const mine=(()=>{
   for(let i=0;i<45;i++)R(100+rand(i)*365+sin(age+i)*5,215-(rand(i+7)*161+age*5)%161,1,1,'#fff6c187');
   if(showing>=0)return closeup();
   if(page>=0){
+   if(revealing>0)return;
    const [answer,words]=exchange[page];
-   const who=answer?(revealing?'???':'GEOFF BULLOCK'):band[sel][0];
-   inlineSpeech(who,revealing?'...':words,!answer,answer?benchX:round(walk),answer?98:131,5,answer?W-5:226);
-   if(!revealing){
-    box(223,271,98,24,D,gold,2);
-    txt('X / NEXT',272,279,1,gold,'center',1,2)
-   }
-   button(0,0,W,H,action)
+   inlineSpeech(answer?'GEOFF':band[sel][0],words,!answer,answer?benchX:round(walk),answer?98:131,5,answer?W-5:226);
   }else if(award>0){
    const v=111+38*easeStage((award-3.2)/.8);
    glow(199,v,45,'#ffcf4999');note(199,v,gold,2);star(212,v-11,3,cream);
