@@ -12459,7 +12459,10 @@ const encounterStage=clipRequest==='peter'?1:clipRequest==='webby'?0:['magpie','
 const mine=(()=>{
  const door=4345,finish=7150,fork=2820,merge=4110;
  const gaps=[800,1880,2510,4590,5570,6100,6800],beams=[1320,2170,4300,5050,6420];
- const hills=x=>201+18*sin(x*.006)+11*sin(x*.0103+2)+6*sin(x*.016);
+ // The loading dock is level with the first rail. Follow the wheels out of the bay.
+ const dockY=216, dockCamera=-265, boardingTime=.68;
+ const hills=x=>dockY+easeStage((x-32)/88)*(201+18*sin(x*.006)+11*sin(x*.0103+2)+6*sin(x*.016)-dockY);
+ const cameraX=()=>round(x+dockCamera+129*easeStage(x/225));
  const top=x=>hills(x)-78*easeStage((x-fork)/360)*easeStage((merge-x)/360);
  const inGap=x=>gaps.some(g=>x>=g&&x<g+82);
  // Each pickup has a stable index, shared across retries and both routes.
@@ -12545,10 +12548,10 @@ const mine=(()=>{
   [false,'WHAT ARE YOU DOING DOWN HERE?'],
   [true,'WRITING SONGS.'],
   [false,'HOW LONG HAVE YOU BEEN DOWN HERE?'],
-  [true,'WHAT YEAR IS IT?']
+  [true,'HMM... WHAT YEAR IS IT?']
  ];
  // Spoken time per line, excluding the pause before Geoff turns.
- const lineSeconds=[1.45,1.75,2.05,2.55,1.65,2.8,3.25];
+ const lineSeconds=[1.45,1.75,2.05,2.55,1.65,2.8,3.85];
  let revealing=0,showing=-1,lineLeft=0;
  function room(){
    loadSleeves();revealing=0;showing=-1;
@@ -12577,7 +12580,6 @@ const mine=(()=>{
    if(held)return pause();
    if(scene==='lift')state('depot');
    else if(scene==='depot'||scene==='crash'&&age>.34)startRide();
-   else if(scene==='board')state('ride');
    else if(scene==='room'&&page<0&&showing<0&&award<3)talk()
  }
  function key(a,k){
@@ -12610,13 +12612,16 @@ const mine=(()=>{
     if(floor(age/.76)>floor(pre/.76))tone(588,.2,'sine',.16);
     if(age>=3.75)state('depot')
    }else if(scene==='board'){
-    if(age>=.83)state('ride')
+    if(age>=boardingTime){
+     state('ride');tone(96,.12,'triangle',.22,0,50)
+    }
    }else if(scene==='ride'){
     // Short substeps give the same collision rules on phones and desktop.
     while(dt>0){
      const d=min(dt,1/120);dt-=d;
      const old=x;
-     x+=d*(178+32*easeStage(x/3400)+13*sin(x*.009));
+     const roll=cpX===0?easeStage((age-dt-d/2)/.3):1;
+     x+=d*roll*(178+32*easeStage(x/3400)+13*sin(x*.009));
      if(j>0){j+=d;if(j>=.98)j=0}
      duck=keys.play&&!j;
      if(inGap(x)&&!j)return crash('JUMP THE BROKEN RAIL');
@@ -12815,7 +12820,7 @@ const mine=(()=>{
    for(let a=0;a<250;a+=3)R(u+a,22+sin(a/250*PI)*24,4,2,K);
    R(u+122,23,3,31,K);lamp(u+123,60);glow(u+123,84,87,'#ffa44831')
   }
-  for(let i=0;i<22+depth*46;i++)R((rand(i)*1088+1088-px*.43%544)%544,268-(rand(i+1)*229+age*12)%212,1,1,'#fff0b489');
+  for(let i=0;i<22+depth*46;i++)R((rand(i)*1088+1088-px*.43%544)%544,268-(rand(i+1)*229+clock*12)%212,1,1,'#fff0b489');
   R(0,145,W,161,grad(145,306,['#0a082502','#100d2b63','#09061bec']))
  }
  function cart(u,v){
@@ -12827,13 +12832,13 @@ const mine=(()=>{
    oval(a,-6,6,6,K);oval(a,-6,4,4,'#afabb2');oval(a,-6,3,3,'#343345');
    R(a-1,-7,2,2,cream);R(a+sin(x/5)*3,-6+cos(x/5)*3,1,1,cream)
   }
-  const board=scene==='board',t=board?clamp(age/.82,0,1):scene==='depot'?0:1,open=scene==='depot'?0:clamp(t*5,0,1);
+  const board=scene==='board',t=board?clamp(age/boardingTime,0,1):scene==='depot'?0:1,open=scene==='depot'?0:clamp(t*5,0,1);
   if(open>0&&open<1){
    const lid=round(8*(1-open)+20*sin(PI*open));box(-34,-36-lid,68,lid,'#35364d','#b4c1d6',2)
   }
   if(scene==='depot'||board&&t<.95){
    const jump=clamp((t-.1)/.85,0,1);
-   sprite(-65+63*jump,-15*jump-55*sin(PI*jump),sel,1,0,jump>0,1,false,'arcade')
+   sprite(-65+63*jump,-14*jump-225*jump*(1-jump),sel,1,0,jump>0,1,false,'arcade')
   }else{
    c.save();c.beginPath();c.rect(-27,-70,54,39);c.clip();
    sprite(-2,duck?4:-14,sel,1,0,false,1,false,'arcade');c.restore()
@@ -12866,25 +12871,30 @@ const mine=(()=>{
  function sign(u,v,msg,col=gold){
   let w=msg.length*7+15;box(u-w/2,v,w,19,'#302035',col,1);txt(msg,u,v+6,1,col,'center',1)
  }
- function depot(){
-  wall(0);
-  R(0,216,W,90,grad(216,306,['#80444b','#322036','#100c25']));
-  for(let u=0;u<W;u+=23){R(u,216,14,13,'#a2664c');R(u,222,14,2,'#543344')}
-  R(0,216,W,4,K);R(0,216,W,2,'#ffc58c');stack(49,216);
-  crate(93,216,94,40,'LOST PROPERTY');crate(401,216,84,42,'STORE ROOM');carton(481,216,50,33);
-  prop(143,176,'PROJECTOR');prop(436,174,'TV');prop(373,216,'CHAIRS');prop(329,216,'CABLES');
-  glow(264,170,95,'#ffa54966');cart(265,216);
-  if(scene==='board')return;
+ function loadingDock(){
+  // The boxes stay on the platform as the case rolls away.
+  c.save();c.translate(dockCamera,dockY);
+  R(-12,0,237,100,grad(0,90,['#80444b','#322036','#100c25']));
+  for(let u=-10;u<213;u+=23){R(u,0,14,13,'#a2664c');R(u,6,14,2,'#543344')}
+  R(-12,0,237,4,K);R(-12,0,237,2,'#ffc58c');stack(36,0);
+  crate(84,0,94,40,'LOST PROPERTY');crate(89,-40,84,35,'STORE ROOM');
+  prop(60,-76,'PROJECTOR');prop(17,0,'CABLES');
+  R(213,0,12,98,K);R(215,3,4,91,'#94544a');
+  for(let i=0;i<4;i++)line(186+i*8,12,192+i*8,4,gold,3);
+  glow(264,-46,95,'#ffa54966');c.restore()
+ }
+ function depotTitle(){
   box(127,40,290,68,'#100e26f5','#9d6553',2);box(132,45,280,58,'#211a32','#d79856',1);
   label('STORE ROOM',272,52,4,gold,2);
   label('BACKSTAGE   /   B4',272,88,1,cream);
+  R(136,230,272,18,'#110f25ed');
   label(coarse?'JUMP THE GAPS     HOLD X TO DUCK':'SPACE / JUMP     HOLD X / DUCK',272,235,1,cream);
   primary(254,'RIDE',action,126);label('X / START',272,288,1,gold)
  }
  function rails(camX,high){
   const route=high?top:hills;
   for(let u=floor(camX/4)*4;u<camX+W+4;u+=4){
-   if(high?(u<fork||u>merge):inGap(u))continue;
+   if(u<-48||(high?(u<fork||u>merge):inGap(u)))continue;
    const a=u-camX,v=round(route(u));
    if(u%64===0&&!high){
     R(a,v+5,10,135,K);R(a+1,v+7,4,135,'#753d41');
@@ -12898,8 +12908,9 @@ const mine=(()=>{
   }
  }
  function ride(){
-  let camX=round(x)-136;
-  wall(camX+544);c.save();c.translate(-camX,0);
+  const camX=cameraX();
+  wall(camX-dockCamera);c.save();c.translate(-camX,0);
+  if(camX<-46)loadingDock();
   if(x>2600&&x<4160){
    sign(3420,42,'MASTER TAPES',aqua);
    sign(3450,169,'GENERAL STORAGE',cream)
@@ -12927,14 +12938,16 @@ const mine=(()=>{
    if(levelStats.mineTaken.has(i)||abs(u-x)>445)continue;
    const ys=high?[top(u)]:u>fork&&u<merge&&u!==3300&&u!==3670?[top(u),hills(u)]:[hills(u)];
    for(let v of ys){
-    collectible(item,u-camX,v-h+2*sin(age*6+i))
+    collectible(item,u-camX,v-h+2*sin(clock*6+i))
    }
   }
   for(const p of spark){
    const t=age-p.at;
    label('+'+p.value,p.u-camX+85*t,max(34,p.y-17-62*t),1,p.value===50?gold:aqua)
   }
-  cart(136,track(x)-lift()+(scene==='crash'&&miss==='JUMP THE BROKEN RAIL'?min(130,age*age*650):0));
+  cart(x-camX,track(x)-lift()+(scene==='crash'&&miss==='JUMP THE BROKEN RAIL'?min(130,age*age*650):0));
+  if(scene==='depot')return depotTitle();
+  if(scene==='board')return;
   box(110,10,215,18,K,'#9d7288',1);R(116,17,203,4,'#46304b');R(116,17,203*x/finish,4,gold);
   for(let u of [1990,3990,5680])star(116+u*203/finish,18,3,x>=u?aqua:cream);
   box(336,10,139,18,K,'#9d7288',1);txt('SCORE '+score,405,16,1,gold,'center',1);
@@ -13311,7 +13324,9 @@ const mine=(()=>{
   if(page>=0){
    if(revealing>0)return;
    const [answer,words]=exchange[page];
-   inlineSpeech(answer?'GEOFF':band[sel][0],words,!answer,answer?benchX:round(walk),answer?98:131,5,answer?W-5:226);
+   // Keep the same bubble and reveal the question after a beat.
+   const spoken=page===6&&lineSeconds[page]-lineLeft<.72?'HMM...'.padEnd(words.length):words;
+   inlineSpeech(answer?'GEOFF':band[sel][0],spoken,!answer,answer?benchX:round(walk),answer?98:131,5,answer?W-5:226);
   }else if(award>0){
    const v=111+38*easeStage((award-3.2)/.8);
    glow(199,v,45,'#ffcf4999');note(199,v,gold,2);star(212,v-11,3,cream);
@@ -13329,7 +13344,6 @@ const mine=(()=>{
  function paint(){
   c.save();
   if(scene==='lift')shaft();
-  else if(scene==='depot'||scene==='board')depot();
   else if(scene==='room')pianoRoom();
   else ride();
   if(scene==='arrival'){
