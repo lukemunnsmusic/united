@@ -38,6 +38,36 @@
 .lg-nights{max-width:var(--col);margin:28px auto 32px;background:#000;padding:clamp(30px,4vw,56px) 0}
 .lg-nights .footer-mark{width:66%;margin:auto}
 .lg-nights .lg-script{left:19.25%;top:41.1764706%;width:68.9166667%;height:56.6386555%}
+
+/* Article figure. The drawing uses the wordmark's native 1000 x 200 coordinates. */
+.lg-anatomy{--ink:#c3311c;max-width:var(--wide);margin:44px auto;background:white;color:#111;border-block:1px solid #ccc;scroll-margin-top:100px}
+.lg-anatomy figcaption{margin:0 4%;padding:27px 0 21px;border-bottom:1px solid #ddd;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lg-anatomy h3{font-size:clamp(22px,2.4vw,30px);line-height:1.1;letter-spacing:-.033em;text-wrap:balance}
+.lg-anatomy figcaption span,.lg-anatomy b{font:600 13px/1.2 "SFMono-Regular",Consolas,"Liberation Mono",monospace;letter-spacing:.04em;color:var(--ink)}
+.lg-anatomy figcaption span{white-space:nowrap}
+.lg-plan{display:grid;grid-template-columns:repeat(12,1fr);padding:28px 0 34px}
+.lg-plan svg{width:100%;height:auto;display:block;grid-column:1/-1;grid-row:2;color:var(--ink)}
+.lg-plan ol{display:contents;list-style:none}
+.lg-plan li{grid-column:span 3;grid-row:1;padding:0 5% 0 16%;line-height:1.4;font-size:clamp(14px,1.37vw,16px);color:#444}
+.lg-plan li:nth-child(n+5){grid-row:3;grid-column:span 4;padding:0 8% 0 12%}
+.lg-plan strong{display:block;font-size:clamp(16px,1.63vw,19px);line-height:1.2;color:#111;letter-spacing:-.025em;margin-bottom:6px}
+.lg-plan b{margin-right:8px;vertical-align:.12em}
+.lg-refs{display:none}
+@media(max-width:960px){
+ .lg-anatomy{max-width:var(--col);margin-block:32px}
+ .lg-anatomy figcaption{padding:20px 0 17px}
+ .lg-anatomy figcaption span{font-size:12px}
+ .lg-plan{display:block;padding:0 0 12px}
+ .lg-refs{display:block;font:600 40px/1 monospace;fill:currentColor;text-anchor:middle}
+ .lg-leads{stroke-width:3}
+ .lg-gridlines{stroke-width:2}
+ .lg-plan svg{margin:10px 0}
+ .lg-plan ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:0 22px;margin:0 4%;padding:0}
+ .lg-plan li,.lg-plan li:nth-child(n+5){position:relative;grid-row:auto;grid-column:auto;padding:12px 0 12px 32px;font-size:15px;border-top:1px solid #e3e3e3}
+ .lg-plan b{position:absolute;left:0;top:15px}
+ .lg-plan strong{margin:0 0 3px;font-size:17px}
+}
+@media(max-width:490px){.lg-anatomy figcaption span{display:none}}
 </style>
 </head>
 <body class="">
@@ -69,8 +99,42 @@
 <p>He wanted the lettering to feel young and loud. He kept the strokes heavy and even, and left in a few of the imperfections from drawing by hand.</p>
 <p>Then he took a stencil and a can of red spray paint to his white kick drum skin. You can see it in the live videos for <em>To the Ends of the Earth</em> and <em>More Than Life</em>.</p></div>
 <figure class="lg-photo"><img src="/assets/united-logo-kick-drum.webp" srcset="/assets/united-logo-kick-drum-900.webp 900w, /assets/united-logo-kick-drum.webp 1500w" sizes="(max-width:720px) 94vw, 676px" alt="The UNITED logo stencilled in red spray paint on Luke Munns's original white kick drum skin" width="1500" height="1311" loading="lazy"><figcaption>Munns’ original kick drum skin. Years later, someone found it in a storeroom and returned it to him.</figcaption></figure>
-<div class="lg-text"><h3>A closer look at the letters</h3><p>Look at the bottom of the U, then follow the outside edge of the D. The same squared-off curves frame the word at either end. In between, the diagonal of the N runs from corner to corner, and the top of the T lines up with the top bar of the E.</p></div>
-<figure class="lg-detail"><img src="/assets/united-logo-details.webp" alt="The UNITED logo with notes pointing out the squared-off curves, N diagonal, lined-up bars, tight spacing and even thickness" width="1500" height="900" loading="lazy"></figure>
+<figure class="lg-anatomy" id="logo-anatomy" aria-labelledby="anatomy-heading">
+<figcaption><h3 id="anatomy-heading">The anatomy of the UNITED logo</h3><span>SYDNEY / 2002</span></figcaption>
+<div class="lg-plan">
+<svg viewBox="-60 -108 1120 416" aria-hidden="true" focusable="false">
+  <g class="lg-gridlines" fill="none" stroke="#b3c1c9" stroke-width="1">
+    <path d="M-28 4H1028M-28 196H1028M1 -25V225M999 -25V225"/>
+    <path stroke-dasharray="5 5" d="M-28 47H1028M-28 153H1028M-28 100H1028M184 -25V225M199 -25V225M388 -25V225M403 -25V225M446 -25V225M460 -25V225M626 -25V225M641 -25V225M797 -25V225M811 -25V225"/>
+  </g>
+  <image href="/assets/united-wordmark-white.png" width="1000" height="200" style="filter:brightness(0)"/>
+  <g class="lg-leads" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M22 -48V150M273 -48V9L257 37L316 139M588 -48V-15M547 25V-15H715V25M905 -48V100"/>
+    <path d="M191.5 180V226L135 249M424 158V249M977 148V208L936 249"/>
+    <path d="M184 172V188M199 172V188M184 180H199M403 150V166M446 150V166M403 158H446"/>
+    <path d="M257 37V100M257 84A47 47 0 0 0 280.5 77.7" stroke-dasharray="3 3"/>
+  </g>
+  <g fill="currentColor">
+    <circle cx="22" cy="150" r="4.5"/><circle cx="316" cy="139" r="4.5"/>
+    <circle cx="547" cy="25" r="4.5"/><circle cx="715" cy="25" r="4.5"/>
+    <circle cx="905" cy="100" r="4.5"/><circle cx="977" cy="148" r="4.5"/>
+  </g>
+  <g class="lg-refs">
+    <text x="22" y="-62">01</text><text x="273" y="-62">02</text><text x="588" y="-62">03</text><text x="905" y="-62">04</text>
+    <text x="135" y="292">05</text><text x="424" y="292">06</text><text x="936" y="292">07</text>
+  </g>
+</svg>
+<ol role="list">
+<li><strong><b>01</b>Corner geometry</strong>The U curves into a long, flat base.</li>
+<li><strong><b>02</b>Diagonal angle</strong>The N’s diagonal sits about 30° from vertical.</li>
+<li><strong><b>03</b>Aligned bars</strong>The top bars of the T and E line up on both edges.</li>
+<li><strong><b>04</b>Negative space</strong>Inside the D, only the right corners are rounded.</li>
+<li><strong><b>05</b>Tight kerning</strong>The gap between U and N is about a third as wide as the I.</li>
+<li><strong><b>06</b>Stroke weight</strong>The I is as wide as the vertical strokes of the U and T.</li>
+<li><strong><b>07</b>Visual balance</strong>The U and D bookend the word with matching curves.</li>
+</ol>
+</div>
+</figure>
 <div class="lg-text"><p>Years later, a graphic designer tried to recreate the wordmark using Eurostile Pro Heavy. According to Munns’ notes, it took at least 33 adjustments to get close to the original. Some of the differences are easiest to spot in the angle of the N, the length of each arm of the E and the space inside the D.</p>
 <p>Two-time Grammy Award-winning producer and drummer Paul Mabury (Lauren Daigle, Chris Tomlin, Cory Asbury, TobyMac, Sheryl Crow, Keith Urban, Hillsong UNITED) has called Munns “one of the big brains behind UNITED initially, not only with music but the brand”.</p>
 <p>"It was wild to see the logo I created in my garage in Castle Hill having this huge journey all over the world," Munns said.</p></div></section>
