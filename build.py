@@ -416,15 +416,18 @@ def logo():
 <div class="lg-before">{before}</div>
 <div class="lg-text" style="margin-top:36px"><p>His first decision was to drop the word "Live". That left one word and six letters.</p>
 <p>Over several days he drew the letters by hand, cut them out, arranged them, glued them and drew them again. He checked angles with a protractor and tested shapes with handmade stencils and spray paint. Each version was scanned, printed, marked up and reworked before he refined the final artwork in Photoshop.</p>
-<p>The letters were set close together to reflect the meaning of the word. The heavy, even strokes were made to feel young and loud, and small imperfections were kept so it felt unique.</p></div>
+<p>The letters were set close together to reflect the meaning of the word. The heavy, even strokes were made to feel young and loud, and small imperfections were kept so it felt unique.</p>
+<p>It was also on the front of Munns’ kick drum for the ‘To the Ends of the Earth’ and ‘More Than Life’ live videos.</p></div>
+<figure class="lg-photo"><img src="/assets/united-logo-kick-drum.webp" alt="The UNITED logo stencilled in red spray paint on Luke Munns's original white kick drum skin" width="1500" height="1311" loading="lazy"><figcaption>The original kick drum skin, sprayed by Luke Munns with a handmade stencil of the new logo. It was later found in a storeroom and returned to him.</figcaption></figure>
 <figure class="lg-detail"><img src="/assets/united-logo-details.webp" alt="The UNITED logo with notes pointing out the squared-off curves, N diagonal, lined-up bars, tight spacing and even thickness" width="1500" height="900" loading="lazy"></figure>
 <div class="lg-text" style="margin-top:32px"><p>When a professional logo designer re-created the logo years later, it took more than 33 separate design decisions to get close to the original.</p>
-<p>It was also on the front of Munns’ kick drum for the ‘To the Ends of the Earth’ and ‘More Than Life’ live videos.</p>
-<p>"It was wild to see the logo I created in my garage having this huge journey all over the world," Munns said.</p></div></section>
+<p>Producer and drummer Paul Mabury has called Munns “one of the big brains behind United initially, not only with music but the brand”.</p>
+<p>"It was wild to see the logo I created in my garage in Castle Hill having this huge journey all over the world," Munns said.</p></div></section>
 <section class="lg-sec"><h2>Every cover, 2002 to 2024</h2><div class="lg-text"><p>Band line-ups changed, singers changed and the music moved from youth-group rock to stadium worship to electronic indie pop. The UNITED logo is the one thing on every cover below.</p><p><strong>“Different people came and went. The sound changed. The logo stayed.”</strong></p></div>{eras}</section>
 <section class="lg-sec"><h2>Beyond the covers</h2><div class="lg-text"><p>On later releases, Joel Houston, Glenn Stewart, Jay Argaet, Nathan Johnson from Blacklist and others took Munns’ original file and used it in new ways.</p>
 <p>The logo was also carried on tours, stage screens, posters, billboards, music videos and merchandise around the world, including The People Tour, which was recorded at Madison Square Garden and released in 2021.</p>
-<p>By 2020 the band had won 11 GMA Dove Awards. At the 2016 Billboard Music Awards, it was named Top Christian Artist and Oceans was named Top Christian Song.</p></div></section>
+<p>By 2020 the band had won 11 GMA Dove Awards. At the 2016 Billboard Music Awards, it was named Top Christian Artist and Oceans was named Top Christian Song.</p></div>
+<figure class="lg-photo"><img src="/assets/united-logo-oceans-plaque.webp" alt="A framed RIAA multi-platinum plaque for Oceans (Where Feet May Fail) with the UNITED logo across the top" width="1500" height="1080" loading="lazy"><figcaption>The logo on an RIAA multi-platinum plaque for Oceans (Where Feet May Fail), marking two million US single sales and presented to MultiTracks.</figcaption></figure></section>
 <section class="lg-sec"><h2>The logo lives on</h2><div class="lg-text"><p>Today, in 2026, the logo has become part of UNITED Nights, an independent worship project led by Munns that begins a new chapter in 2027.</p>
 <p>"There'll be new people, new songs, new sounds, new worship nights, under the banner of UNITED Nights, but using that same logo that I created when I was 22," he said.</p>
 <p><a href="/stories/why-united-nights">Why UNITED Nights?</a></p></div></section>

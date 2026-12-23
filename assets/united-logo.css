@@ -38,3 +38,6 @@
 @media(max-width:900px){.lg-grid{gap:40px 20px}.lg-facts dl{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-hero .cap,.lg-era header{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){.lg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 14px}.lg-before{gap:12px}.lg-hero h1{font-size:30px}}
 .lg-grid p.k{color:#555;font-size:14px}
+.lg-photo{margin:clamp(32px,4vw,56px) 0 0;max-width:900px}
+.lg-photo img{width:100%;height:auto}
+.lg-photo figcaption{margin-top:10px;font-size:15px;line-height:1.55;color:#555;max-width:676px}
