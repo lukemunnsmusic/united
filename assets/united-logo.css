@@ -1,0 +1,40 @@
+/* The UNITED logo record page (/united-logo). Black and white, same type as the rest of the site. */
+.lg-hero{background:#000;color:var(--white);padding:clamp(120px,14vw,200px) var(--pad) clamp(48px,6vw,88px)}
+.lg-hero img{width:100%;height:auto}
+.lg-hero .cap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 6%;margin-top:clamp(32px,5vw,72px);align-items:end}
+.lg-hero h1{font-size:var(--h2);line-height:1.2}
+.lg-hero p{margin:0;font-size:18px;line-height:1.65}
+.lg-facts{background:#000;color:var(--white);padding:0 var(--pad) clamp(56px,7vw,96px)}
+.lg-facts dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;border-top:1px solid #555}
+.lg-facts div{padding:22px 18px 0 0}
+.lg-facts dt{font-size:15px;line-height:1.4;color:var(--soft)}
+.lg-facts dd{margin:0 0 6px;font-size:clamp(30px,3.6vw,54px);font-weight:700;line-height:1.1}
+.lg-facts div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.lg-sec{padding:clamp(56px,7vw,104px) var(--pad) 0}
+.lg-sec>h2{margin-bottom:28px}
+.lg-text{max-width:676px}
+.lg-text h3{font-size:var(--h4);margin:36px 0 12px}
+.lg-key{width:100%;border-collapse:collapse;max-width:900px}
+.lg-key th,.lg-key td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-top:1px solid #bbb;line-height:1.55}
+.lg-key th{width:32%;font-weight:700}
+.lg-detail{margin:clamp(32px,4vw,56px) 0 0}
+.lg-detail img{width:100%;max-width:1100px;height:auto}
+.lg-before{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:1100px;margin-top:28px}
+.lg-era{margin-top:clamp(56px,6vw,88px);border-top:3px solid #000;padding-top:20px}
+.lg-era header{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px 6%;margin-bottom:32px}
+.lg-era header h3 span{display:block;font-size:var(--h4)}
+.lg-era header p{margin:0;max-width:676px}
+.lg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 32px}
+.lg-grid article img,.lg-before img{width:100%;height:auto;aspect-ratio:1}
+.lg-grid h4{margin:14px 0 2px;line-height:1.3;font-size:17px;text-transform:none}
+.lg-grid p,.lg-before p{margin:6px 0 0;font-size:15px;line-height:1.55}
+.lg-grid .y{margin:0;color:#555}
+.lg-grid .c{font-weight:700}
+.lg-faq details{border-top:1px solid #bbb;padding:16px 0}
+.lg-faq summary{font-weight:700;font-size:18px;line-height:1.45;cursor:pointer}
+.lg-faq p{margin:10px 0 0}
+.lg-src{font-size:15px;line-height:1.6;padding-bottom:clamp(56px,7vw,104px)}
+.lg-src li{margin:4px 0}
+@media(max-width:900px){.lg-grid{gap:40px 20px}.lg-facts dl{grid-template-columns:repeat(2,minmax(0,1fr))}.lg-hero .cap,.lg-era header{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.lg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 14px}.lg-before{gap:12px}.lg-hero h1{font-size:30px}}
+.lg-grid p.k{color:#555;font-size:14px}

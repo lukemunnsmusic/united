@@ -43,6 +43,10 @@ SEO_PAGES = {
     "title": "The Blessing Australia | Luke Munns & UNITED Nights",
     "description": "The story of The Blessing Australia and how Luke Munns helped bring churches, worshippers and creative voices together across Australia."
   },
+  "/united-logo": {
+    "title": "The UNITED Logo: Who Designed It and Every Album Cover",
+    "description": "The complete record of the Hillsong UNITED logo: designed by original drummer Luke Munns in 2002, how it was made, and the album covers that carried it since."
+  },
   "/contact": {
     "title": "Contact UNITED Nights | Bookings & Worship Collaborations",
     "description": "Contact UNITED Nights for Christian worship gatherings, event bookings, music collaborations, media and partnership enquiries. An independent project led by Luke Munns."
@@ -94,7 +98,7 @@ def inline(s):
 def seo_head(path, title, desc, og, url, published=None, author=None, headline=None):
     tags = [f'<title>{e(title)}</title>',
             f'<meta name="description" content="{e(desc)}">',
-            f'<meta name="robots" content="{"noindex,follow" if path == "/404" else "index,follow"}">']
+            f'<meta name="robots" content="{"noindex,follow" if path in ("/404", "/united-logo") else "index,follow"}">']
     if path == "/404":
         return "\n".join(tags)
     image_alt = headline or "UNITED Nights independent Christian worship project"
@@ -379,6 +383,57 @@ def privacy():
 </div></div></section>""", "", theme="ink")
 
 
+def logo():
+    """The UNITED logo record. Facts live in content/united-logo.json; covers in assets/logo/."""
+    d = json.loads((ROOT / "content/united-logo.json").read_text())
+    n = sum(len(x["items"]) for x in d["eras"])
+    card = lambda i: f'''<article><img src="/assets/logo/{i[0]}.webp" srcset="/assets/logo/{i[0]}-560.webp 560w, /assets/logo/{i[0]}.webp 992w" sizes="(max-width:540px) 46vw, 30vw" alt="{e(i[1])} ({i[2]}) cover showing the UNITED logo" width="992" height="992" loading="lazy">
+<h4>{e(i[1])}</h4><p class="y">{i[2]}, {e(i[3])}</p><p>{e(i[4], quote=False)}</p>{f'<p class="c">{e(i[5])}</p>' if i[5] else ''}{f'<p class="k">{e(i[6])}</p>' if i[6] else ''}</article>'''
+    eras = "".join(f'''<section class="lg-era"><header><h3>{e(x["name"])}<span>{x["years"]}</span></h3><p>{e(x["text"], quote=False)}</p></header><div class="lg-grid">{"".join(map(card, x["items"]))}</div></section>''' for x in d["eras"])
+    before = "".join(f'''<div><img src="/assets/logo/before-{a}.webp" srcset="/assets/logo/before-{a}-560.webp 560w, /assets/logo/before-{a}.webp 992w" sizes="30vw" alt="United Live, {b} ({c}) cover, before the UNITED logo" width="992" height="992" loading="lazy"><p><strong>{b}</strong><br>{c}{k}</p></div>''' for a, b, c, k in [("everyday", "Everyday", "1999", ""), ("best-friend", "Best Friend", "2000", ""), ("king-of-majesty", "King of Majesty", "2001", "")])
+    faq = "".join(f"<details open><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in d["faq"])
+    src = "".join(f'<li><a href="{e(u)}">{e(t)}</a></li>' for t, u in d["sources"])
+    schema = json.dumps({"@context": "https://schema.org", "@graph": [
+        {"@type": "VisualArtwork", "@id": SITE + "/united-logo#logo", "name": "UNITED logo", "alternateName": ["Hillsong UNITED logo", "UNITED logotype"], "artform": "Logotype", "dateCreated": "2002", "locationCreated": {"@type": "Place", "name": "Castle Hill, Sydney, Australia"}, "creator": {"@type": "Person", "name": "Luke Munns", "url": "https://lukemunnsmusic.com/"}, "image": SITE + "/assets/united-logo-story.webp", "url": SITE + "/united-logo"},
+        {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in d["faq"]]}]}, ensure_ascii=False).replace("</", "<\\/")
+    page("/united-logo", "The UNITED Logo", f'''<link rel="stylesheet" href="/assets/united-logo.css">
+<script type="application/ld+json">{schema}</script>
+<section class="lg-hero"><img src="/assets/united-wordmark-white.png" alt="The UNITED logo" width="1000" height="200">
+<div class="cap"><h1>The complete record of the UNITED logo</h1><p>Who made it, how it was made and the covers that carried it, from 2002 to 2024.</p></div></section>
+<section class="lg-facts"><dl><div><dt>year Luke Munns created it, aged 22</dt><dd>2002</dd></div><div><dt>covers shown on this page</dt><dd>{n}</dd></div><div><dt>of those albums reached No. 1 on Billboard's Top Christian Albums</dt><dd>7</dd></div><div><dt>weeks Oceans spent at No. 1, a record at the time</dt><dd>61</dd></div><div><dt>feet high, on the edge of space</dt><dd>95,000</dd></div></dl></section>
+<section class="lg-sec"><h2>The facts</h2><table class="lg-key"><tbody>
+<tr><th scope="row">Designer</th><td>Luke Munns, sole designer. Founding member and original drummer of Hillsong UNITED</td></tr>
+<tr><th scope="row">Created</th><td>2002, at ‘elevensenses’ in a garage office in Castle Hill, Sydney</td></tr>
+<tr><th scope="row">Made with</th><td>Black Sharpie, ruler, protractor, scissors and spray paint, then scanned and refined digitally in Photoshop</td></tr>
+<tr><th scope="row">First release</th><td>To the Ends of the Earth, November 2002</td></tr>
+<tr><th scope="row">Replaced</th><td>Three different United Live logos, used from 1999 to 2001</td></tr>
+<tr><th scope="row">Today</th><td>Part of UNITED Nights, an independent project led by Munns</td></tr></tbody></table></section>
+<section class="lg-sec"><h2>How it was made</h2><div class="lg-text">
+<p>Before it was on stages and album covers all around the world, the UNITED logo was birthed in a pile of papers on a garage floor in Sydney.</p>
+<p>By 2002 the group had released three albums under the name ‘United Live’, each with a different stylisation. Munns, who had been working as a graphic designer since 1997, felt that none of them fully represented the band or the young people it was called to reach.</p>
+<p>He had grown up around surf, skate and ski brands such as Billabong, Volcom and Vans, and admired simple iconic wordmarks like Sony and Chanel that had lasted for decades and transcended trends. He wanted UNITED to have something just as strong.</p></div>
+<div class="lg-before">{before}</div>
+<div class="lg-text" style="margin-top:36px"><p>His first decision was to drop the word "Live". That left one word and six letters.</p>
+<p>Over several days he drew the letters by hand, cut them out, arranged them, glued them and drew them again. He checked angles with a protractor and tested shapes with handmade stencils and spray paint. Each version was scanned, printed, marked up and reworked before he refined the final artwork in Photoshop.</p>
+<p>The letters were set close together to reflect the meaning of the word. The heavy, even strokes were made to feel young and loud, and small imperfections were kept so it felt unique.</p></div>
+<figure class="lg-detail"><img src="/assets/united-logo-details.webp" alt="The UNITED logo with notes pointing out the squared-off curves, N diagonal, lined-up bars, tight spacing and even thickness" width="1500" height="900" loading="lazy"></figure>
+<div class="lg-text" style="margin-top:32px"><p>When a professional logo designer re-created the logo years later, it took more than 33 separate design decisions to get close to the original.</p>
+<p>It was also on the front of Munns’ kick drum for the ‘To the Ends of the Earth’ and ‘More Than Life’ live videos.</p>
+<p>"It was wild to see the logo I created in my garage having this huge journey all over the world," Munns said.</p></div></section>
+<section class="lg-sec"><h2>Every cover, 2002 to 2024</h2><div class="lg-text"><p>Band line-ups changed, singers changed and the music moved from youth-group rock to stadium worship to electronic indie pop. The UNITED logo is the one thing on every cover below.</p><p><strong>“Different people came and went. The sound changed. The logo stayed.”</strong></p></div>{eras}</section>
+<section class="lg-sec"><h2>Beyond the covers</h2><div class="lg-text"><p>On later releases, Joel Houston, Glenn Stewart, Jay Argaet, Nathan Johnson from Blacklist and others took Munns’ original file and used it in new ways.</p>
+<p>The logo was also carried on tours, stage screens, posters, billboards, music videos and merchandise around the world, including The People Tour, which was recorded at Madison Square Garden and released in 2021.</p>
+<p>By 2020 the band had won 11 GMA Dove Awards. At the 2016 Billboard Music Awards, it was named Top Christian Artist and Oceans was named Top Christian Song.</p></div></section>
+<section class="lg-sec"><h2>The logo lives on</h2><div class="lg-text"><p>Today, in 2026, the logo has become part of UNITED Nights, an independent worship project led by Munns that begins a new chapter in 2027.</p>
+<p>"There'll be new people, new songs, new sounds, new worship nights, under the banner of UNITED Nights, but using that same logo that I created when I was 22," he said.</p>
+<p><a href="/stories/why-united-nights">Why UNITED Nights?</a></p></div></section>
+<section class="lg-sec lg-faq"><h2>Questions people ask</h2><div class="lg-text">{faq}</div></section>
+<section class="lg-sec lg-src"><h2>Sources</h2><div class="lg-text"><p>The story of how the logo was made, and how it was used on each release, comes from Luke Munns. Quotes are from his interview on the More Cowbell Please podcast with Ainslie Grosser. Chart positions, certifications, awards and artwork credits are from:</p><ul>{src}</ul>
+<p>Designed one of these covers, or know of a cover, credit or photo we've missed? <a href="/contact">Tell us</a>.</p>
+<h3>Disclaimer</h3>
+<p>Album covers are shown for historical and biographical purposes and remain the property of their respective owners. UNITED Nights is independent and not affiliated with Hillsong. <a href="/legal-disclaimer">Full legal disclaimer</a>.</p></div></section>''', og=SITE + "/assets/united-logo-story.webp")
+
+
 def notfound():
     page("/404", "Page Not Found — UNITED Nights", """<section class="post"><div class="inner">
   <h1 class="title">Page not found</h1>
@@ -397,4 +452,4 @@ def search_files():
 
 
 if __name__ == "__main__":
-    home(); stories(); contact(); legal(); privacy(); notfound(); search_files()
+    home(); stories(); contact(); legal(); privacy(); logo(); notfound(); search_files()
