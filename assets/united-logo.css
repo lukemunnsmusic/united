@@ -42,3 +42,9 @@
 .lg-photo img{width:100%;height:auto}
 .lg-photo figcaption{margin-top:10px;font-size:15px;line-height:1.55;color:#555;max-width:676px}
 .lg-video iframe{display:block;width:100%;aspect-ratio:16/9;height:auto;border:0;background:#000}
+/* centred columns: the boxes and headings are centred, paragraphs stay left-aligned */
+.lg-sec>h2,.lg-era header h3{text-align:center}
+.lg-text,.lg-key,.lg-before,.lg-photo,.lg-photo figcaption,.lg-detail img{margin-left:auto;margin-right:auto}
+.lg-detail img{display:block}
+.lg-photo figcaption{text-align:center}
+.lg-era header{grid-template-columns:minmax(0,1fr);justify-items:center}
