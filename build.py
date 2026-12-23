@@ -410,7 +410,8 @@ def logo():
 <tr><th scope="row">Today</th><td>Part of UNITED Nights, an independent project led by Munns</td></tr></tbody></table></section>
 <section class="lg-sec"><h2>How it was made</h2><div class="lg-text">
 <p>Before it was on stages and album covers all around the world, the UNITED logo was birthed in a pile of papers on a garage floor in Sydney.</p>
-<p>By 2002 the group had released three albums under the name ‘United Live’, each with a different stylisation. Munns, who had been working as a graphic designer since 1997, felt that none of them fully represented the band or the young people it was called to reach.</p>
+<p>By 2002 the group had released three albums under the name ‘United Live’, each with a different stylisation. Munns, who had been working as a graphic designer since 1997, was involved in the covers for Best Friend and King of Majesty himself.</p>
+<p>He felt that none of the three fully represented the band or the young people it was called to reach. That frustration led him to create his own wordmark.</p>
 <p>He had grown up around surf, skate and ski brands such as Billabong, Volcom and Vans, and admired simple iconic wordmarks like Sony and Chanel that had lasted for decades and transcended trends. He wanted UNITED to have something just as strong.</p></div>
 <div class="lg-before">{before}</div>
 <div class="lg-text" style="margin-top:36px"><p>His first decision was to drop the word "Live". That left one word and six letters.</p>
