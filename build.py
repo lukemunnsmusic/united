@@ -25,7 +25,7 @@ LM_LOGO = "https://unitednights.com/assets/luke-munns-footer.webp"
 OG_DEFAULT = "https://unitednights.com/assets/united-nights-social.jpg"
 IG = "https://instagram.com/unitednights.co"
 
-# Search metadata for the public pages. /history is authored separately.
+# Search metadata for the public pages. /history and /united-logo are authored directly in their index.html files.
 SEO_PAGES = {
   "/": {
     "title": "UNITED Nights | Luke Munns, Hillsong UNITED Founding Member",
@@ -77,7 +77,7 @@ META_PIXEL_ID = "1176818291751147"
 TRACKING_HEAD = '<!-- Google Analytics (GA4) -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-FSNE84CPV3"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\'G-FSNE84CPV3\');</script>\n<!-- Meta Pixel -->\n<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version=\'2.0\';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,\'script\',\'https://connect.facebook.net/en_US/fbevents.js\');fbq(\'init\',\'1176818291751147\');fbq(\'track\',\'PageView\');</script>\n<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1176818291751147&amp;ev=PageView&amp;noscript=1"></noscript>\n'
 
 
-NAV = [("HOME", "/"), ("STORIES", "/stories"), ("GAME", "https://game.unitednights.com/"), ("CONTACT", "/contact")]
+NAV = [("HOME", "/"), ("STORIES", "/stories"), ("UNITED LOGO", "/united-logo"), ("GAME", "https://game.unitednights.com/"), ("CONTACT", "/contact")]
 IG_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zM12 0C8.7 0 8.3 0 7.1.1 2.7.3.3 2.7.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.2 4.4 2.6 6.8 7 7 1.2.1 1.6.1 4.9.1s3.7 0 4.9-.1c4.4-.2 6.8-2.6 7-7 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.2-4.4-2.6-6.8-7-7C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg>'
 CARET_L = '<svg viewBox="0 0 9 16" aria-hidden="true"><polyline points="7.3,14.7 2.5,8 7.3,1.2"/></svg>'
 CARET_R = '<svg viewBox="0 0 9 16" aria-hidden="true"><polyline points="1.6,1.2 6.5,7.9 1.6,14.7"/></svg>'
@@ -312,7 +312,16 @@ def stories():
         posts.append((slug, meta, body))
     posts.sort(key=lambda p: p[1]["date"], reverse=True)
 
-    items = "".join(f"""
+    # The logo feature has a standalone page and a shared Stories listing.
+    items = """
+  <article class="story">
+    <a class="img" href="/united-logo"><img src="/assets/united-logo-story.webp" width="1500" height="1000" alt="The original UNITED logo with blue construction lines" fetchpriority="high"></a>
+    <div>
+      <h1><a href="/united-logo">THE STORY BEHIND THE UNITED LOGO</a></h1>
+      <p>Luke Munns was only 21 when he designed the UNITED logo. Twenty-two years later, it was still appearing on new releases. Follow the logo from a garage in Castle Hill to 30 covers and the edge of space.</p>
+      <a class="more" href="/united-logo">Read More</a>
+    </div>
+  </article>""" + "".join(f"""
   <article class="story">
     <a class="img" href="/stories/{slug}"><img src="{m['image']}" alt="{e(m['title'])}" loading="lazy"></a>
     <div>
@@ -332,6 +341,8 @@ def stories():
         nav = ""
         if newer:
             nav += f'<a class="prev" href="/stories/{newer[0]}">{CARET_L}<span><span class="hp">Previous</span><h2>{e(newer[1]["title"])}</h2></span></a>'
+        else:
+            nav += f'<a class="prev" href="/united-logo">{CARET_L}<span><span class="hp">Previous</span><h2>THE STORY BEHIND THE UNITED LOGO</h2></span></a>'
         if older:
             nav += f'<a class="next" href="/stories/{older[0]}"><span><span class="hp">Next</span><h2>{e(older[1]["title"])}</h2></span>{CARET_R}</a>'
         page(f"/stories/{slug}", f"{m['title']} — UNITED Nights", f"""<article class="post"><div class="inner">
@@ -387,7 +398,7 @@ def notfound():
 
 
 def search_files():
-    paths = ["/", "/stories"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
+    paths = ["/", "/stories", "/united-logo"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
     urls = [SITE + (path if path != "/" else "/") for path in paths]
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     xml += "".join(f"  <url><loc>{e(url)}</loc></url>\n" for url in urls)
