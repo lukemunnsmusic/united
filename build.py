@@ -351,6 +351,8 @@ def stories():
 {blocks(body)}
   <h3>UNITED STORIES</h3>
   <p>Stories from where we've been, what we're building now, and what's ahead.</p>
+<link rel="stylesheet" href="/assets/story-hearts.css">
+<script src="/assets/story-hearts.js" data-story="{slug}" defer></script>
 </div></article>
 <nav class="pager" aria-label="More stories"><div class="row">{nav}</div></nav>""", m["excerpt"], og=m["image"], theme="light", published=m["date"], author=m["author"], headline=m["title"])
 
