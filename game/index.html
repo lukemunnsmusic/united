@@ -114,6 +114,39 @@ main.mineRide #touch [data-k=up],main.mineRide #touch [data-k=down]{position:rel
 #game-info h2{font-size:18px;color:#ff85af}
 #game-info ul{padding-left:20px}#game-info li{margin-bottom:6px}
 #game-info .credit{margin:0;color:#dccaff;font-size:.9em}
+#pedal-view{
+ --trim:#99759d;--lemon:#ffdf8f;background:#131127;color:#fff5d7;
+ width:min(96vw,calc((95dvh - 48px)*4/3));min-width:min(96vw,440px);
+ max-width:96vw;max-height:96dvh;margin:auto;padding:0;
+ border:2px solid var(--trim);box-shadow:0 0 0 4px #09061c,0 12px 42px #05041db3;
+}
+#pedal-view::backdrop{background:#060518d9}
+.pedal-bar{display:flex;align-items:center;gap:6px;padding:5px 7px 5px 12px;background:#211a37}
+#pedal-heading{margin:0 auto 0 0;font:900 clamp(12px,1.5vw,16px)/1.15 monospace;letter-spacing:.035em}
+#pedal-heading span{color:var(--lemon)}
+.pedal-bar button{color:#fff5d7;background:#131127;border:1px solid var(--trim);padding:0 9px;height:34px;font:700 13px monospace;text-transform:uppercase;touch-action:manipulation}
+.pedal-bar button[aria-pressed=true]{color:#141227;background:#83ede6;border-color:#83ede6}
+.pedal-bar :where(#pedal-exit){color:var(--lemon);border-color:var(--lemon)}
+.pedal-bar button:hover:not([aria-pressed=true]){color:#141227;background:var(--lemon)}
+.pedal-bar button:focus-visible{outline:2px solid #83ede6;outline-offset:1px}
+#pedal-pan{width:100%;aspect-ratio:4/3;max-height:calc(95dvh - 48px);overflow:auto;
+ overscroll-behavior:contain;display:grid;background:#09091a;scrollbar-width:thin;scrollbar-color:#967996 #181327}
+#pedal-pan,#pedal-photo{touch-action:pan-x pan-y}
+#pedal-photo{margin:auto;display:block;cursor:zoom-in;width:100%;height:auto;max-height:calc(95dvh - 48px);object-fit:contain}
+#pedal-photo[hidden]{display:none}
+#pedal-photo.detail{filter:url(#pedal-clarity)}
+#pedal-pan.zoomed #pedal-photo{width:2592px;height:1944px;max-height:none;cursor:grab}
+#pedal-pan.zoomed #pedal-photo:active{cursor:grabbing}
+#pedal-status{margin:auto;color:#ffdf8f}
+@media(max-width:540px),(max-height:420px){
+ .pedal-bar{padding:4px 5px;gap:4px}
+ .pedal-bar button{font-size:12px;padding:0 6px;min-height:36px}
+ #pedal-heading{font-size:11px;max-width:100px}
+}
+@media(max-width:400px){
+ #pedal-heading{font-size:10px;letter-spacing:0}
+ .pedal-bar button{padding:0 5px;font-size:11px}
+}
 </style></head><body><main><div id="screen"><canvas width="544" height="306" aria-label="UNITED Soundcheck. Select a player with left and right. Enter starts. S opens high scores on the menu. Arrows move, Space jumps twice, X talks, plays music and signs autographs. P pauses. Press Up near the bonus door in Hills District to play. Collect your backstage pass at the loading dock in stage three." tabindex="0"></canvas><a id="back-main" href="https://unitednights.com/" aria-label="Back to main" title="Back to UNITED Nights" hidden></a><button id="about-open" type="button" aria-label="About the game" aria-haspopup="dialog" aria-controls="game-info" onclick="document.getElementById('game-info').showModal()"></button>
 <dialog id="game-info" aria-labelledby="info-title" onclose="document.querySelector('canvas').focus()">
 <form method="dialog"><button aria-label="Close game info" autofocus>Close</button></form>
@@ -153,6 +186,29 @@ main.mineRide #touch [data-k=up],main.mineRide #touch [data-k=down]{position:rel
 </button>
 <div id="rotate">Turn sideways to play</div>
 <div id="expand-note" role="status" hidden></div>
+<dialog id="pedal-view" aria-labelledby="pedal-heading">
+ <div class="pedal-bar">
+  <h2 id="pedal-heading"><span>CHISLETT</span> / PEDALBOARD</h2>
+  <button id="pedal-detail" type="button" aria-pressed="false" title="Toggle a clearer view without changing the photo">Clarity</button>
+  <button id="pedal-zoom" type="button" aria-pressed="false">Zoom +</button>
+  <button id="pedal-exit" type="button" autofocus aria-label="Close photo and return to the Able room">Close ×</button>
+ </div>
+ <div id="pedal-pan" tabindex="0" aria-label="Pedalboard photograph. Zoom in and drag or scroll to explore.">
+  <img id="pedal-photo" alt="Michael Guy Chislett’s pedalboard, with two rows of effects, a footswitch strip and a black treadle on the right" width="2592" height="1944" draggable="false" hidden>
+  <span id="pedal-status" role="status">Loading photo...</span>
+ </div>
+ <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="pedal-clarity" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+   <feGaussianBlur stdDeviation="1.4" result="soft" edgeMode="duplicate"/>
+   <feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k2="1.5" k3="-.5"/>
+   <feComponentTransfer>
+    <feFuncR type="gamma" amplitude="1" exponent=".88" offset="0"/>
+    <feFuncG type="gamma" amplitude="1" exponent=".86" offset="0"/>
+    <feFuncB type="gamma" amplitude="1" exponent=".86" offset="0"/>
+   </feComponentTransfer>
+  </filter>
+ </svg>
+</dialog>
 </main>
 <script>'use strict';
 const aboutButton=document.querySelector('#about-open'),gameInfo=document.querySelector('#game-info');
@@ -5010,6 +5066,7 @@ function down(k){if(mode==='able')return;if(k==='play'&&able.near()){able.enter(
 const mappings={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyX:'play',KeyJ:'play',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyZ:'jump'};
 window.addEventListener('keydown',handleKey);
 function handleKey(e){
+ if(mode==='able'&&able.inspectKey(e))return;
  if(e.target===expandButton&&['Space','Enter'].includes(e.code))return;
  if(gameInfo.open||(e.target===aboutButton&&['Enter','Space'].includes(e.code)))return;
  if(e.ctrlKey||e.metaKey||e.altKey||(e.target===mainLink&&e.code==='Enter'))return;let a=e.code,k=mappings[a];
@@ -11028,6 +11085,68 @@ const able=(()=>{
  const inside={x:43,vy:0,y:feet,face:1,stride:0,target:null,then:null};
  const seats=[[201,174,1],[397,191,-1],[126,194,1],[277,152,-1]];
  const actorNames=['MARTY','JOEL','CHISSY','LUKE'];
+ // The archive JPEG is loaded only when requested. Clarity affects display only.
+ const viewer=document.querySelector('#pedal-view'),pane=document.querySelector('#pedal-pan'),
+  boardPhoto=document.querySelector('#pedal-photo'),detail=document.querySelector('#pedal-detail'),
+  zoom=document.querySelector('#pedal-zoom'),photoStatus=document.querySelector('#pedal-status');
+ let dragPhoto=null;
+ function setZoom(on,x=.5,y=.5){
+   pane.classList.toggle('zoomed',on);
+   zoom.setAttribute('aria-pressed',String(on));zoom.textContent=on?'Fit':'Zoom +';
+   pane.scrollLeft=on?x*pane.scrollWidth-pane.clientWidth/2:0;
+   pane.scrollTop=on?y*pane.scrollHeight-pane.clientHeight/2:0
+ }
+ function inspectBoard(){
+   if(viewer.open||state!=='listen')return;
+   clearKeys();inside.stride=0;inside.target=inside.then=null;toastT=0;
+   if(!boardPhoto.naturalWidth){
+     photoStatus.textContent='Loading photo...';detail.disabled=zoom.disabled=true;
+     boardPhoto.src='chislett-pedalboard.jpg'
+   }
+   viewer.showModal()
+ }
+ boardPhoto.onload=()=>{boardPhoto.hidden=false;photoStatus.hidden=true;detail.disabled=zoom.disabled=false};
+ boardPhoto.onerror=()=>{photoStatus.textContent='Photo unavailable. Close and try again.'};
+ detail.onclick=()=>detail.setAttribute('aria-pressed',String(boardPhoto.classList.toggle('detail')));
+ zoom.onclick=()=>setZoom(!pane.classList.contains('zoomed'));
+ document.querySelector('#pedal-exit').onclick=()=>viewer.close();
+ viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+ viewer.addEventListener('close',()=>{
+   dragPhoto=null;setZoom(false);clearKeys();canvas.focus({preventScroll:true})
+ });
+ boardPhoto.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='mouse'||e.button!==0||!pane.classList.contains('zoomed'))return;
+   dragPhoto={x:e.clientX,y:e.clientY,left:pane.scrollLeft,top:pane.scrollTop};
+   boardPhoto.setPointerCapture(e.pointerId)
+ });
+ boardPhoto.addEventListener('pointermove',e=>{
+   if(!dragPhoto)return;
+   pane.scrollLeft=dragPhoto.left+dragPhoto.x-e.clientX;
+   pane.scrollTop=dragPhoto.top+dragPhoto.y-e.clientY
+ });
+ boardPhoto.addEventListener('lostpointercapture',()=>dragPhoto=null);
+ boardPhoto.addEventListener('click',e=>{
+   if(pane.classList.contains('zoomed'))return;
+   const b=boardPhoto.getBoundingClientRect(),w=min(b.width,b.height*4/3),h=w*.75;
+   setZoom(true,(e.clientX-b.left-(b.width-w)/2)/w,(e.clientY-b.top-(b.height-h)/2)/h)
+ });
+ A.inspectKey=e=>{
+   if(!viewer.open)return false;
+   if(['KeyX','Escape','KeyJ'].includes(e.code)){
+     e.preventDefault();if(!e.repeat)viewer.close()
+   }else if(e.code.startsWith('Arrow')){
+     e.preventDefault();pane.scrollBy((Number(e.code==='ArrowRight')-Number(e.code==='ArrowLeft'))*80,
+       (Number(e.code==='ArrowDown')-Number(e.code==='ArrowUp'))*80)
+   }
+   return true
+ };
+ const pedalsX=seats[2][0],byPedals=x=>x>=pedalsX-42&&x<=pedalsX+64;
+ // A shortcut for inspecting the art in practice, without marking the room found.
+ A.previewPedals=()=>{
+   if(!A.practice)return;
+   standUp();inside.x=pedalsX+64;inside.face=-1;stepNo=1;inRoom=true;talkAvailable=true;
+   cuePhoto(0);listen()
+ };
  function standUp(){
   bite=-1;clearKeys();Object.assign(inside,{x:doorAt,y:feet,vy:0,face:1,stride:0,target:null,then:null})
  }
@@ -11055,6 +11174,10 @@ const able=(()=>{
  }
  function interact(k){
   const x=inside.x;
+  if(k==='pedals'){
+    if(!byPedals(x)||inside.y!==feet)return goTo(pedalsX+64,inspectBoard);
+    return inspectBoard()
+  }
   if(k==='tape'){
     if(abs(x-deckX)>49||abs(x-deckX)<31)return goTo(deckX+(x>deckX?36:-36),()=>interact('tape'));
     inside.face=x>deckX?-1:1;inside.stride=0;inside.target=inside.then=null;clearKeys();
@@ -11075,7 +11198,7 @@ const able=(()=>{
     say('LAST SLICE   +500   /   SCORE  '+score)
   }
  }
- const nearby=()=>{let x=inside.x;return abs(x-deckX)<=49?'tape':x<=72?'exit':x>=475?'tv':abs(x-pizzaX)<=39&&!levelStats.pizza?'pizza':talkAvailable&&x<deckX?'talk':''};
+ const nearby=()=>{let x=inside.x;return abs(x-deckX)<=49?'tape':x<=72?'exit':x>=475?'tv':abs(x-pizzaX)<=39&&!levelStats.pizza?'pizza':byPedals(x)?'pedals':talkAvailable&&x<deckX?'talk':''};
  function exploreKey(k){
   if(k==='KeyT')return interact('tv');
   if(k==='KeyR'){player.pause();openRoom();return}
@@ -11221,6 +11344,85 @@ const able=(()=>{
    R(400,214,11,7,ink);for(let v of [215,217,219])R(401,v,9,1,'#575263');
    R(411,210,4,3,K);R(414,211,3,1,metal)
  }
+ // Chislett's board, drawn on the room's pixel grid. Back row first.
+ function falconBoard(){
+   c.save();c.translate(79,197);
+   const black='#100e20',rubber='#211d33',edge='#484056',silver='#aaa1a5',steel='#786e81',ivory='#ffe7bf';
+   const jack=(x,y)=>{R(x,y,3,2,steel);R(x,y,3,1,ivory)};
+   const stud=(x,y)=>{R(x,y,3,3,black);R(x,y,2,2,silver);R(x,y,2,1,cream)};
+   const knob=(x,y)=>{R(x,y,3,3,black);R(x+1,y,1,1,silver)};
+   const paint=(x,y,w,h,face,rim,side)=>{
+     R(x+1,y+2,w,h-1,black);R(x,y,w,h,side);R(x,y,w-1,h-2,face);
+     R(x,y,w-1,1,rim);R(x,y+1,1,h-3,rim)
+   };
+   // Flight case, two patch loops and a lead back to the amp.
+   cable([6,21,-2,21,-4,16,-4,10,0,8,6,8],black,1);
+   cable([40,4,40,-2,44,-6,44,-9],black,2);
+   cable([73,5,76,-1,82,-1,85,4],black,1);
+   box(0,2,97,38,'#1c192b',black,1);R(1,39,95,2,black);R(2,39,93,1,edge);
+   R(1,40,5,1,silver);R(90,40,5,1,silver);
+   for(const x of [19,30,42,53,72]){jack(x,21);jack(x,24)}
+   jack(76,7);jack(76,9);jack(75,34);
+   // Dark power block, red indicators, spare blue pick and coiled leads.
+   paint(2,3,31,9,'#252139',edge,black);
+   for(let j=0;j<2;j++)for(let i=0;i<3-j;i++)knob(3+i*6,4+j*3);
+   for(const x of [21,30]){R(x-1,6,3,2,'#9b272f');R(x,6,1,1,'#ffcb4e')}
+   R(26,4,2,6,steel);R(26,5,2,3,black);
+   oval(28,12,3,2,'#4883a0');R(27,11,2,1,ice);
+   cable([3,11,8,13,19,12,32,15,38,14,40,10],black,2);
+   R(21,12,3,2,rose);line(33,13,34,9,ivory,1);
+   // Burgundy tremolo, upside down, with a gold graphic and three knobs.
+   paint(39,1,18,12,'#69223a','#af4d47','#411c33');
+   for(const x of [42,52])stud(x,2);
+   R(41,6,14,1,'#d2894b');R(44,5,2,3,'#e5a156');R(48,5,1,3,'#e5a156');R(51,5,1,3,'#e5a156');
+   R(39,8,17,1,'#390f25');
+   for(const x of [41,46,51]){stud(x,9);R(x+1,13,1,2,ivory)}
+   // Ampeg box with twin knobs, silver stripes and the spiral logo.
+   paint(58,1,17,15,rubber,ivory,steel);
+   R(59,2,14,1,black);R(62,2,8,1,silver);
+   for(const j of [4,8])R(59,j,15,1,ivory);
+   for(const x of [60,70]){R(x,5,3,3,silver);R(x,5,2,2,cream)}
+   oval(65,11,4,2,silver);oval(65,11,2,1,black);R(65,11,2,1,warm);R(68,11,3,2,black);R(59,14,15,1,ivory);
+   // Compressor above the long black treadle.
+   paint(81,0,15,12,'#938483','#cbc2a8','#534559');
+   for(let i=0;i<4;i++)knob(82+i*3,1);
+   R(90,0,2,5,'#c1353f');R(82,5,7,1,ivory);R(82,6,10,1,silver);stud(87,8);
+   // Red Jekyll & Hyde, with the pointed front edge and two switches.
+   paint(2,14,18,10,'#b4283b','#f35e55','#6b192e');
+   for(let j=0;j<6;j++)R(2+j,22+j,18-2*j,1,'#ae2133');
+   for(let i=0;i<7;i++)R(3+2*i,16,1,2,black);
+   R(6,18,9,4,black);R(8,19,5,1,ivory);R(7,21,8,1,'#e7b78e');
+   R(3,19,2,1,black);R(16,19,2,1,black);stud(6,23);stud(13,23);
+   // Off-white digital delay and the scuffed silver delay beside it.
+   paint(22,16,9,13,'#ebdabc',cream,'#9d8581');
+   R(23,17,7,3,black);for(let i=0;i<4;i++)R(23+i*2,18,1,1,'#73bdda');
+   R(24,21,5,1,steel);R(23,23,7,4,rubber);
+   paint(33,15,10,14,'#a2958a','#dfcbb0','#625468');
+   R(34,16,8,3,'#7b3d4d');R(33,15,3,3,ivory);R(34,16,1,1,black);
+   stud(39,16);stud(36,17);R(34,20,4,1,steel);R(37,21,3,1,edge);
+   R(34,23,7,4,'#d7c6a7');for(let x=35;x<41;x+=2)R(x,24,1,3,silver);
+   // Green 808 and the sideways yellow Nick Nitro.
+   paint(45,16,9,13,'#40945a','#a8dc79','#235344');
+   knob(46,17);knob(50,17);R(49,19,2,2,black);R(46,22,7,1,'#e5ed9a');
+   R(47,24,5,3,'#705757');R(47,24,4,2,'#c8a476');
+   paint(56,16,22,11,'#edbf49','#fff199','#9b5c32');
+   for(let i=0;i<4;i++){R(58,17+i*2,3,2,black);R(59,17+i*2,1,1,ivory)}
+   R(65,18,1,6,'#9a502d');R(67,19,1,4,'#ac6832');stud(72,18);stud(72,23);
+   // The staggered switcher, tape labels, patch plugs and analogue tuner.
+   R(1,31,63,8,black);R(1,29,6,2,'#dc3834');R(-4,29,5,2,black);
+   for(let i=0;i<16;i++){let x=8+i*3+floor(i/2);R(x,29,2,2,steel);R(x,29,1,2,ivory)}
+   for(let i=0;i<9;i++){
+     let x=4+i*7,y=i%2?32:36;
+     R(x,y-1,1,1,i===8?ice:rose);stud(x,y);
+     if(i<8){R(x+3,y,4,2,'#a49589');R(x+4,y,1,1,edge)}
+   }
+   paint(66,28,11,11,rubber,silver,black);R(67,29,8,4,black);R(68,30,6,1,rose);
+   line(70,32,72,29,cream);R(67,35,8,2,'#baaa94');R(69,35,3,1,edge);
+   for(const x of [82,92])R(x,12,2,2,steel);
+   box(79,14,17,25,black,ivory,1);R(82,13,11,1,ivory);R(82,38,11,1,ivory);
+   R(81,15,13,22,rubber);for(let i=16;i<37;i+=2)R(82,i,11,1,'#332d40');
+   c.restore()
+ }
  function furnishing(){
    rug(102,147,359,57);rug(52,192,434,76);
    cable([90,155,74,182,91,192,147,202,117,224,141,230,211,226,235,217,270,218]);
@@ -11229,13 +11431,7 @@ const able=(()=>{
    cable([188,160,177,177,205,190,222,189,236,198,274,210]);
    shadeLamp(89,163);shadeLamp(443,163);ampCab(113,123,false);ampCab(366,100,true);
    bassPedals();
-   // Oversized two-row pedalboard and patch cords.
-   box(84,204,90,25,'#332945',K,2);R(85,228,88,2,'#9286a0');
-   for(let i=0;i<14;i++){
-     let x=88+i%7*12,y=206+floor(i/7)*11;
-     box(x,y,11,10,['#e78a34','#3096b7','#a43c59','#d6d6c0','#483885','#eab94f'][i%6],K,1);
-     R(x+3,y+2,2,2,ink);R(x+7,y+2,2,2,ink);R(x+3,y+6,5,2,cream)
-   }
+   falconBoard();
  }
  let bite=-1;
  function slice(x,y,r){
@@ -11429,6 +11625,14 @@ const able=(()=>{
   if(active)chip(deckX,171+pulse,levelStats.ableTape?'X  4TRAK':'X  4TRAK +3000',gold);
   else{for(let j=0;j<5;j++)R(deckX-4+j,174+j+pulse,9-2*j,1,gold)}
   if(n==='tv')chip(486,68+pulse,levelStats.ableTV?'X  TV':'X  TV +2000',ice);
+  const byBoard=n==='pedals'&&a.y===feet;
+  const seeBoard=()=>interact('pedals');
+  if(byBoard){
+   chip(pedalsX,103+pulse,'X  PEDALS',ice);
+   button(pedalsX-42,98,84,30,seeBoard)
+  }
+  button(79,197,97,42,seeBoard);
+  button(105,130,46,67,seeBoard);
   if(canTalk){
    chip(a.x,177+pulse,'X / TALK',gold);
    button(a.x-48,169,96,35,startTalk)
@@ -11439,18 +11643,20 @@ const able=(()=>{
   R(0,269,W,37,ink);R(0,269,W,1,'#b38891');R(0,270,W,1,'#4b3653');
   if(coarse){
    txt('SCORE  '+score,272,277,1,warm,'center',1);
-   txt(playing?names[track].toUpperCase():canTalk?'X / TALK':'TAP TO WALK',272,290,1,cream,'center',1);
-   if(canTalk&&!playing)button(215,282,114,24,startTalk);
+   txt(byBoard?'X / PEDALS':playing?names[track].toUpperCase():canTalk?'X / TALK':'TAP TO WALK',272,290,1,cream,'center',1);
+   if(byBoard)button(215,282,114,24,seeBoard);
+   else if(canTalk&&!playing)button(215,282,114,24,startTalk);
    box(130,274,75,28,ink,ice,1);txt('4TRAK',168,284,1,ice,'center',1);
    box(339,274,75,28,ink,warm,1);txt('STAIRS',377,284,1,warm,'center',1);
    button(124,270,87,36,()=>interact('tape'));button(333,270,87,36,()=>interact('exit'))
   }else{
   txt(actorNames[sel],12,277,1,band[sel][4],'left',1);
   txt('SCORE  '+score,78,277,1,warm,'left',1);
-  txt(playing?'PLAYING   /   '+names[track].toUpperCase()+'   '+time(player.currentTime):started?'TAPE PAUSED':canTalk?'ABLE REHEARSAL ROOM':'WALK TO THE FOUR TRACK',12,290,1,cream,'left',1);
+  txt(playing?'PLAYING   /   '+names[track].toUpperCase()+'   '+time(player.currentTime):started?'TAPE PAUSED':(canTalk||byBoard)?'ABLE REHEARSAL ROOM':'WALK TO THE FOUR TRACK',12,290,1,cream,'left',1);
   txt('MOVE  A D     JUMP  SPACE',306,277,1,paper,'center',1);
-  txt(canTalk?('X / TALK'):'X  /  USE',306,290,1,warm,'center',1);
-  if(canTalk)button(254,285,104,21,startTalk);
+  txt(byBoard?'X / PEDALS':canTalk?'X / TALK':'X  /  USE',306,290,1,warm,'center',1);
+  if(byBoard)button(254,285,104,21,seeBoard);
+  else if(canTalk)button(254,285,104,21,startTalk);
   box(412,276,59,23,ink,ice,1);txt('4TRAK',441,284,1,ice,'center',1);
   box(476,276,61,23,ink,warm,1);txt('STAIRS',507,284,1,warm,'center',1);
   button(407,271,66,35,()=>interact('tape'));button(474,271,70,35,()=>interact('exit'));
@@ -13424,7 +13630,7 @@ if(!miniOnly&&ableReq.has('basement')){
  if(entry!=='door'&&entry!=='approach')mine.enter(entry==='piano')
 }else if(!miniOnly&&ableReq.has('able')){
  const who=games.indexOf(ableReq.get('able'));sel=who<0?3:who;able.shortcut();
- if(ableReq.get('tv')==='1')able.previewTV();else if(ableReq.get('roof')==='1')able.previewRoof()
+ if(ableReq.get('pedals')==='1')able.previewPedals();else if(ableReq.get('tv')==='1')able.previewTV();else if(ableReq.get('roof')==='1')able.previewRoof()
 }else if(encounterStage>=0&&!miniOnly){
  // Unranked shortcuts use the normal stage and controls.
  const who=games.indexOf(new URLSearchParams(location.search).get('player'));
