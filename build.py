@@ -313,30 +313,32 @@ PRESS_PATH = "/stories/jubileecast"
 
 def press_story():
     m, body = read("stories/jubileecast.txt")
-    date = datetime.date.fromisoformat(m["published"]).strftime("%d %B %Y")
+    date = datetime.datetime.fromisoformat(m["published"]).strftime("%b %d, %Y %I:%M %p EST")
     title, excerpt, alt = (e(m[key]) for key in ("title", "excerpt", "alt"))
     label = f'<span class="press-label">In the press · {e(m["publication"])}</span>'
     photo = f'<img src="{m["image"]}" width="1500" height="1129" alt="{alt}" fetchpriority="high">'
-    page(PRESS_PATH, "New UNITED Music for 2027 | JubileeCast | UNITED Nights", f"""
+    page(PRESS_PATH, m["title"] + " | JubileeCast | UNITED Nights", f"""
 <article class="press-post">
   <header class="press-lead">
-    <div>{label}<h1>{title}</h1><p>{excerpt}</p></div>
-    {photo}
+    <div>{label}<h1>{title}</h1>
+      <p class="byline">By <a rel="author" href="{e(m['reporter_url'])}">{e(m['reporter'])}</a></p>
+      <time datetime="{e(m['published'])}">Published: {date}</time>
+    </div>
+    <figure>{photo}<figcaption>Luke Munns in the studio. Image courtesy of UNITED Nights.</figcaption></figure>
   </header>
   <div class="press-copy">
-{blocks(body)}
+{blocks(body, heading="h2")}
     <aside class="press-source" aria-label="Original coverage">
-      <span class="press-label">Original article</span>
-      <cite>{e(m["headline"])}</cite>
-      <p>By {e(m["reporter"])} · {e(m["publication"])} · <time datetime="{m['published']}">{date}</time></p>
+      <strong>Originally published by {e(m["publication"])}</strong>
+      <p>© {m["published"][:4]} {e(m["publication"])}. All rights reserved.</p>
       <a href="{e(m['source'])}" target="_blank" rel="noopener">Read the article on {e(m["publication"])} <span aria-hidden="true">↗</span></a>
     </aside>
     <link rel="stylesheet" href="/assets/story-hearts.css">
     <script src="/assets/story-hearts.js" data-story="jubileecast" defer></script>
     <nav class="press-return" aria-label="More stories"><a href="/stories">All stories</a><a href="/pearl-masters">The Story of the Pearl Masters →</a></nav>
   </div>
-</article>""", m["excerpt"], og=SITE + m["image"], theme="light", published=m["date"],
-         author="UNITED Nights", headline=m["title"])
+</article>""", m["excerpt"], og=SITE + m["image"], theme="light", published=m["published"],
+         author=m["reporter"], headline=m["title"])
     return f"""
   <article class="story press-card">
     <a class="img" href="{PRESS_PATH}">{photo}</a>
