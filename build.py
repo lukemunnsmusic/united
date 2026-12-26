@@ -137,6 +137,8 @@ def seo_head(path, title, desc, og, url, published=None, author=None, headline=N
                       "author": {"@type": "Person", "name": author},
                       "publisher": {"@id": SITE + "/#organization"},
                       "mainEntityOfPage": {"@id": url + "#webpage"}, "image": og})
+        if author == org["name"]:
+            nodes[-1]["author"] = {"@id": org["@id"]}
     structured = json.dumps({"@context": "https://schema.org", "@graph": nodes},
                             ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     tags.append(f'<script type="application/ld+json">{structured}</script>')
@@ -156,6 +158,7 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
     hero_bootstrap = "<script>(function(){\n  var root=document.documentElement;\n  root.classList.add('nights-motion','hero-wait');\n  var started=false;\n  window.startUnitedHero=function(){\n    if(started) return;\n    started=true;\n    root.classList.remove('hero-wait');\n    root.classList.add('hero-started');\n    window.dispatchEvent(new Event('united-hero-start'));\n  };\n  window.setTimeout(window.startUnitedHero,2500);\n})();</script>" if path == "/" else "<script>document.documentElement.classList.add('nights-motion');</script>"
     early_iframe = "<div class=\"hero-bg\"><iframe id=\"hero-background\" src=\"https://www.youtube.com/embed/hqK0pqV-c9c?enablejsapi=1&autoplay=1&mute=1&loop=1&playlist=hqK0pqV-c9c&controls=0&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&cc_load_policy=0&fs=0\" title=\"\" aria-hidden=\"true\" tabindex=\"-1\" loading=\"eager\" fetchpriority=\"high\" allow=\"autoplay; encrypted-media\"></iframe></div>\n" if path == "/" else ""
     soundcheck_css = '<link rel="stylesheet" href="/assets/soundcheck.css">\n' if path == "/" else ""
+    press_css = '<link rel="stylesheet" href="/assets/press.css">\n' if path in ("/stories", PRESS_PATH) else ""
     body_class = "home" if path == "/" else theme
     doc = f"""<!doctype html>
 <html lang="en-AU">
@@ -166,7 +169,7 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
 <link rel="icon" href="https://unitednights.com/assets/favicon.webp">
 {hero_bootstrap}
 <link rel="stylesheet" href="/assets/site.css">
-{soundcheck_css}</head>
+{soundcheck_css}{press_css}</head>
 <body class="{body_class}">
 {early_iframe}<header class="site-head">
   <div class="row">
@@ -305,6 +308,44 @@ def home():
 POSTS = ["why-united-nights", "the-blessing-movement"]
 
 
+PRESS_PATH = "/stories/jubileecast"
+
+
+def press_story():
+    m, body = read("stories/jubileecast.txt")
+    date = datetime.date.fromisoformat(m["published"]).strftime("%d %B %Y")
+    title, excerpt, alt = (e(m[key]) for key in ("title", "excerpt", "alt"))
+    label = f'<span class="press-label">In the press · {e(m["publication"])}</span>'
+    photo = f'<img src="{m["image"]}" width="1500" height="1129" alt="{alt}" fetchpriority="high">'
+    page(PRESS_PATH, "New UNITED Music for 2027 | JubileeCast | UNITED Nights", f"""
+<article class="press-post">
+  <header class="press-lead">
+    <div>{label}<h1>{title}</h1><p>{excerpt}</p></div>
+    {photo}
+  </header>
+  <div class="press-copy">
+{blocks(body)}
+    <aside class="press-source" aria-label="Original coverage">
+      <span class="press-label">Original article</span>
+      <cite>{e(m["headline"])}</cite>
+      <p>By {e(m["reporter"])} · {e(m["publication"])} · <time datetime="{m['published']}">{date}</time></p>
+      <a href="{e(m['source'])}" target="_blank" rel="noopener">Read the article on {e(m["publication"])} <span aria-hidden="true">↗</span></a>
+    </aside>
+    <link rel="stylesheet" href="/assets/story-hearts.css">
+    <script src="/assets/story-hearts.js" data-story="jubileecast" defer></script>
+    <nav class="press-return" aria-label="More stories"><a href="/stories">All stories</a><a href="/pearl-masters">The Story of the Pearl Masters →</a></nav>
+  </div>
+</article>""", m["excerpt"], og=SITE + m["image"], theme="light", published=m["date"],
+         author="UNITED Nights", headline=m["title"])
+    return f"""
+  <article class="story press-card">
+    <a class="img" href="{PRESS_PATH}">{photo}</a>
+    <div>{label}<h1><a href="{PRESS_PATH}">{title}</a></h1>
+      <p>{excerpt}</p><a class="more" href="{PRESS_PATH}">Read More</a>
+    </div>
+  </article>"""
+
+
 def stories():
     posts = []
     for slug in POSTS:
@@ -313,7 +354,7 @@ def stories():
     posts.sort(key=lambda p: p[1]["date"], reverse=True)
 
     # Standalone articles share the listing with the generated stories.
-    items = """
+    items = press_story() + """
   <article class="story"><a class="img" href="/pearl-masters"><img src="/pearl-masters/able-studio.webp" alt="The Story of the Pearl Masters"></a><div><h1><a href="/pearl-masters">THE STORY OF THE PEARL MASTERS</a></h1><p>Luke Munns prayed, saved up and bought a second-hand drum kit from a friend. Long after UNITED’s original drummer had moved on, his drums were still making Hillsong records.</p><a class="more" href="/pearl-masters">Read More</a></div></article>
   <article class="story"><a class="img" href="/white-falcon"><img src="/white-falcon/studio.webp" alt="The Story of the White Falcon"></a><div><h1><a href="/white-falcon">THE STORY OF THE WHITE FALCON</a></h1><p>Michael Guy Chislett was 17 when he bought a Gretsch White Falcon. Two decades later, Gretsch put his name on one.</p><a class="more" href="/white-falcon">Read More</a></div></article>
   <article class="story"><a class="img" href="/able"><img src="/pearl-masters/able.webp" alt="Before UNITED: The Story of Able"></a><div><h1><a href="/able">BEFORE UNITED: THE STORY OF ABLE</a></h1><p>Marty Sampson, Joel Houston, Michael Guy Chislett and Luke Munns played together in a Sydney rock band called Able. They rehearsed upstairs beside Castle Towers.</p><a class="more" href="/able">Read More</a></div></article>
@@ -403,7 +444,7 @@ def notfound():
 
 
 def search_files():
-    paths = ["/", "/stories", "/pearl-masters", "/white-falcon", "/able", "/united-logo"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
+    paths = ["/", "/stories", PRESS_PATH, "/pearl-masters", "/white-falcon", "/able", "/united-logo"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
     urls = [SITE + (path if path != "/" else "/") for path in paths]
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     xml += "".join(f"  <url><loc>{e(url)}</loc></url>\n" for url in urls)

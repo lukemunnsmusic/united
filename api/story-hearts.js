@@ -1,7 +1,7 @@
 const { get, put } = require('@vercel/blob');
 
 // One private counter per published story. Preview taps never reach live totals.
-const stories = new Set(['united-logo', 'why-united-nights', 'the-blessing-movement', 'white-falcon', 'pearl-masters']);
+const stories = new Set(['united-logo', 'why-united-nights', 'the-blessing-movement', 'white-falcon', 'pearl-masters', 'jubileecast']);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function counter(path, batch) {
