@@ -312,8 +312,11 @@ def stories():
         posts.append((slug, meta, body))
     posts.sort(key=lambda p: p[1]["date"], reverse=True)
 
-    # The logo feature has a standalone page and a shared Stories listing.
+    # Standalone articles share the listing with the generated stories.
     items = """
+  <article class="story"><a class="img" href="/pearl-masters"><img src="/pearl-masters/able-studio.webp" alt="The Story of the Pearl Masters"></a><div><h1><a href="/pearl-masters">THE STORY OF THE PEARL MASTERS</a></h1><p>Luke Munns prayed, saved up and bought a second-hand drum kit from a friend. Long after UNITED’s original drummer had moved on, his drums were still making Hillsong records.</p><a class="more" href="/pearl-masters">Read More</a></div></article>
+  <article class="story"><a class="img" href="/white-falcon"><img src="/white-falcon/studio.webp" alt="The Story of the White Falcon"></a><div><h1><a href="/white-falcon">THE STORY OF THE WHITE FALCON</a></h1><p>Michael Guy Chislett was 17 when he bought a Gretsch White Falcon. Two decades later, Gretsch put his name on one.</p><a class="more" href="/white-falcon">Read More</a></div></article>
+  <article class="story"><a class="img" href="/able"><img src="/pearl-masters/able.webp" alt="Before UNITED: The Story of Able"></a><div><h1><a href="/able">BEFORE UNITED: THE STORY OF ABLE</a></h1><p>Marty Sampson, Joel Houston, Michael Guy Chislett and Luke Munns played together in a Sydney rock band called Able. They rehearsed upstairs beside Castle Towers.</p><a class="more" href="/able">Read More</a></div></article>
   <article class="story">
     <a class="img" href="/united-logo"><img src="/assets/united-logo-story.webp" width="1500" height="1000" alt="The original UNITED logo with blue construction lines" fetchpriority="high"></a>
     <div>
@@ -400,7 +403,7 @@ def notfound():
 
 
 def search_files():
-    paths = ["/", "/stories", "/united-logo"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
+    paths = ["/", "/stories", "/pearl-masters", "/white-falcon", "/able", "/united-logo"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
     urls = [SITE + (path if path != "/" else "/") for path in paths]
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     xml += "".join(f"  <url><loc>{e(url)}</loc></url>\n" for url in urls)
