@@ -57,7 +57,7 @@ strong{font-weight:700}
 .menu-panel a{font-size:33.15px;line-height:1;text-decoration:none}
 .menu-panel .ig{position:absolute;bottom:39px}
 .menu-open .menu-panel{opacity:1;visibility:visible}
-.menu-open .site-head{color:var(--black);background:transparent}
+.menu-open .site-head{z-index:60;color:var(--black);background:transparent}
 .menu-open .site-head .logo img{filter:brightness(0)}
 @media (max-width:767px){
   .site-head nav{display:none}
