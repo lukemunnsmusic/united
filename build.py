@@ -24,6 +24,8 @@ HEAD_LOGO = "https://unitednights.com/assets/united-nights-header-logo.webp"
 LM_LOGO = "https://unitednights.com/assets/luke-munns-footer.webp"
 OG_DEFAULT = "https://unitednights.com/assets/united-nights-social.jpg"
 IG = "https://instagram.com/unitednights.co"
+SPOTIFY = "https://open.spotify.com/artist/41e7XoQH4tx3ItEwZsydCc"
+APPLE_MUSIC = "https://music.apple.com/us/artist/united-nights/6847212629"
 
 # Search metadata for the public pages. /history and /united-logo are authored directly in their index.html files.
 SEO_PAGES = {
@@ -190,7 +192,7 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
   <div class="txt">
     <p>&copy; {datetime.date.today().year} UNITED Nights. All rights reserved.</p>
     <p>UNITED Nights is an independent project led by Luke Munns, signed to <a href="https://worshipcollective.co">WorshipCollective.co</a>. Not affiliated with Hillsong.</p>
-    <p class="links"><a href="/privacy">Privacy</a> | <a href="/legal-disclaimer">Legal</a> | <a href="/contact">Contact</a> | <a href="{IG}">Instagram</a></p>
+    <p class="links"><a href="/privacy">Privacy</a> | <a href="/legal-disclaimer">Legal</a> | <a href="/contact">Contact</a> | <a href="{IG}">Instagram</a> | <a href="{SPOTIFY}">Spotify</a> | <a href="{APPLE_MUSIC}">Apple&nbsp;Music</a></p>
   </div>
   <a class="lm" href="https://lukemunnsmusic.com/" aria-label="LUKE MUNNS"><img src="{LM_LOGO}" alt="LUKE MUNNS" width="330" height="29" loading="lazy"></a>
 </footer>
