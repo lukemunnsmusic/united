@@ -3002,7 +3002,7 @@ const callouts=[
 // Start the later runs clear of the doorways, with enough ground to jump.
 const hazardStarts=[[356,1220,2550],[356,2010,3250]];
 function startEncounter(index=0){
- if(stage===2)return {x:backstageEnd-182,active:false,age:0};
+ if(stage===2)return {x:backstageEnd-182,active:false,age:0,talk:-1};
  const start=hazardStarts[stage][index],origin=start+(stage===0?348:330);
  return {index,start,origin,x:origin,y:stage===0?100:ground,active:false,age:0,pace:1+index*.12}
 }
@@ -3061,6 +3061,20 @@ function encounterTick(dt,prev){
   if(a.x<cam-32||a.x<12)a.done=true
  }else managerTick(a,h,dt)
 }
+function nearKaren(){
+ const a=encounter;
+ return stage===2&&a.active&&!a.done&&!a.signedOff&&hero.ground&&hero.y===ground&&abs(hero.x-a.x)<85
+}
+const canConfirmKaren=a=>a.talk>.72&&!a.signedOff;
+function talkKaren(a){
+ if(a.talk<0){
+  clearKeys();hero.v=hero.run=hero.buffer=hero.act=0;hero.f=hero.x<a.x?1:-1;
+  a.talk=0
+ }else if(canConfirmKaren(a)){
+  a.signedOff=true;a.exit=0;
+  add(250,a.x,ground-59,'+250',aqua);riff(440)
+ }
+}
 function managerTick(a,h,dt){
  if(a.signedOff){
   a.exit+=dt;
@@ -3073,12 +3087,8 @@ function managerTick(a,h,dt){
  const distance=abs(dx);
  a.walk=distance>40;
  if(mine.near()){a.walk=false;return} if(a.walk)a.x=clamp(a.x+a.dir*min(distance-40,dt*128),lastFlag+12,stageEntry-20);
- // Let the first line land even if the player has been holding Play.
- if(distance<85&&h.y>ground-58&&keys.play&&a.age>.72){
-  a.signedOff=true;a.exit=0;
-  add(250,a.x,ground-59,'+250',aqua);riff(440);
-  return
- }
+ if(!nearKaren())a.talk=-1;
+ else if(a.talk>=0)a.talk+=dt;
  if(distance<54&&h.y>ground-42)h.v*=.82
 }
 // Optional hotel key handover at the Hills District van.
@@ -4148,16 +4158,17 @@ function drawManager(a){
  c.restore()
 }
 function managerLine(a){
- if(a.signedOff&&a.exit>=1)return;
+ if(a.talk<0||a.signedOff&&a.exit>=1)return;
  const lines=[callouts[sel],"HURRY UP! YOU'RE LATE!","WHAT'S THE SETLIST?","IS THAT WHAT YOU'RE WEARING?","SPONTANEOUS ISN'T ON THE RUN SHEET!"];
- const words=a.signedOff?'ALL GOOD!':lines[floor(a.age/2.1)%lines.length];
+ const words=a.signedOff?'ALL GOOD!':lines[floor(a.talk/2.1)%lines.length];
  const w=words.length*6+18,left=round(clamp(a.x-w/2,cam+6,cam+W-w-6)),y=ground-104-round(clamp(ground-hero.y,0,54));
  const tip=clamp(round(a.x),left+8,left+w-8),col=a.signedOff?aqua:cream;
  box(left,y,w,22,col,K,2);txt(words,left+w/2,y+7,1,K);
  for(let i=0;i<6;i++){R(tip-6+i,y+21+i,13-2*i,1,K);if(i<5)R(tip-4+i,y+20+i,9-2*i,1,col)}
  box(left+4,y-12,53,14,pink,K,1);txt('KAREN',left+30,y-9,1,K,'center',1);
- if(!a.signedOff&&a.age>.72&&abs(hero.x-a.x)<85&&hero.y>ground-58){
-  box(left+w-49,y-12,45,14,aqua,K,1);txt('X  OK',left+w-27,y-9,1,K,'center',1)
+ if(canConfirmKaren(a)){
+  box(left+w-49,y-12,45,14,aqua,K,1);txt('X  OK',left+w-27,y-9,1,K,'center',1);
+  button(left-round(cam)-5,y-17,w+10,48,talkNow)
  }
 }
 function drawEncounter(){
@@ -4282,6 +4293,7 @@ function tickSong(dt){
 // Optional conversations start with a fresh press. Running past with X held never starts one.
 function talkTarget(){
  if(mode!=='play'||arena||!hero?.ground||hero.y!==ground||loss||showcase||garage?.mail||garage?.solo)return null;
+ if(nearKaren())return 'karen';
  if(songNearby())return 'guest';
  if(cafe?.inside&&!cafe.ride&&!cafe.afterRide&&cafe.age<0&&!levelStats.globe&&hero.x<=cafeStop+42)return 'phil';
  if(dock&&dock.talk<0&&!levelStats.goldHeart&&hero.x<=studioStop+34)return 'darlene';
@@ -4291,7 +4303,8 @@ function talkTarget(){
 function talkNow(){
  const who=talkTarget();
  if(!who)return false;
- if(who==='guest')openSong();
+ if(who==='karen')talkKaren(encounter);
+ else if(who==='guest')openSong();
  else if(who==='peter')peterTalk();
  else{
   clearKeys();hero.v=hero.run=hero.buffer=hero.act=0;hero.f=-1;notice=null;
@@ -4303,7 +4316,8 @@ function talkNow(){
 function talkPrompt(){
  const who=talkTarget();
  if(!who)return;
- const worldX=who==='guest'?guestX:who==='phil'?cafeLeft+204:who==='peter'?peterX:darleneX;
+ if(who==='karen'&&encounter.talk>=0)return;
+ const worldX=who==='karen'?encounter.x:who==='guest'?guestX:who==='phil'?cafeLeft+204:who==='peter'?peterX:darleneX;
  const x=clamp(round(worldX-cam),56,W-56),y=who==='phil'?133:146;
  box(x-49,y,98,24,D,gold,2);txt('X / TALK',x,y+8,1,gold,'center',1,2);
  for(let j=0;j<5;j++)R(x-5+j,y+24+j,10-2*j,1,gold);
