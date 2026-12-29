@@ -90,3 +90,11 @@
   .soundcheck h2 {max-width:370px}
   .soundcheck p {margin:10px 0 17px;max-width:min(100%,36ch)}
 }
+
+.soundcheck .soundcheck-guide {
+  margin-top:14px;
+  color:#fff6e2;
+  text-underline-offset:4px;
+  font-size:16px;
+  font-weight:700;
+}

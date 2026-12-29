@@ -1,0 +1,140 @@
+html {scroll-padding-top:115px}
+body:has(.guide dialog[open]) {overflow:hidden}
+.guide {padding-top:clamp(82px,9vw,105px);line-height:1.25;color:#101010;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+.guide .story-hearts {margin-top:36px}
+.guide .pixel {image-rendering:pixelated}
+.guide a {color:inherit;text-underline-offset:.19em;text-decoration-thickness:1px}
+.guide a:hover {color:#6742ba}
+.guide button {font:inherit;color:inherit;padding:0;border:0;background:none;cursor:pointer}
+.guide img {display:block;max-width:100%;height:auto}
+.guide .guide-intro, .guide .layout, .guide .actions, .guide .links, .guide .end {display:flex;align-items:center}
+.guide .rail a, .guide .cta {text-decoration:none}
+.guide {width:min(90%,1280px);margin:auto}
+.guide .guide-intro {gap:4%;padding:clamp(40px,5vw,80px) 0 clamp(55px,6vw,90px);justify-content:space-between}
+.guide .copy {width:42%}
+.guide .guide-intro>figure {width:54%}
+.guide .tag, .guide .name, .guide .railTitle, .guide cite, .guide .score b {font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.guide .dot {display:inline-block;background:#7548cd;vertical-align:1px;width:9px;height:9px;margin-right:6px}
+.guide h1, .guide h2, .guide h3 {margin:0;text-transform:uppercase;font-weight:750;line-height:.96;letter-spacing:-.058em}
+.guide h1 {font-size:min(5.68vw,81px);margin:22px 0 24px}
+.guide p {font-size:20px;line-height:1.53;letter-spacing:-.015em;margin:0 0 1em}
+.guide .guide-intro p {font-size:clamp(18px,1.6vw,23px);line-height:1.38;max-width:445px;margin-bottom:.6em}
+.guide .actions, .guide .end, .guide .links {gap:16px 24px;flex-wrap:wrap}
+.guide .actions {margin-top:28px}
+.guide .skip, .guide .cta, .guide .play, .guide .top {font-size:14px;font-weight:700;line-height:1.25}
+.guide .cta {display:inline-flex;align-items:center;gap:12px;padding:17px 23px;background:#101010;color:white;text-transform:uppercase;letter-spacing:.035em}
+.guide .cta:hover {background:#5d31b6;color:white}
+.guide .cta span {color:#ffd758}
+.guide .pixel {image-rendering:pixelated}
+.guide figure {margin:0}
+.guide .zoom {width:100%;display:block;position:relative;cursor:zoom-in}
+.guide .zoom img {width:100%;aspect-ratio:16/9}
+.guide .zoom:after {content:'+';position:absolute;right:8px;bottom:8px;font-size:24px;width:36px;line-height:36px;background:#101010;color:white;opacity:0}
+.guide .zoom:hover:after, .guide .zoom:focus-visible:after {opacity:1}
+.guide figcaption {font-size:14px;line-height:1.48;color:#535353;margin-top:10px}
+.guide .layout {border-top:2px solid;align-items:flex-start;padding:48px 0 72px;justify-content:space-between}
+.guide aside {width:26%;position:sticky;top:120px}
+.guide .railTitle {margin:0 0 21px}
+.guide .rail nav a {font-size:16px;letter-spacing:-.02em;border-top:1px solid #cecece;display:flex;align-items:center;gap:12px;padding:16px 1px;font-weight:550}
+.guide .rail nav a:last-child {border-bottom:1px solid #cecece}
+.guide .rail small {font:12px monospace;color:#636363}
+.guide .rail i {margin-left:auto;font-style:normal}
+.guide .rail a[aria-current], .guide .rail a[aria-current] small, .guide .rail a:hover {color:#5c30b2}
+.guide .top {display:inline-block;margin-top:24px}
+.guide article {width:66%;max-width:810px;margin-right:3%}
+.guide section {outline:none}
+.guide section+section {margin-top:64px;padding-top:46px;border-top:1px solid #bbb}
+.guide section .tag, .guide .name {color:#6031ac}
+.guide h2 {font-size:clamp(42px,4.5vw,64px);margin:15px 0 28px;text-wrap:balance}
+.guide article p {max-width:680px}
+.guide article figure {margin:28px 0}
+.guide dl {margin:26px 0;border-top:1px solid #ccc}
+.guide dl div {padding:13px 0;display:flex;align-items:center;gap:16px;border-bottom:1px solid #ccc}
+.guide dt {width:92px;flex:none}
+.guide dd {font-size:17px;line-height:1.42;margin:0}
+.guide kbd {display:inline-block;text-align:center;min-width:34px;padding:6px 9px;border:1px solid #aaa;border-bottom-width:3px;border-radius:5px;font:700 14px monospace;background:white}
+.guide .score, .guide .note {font-size:17px;margin:30px 0 0;border-left:4px solid #6938b7;padding-left:18px}
+.guide .score b {display:block;margin-bottom:5px}
+.guide .games, .guide .pair {display:grid;grid-template-columns:repeat(2,1fr);gap:38px 22px;margin:28px 0}
+.guide .games>div {display:flex;flex-direction:column;align-items:start}
+.guide .games figure, .guide .pair figure {margin:0;width:100%}
+.guide .games p {font-size:17px;flex:1;margin:13px 0}
+.guide .games h3 {font-size:30px;margin:20px 0 9px}
+.guide .play {font-size:16px}
+.guide .play span {margin-left:3px}
+.guide .links {margin:20px 0}
+.guide blockquote {margin:54px 0 35px;font-size:clamp(31px,3vw,44px);font-weight:650;line-height:1.07;letter-spacing:-.04em;text-wrap:balance}
+.guide cite {display:block;font-style:normal;margin-top:18px}
+.guide details {margin:30px 0 0;border-block:1px solid #bcbcbc}
+.guide summary {font-size:18px;font-weight:650;cursor:pointer;padding:21px 0;list-style:none;display:flex;justify-content:space-between;gap:20px}
+.guide summary::-webkit-details-marker {display:none}
+.guide summary:after {content:'+';font:22px/1 monospace}
+.guide details[open] summary:after {content:'−'}
+.guide details[open] {padding-bottom:24px}
+.guide details figure {margin-top:6px}
+.guide details p:last-child {margin-bottom:0}
+.guide .end {margin-top:40px}
+.guide dialog {position:fixed;background:none;color:white;border:none;width:min(95vw,155vh);max-width:96vw;padding:0;overflow:auto}
+.guide dialog::backdrop {background:#090810f5}
+.guide dialog img {width:100%}
+.guide dialog button {display:block;margin:0 0 12px auto;padding:6px 0;font-weight:700}
+.guide dialog p {margin:12px 0 0;font-size:15px}
+
+@media(max-width:1050px){.guide .actions {gap:14px}
+.guide .actions a {font-size:13px}
+.guide .cta {padding:15px 16px}
+.guide aside {width:29%}
+.guide article {margin-right:0}
+.guide .rail nav a {font-size:15px;gap:9px}
+.guide p {font-size:19px}
+.guide .copy {width:43%}
+.guide .guide-intro {gap:3%}
+}
+@media(max-width:850px){.guide {width:90%;max-width:680px}
+.guide .guide-intro, .guide .layout {display:block}
+.guide .guide-intro {padding:34px 0}
+.guide .guide-intro>figure, .guide .copy, .guide article, .guide aside {width:100%}
+.guide .guide-intro>figure {margin-top:30px}
+.guide h1 {font-size:min(12.7vw,82px);margin:16px 0 20px}
+.guide .guide-intro p {max-width:565px;font-size:20px}
+.guide .actions {gap:16px 22px;margin-top:22px}
+.guide .layout {padding:28px 0 45px}
+.guide aside {position:static;margin-bottom:46px}
+.guide .rail nav {display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+.guide .rail nav a:nth-child(6) {border-bottom:1px solid #cecece}
+.guide .top {display:none}
+.guide section+section {padding-top:32px;margin-top:45px}
+}
+@media(max-width:600px){.guide .guide-intro {padding-top:27px}
+.guide .tag, .guide .name, .guide .railTitle, .guide cite {font-size:11px}
+.guide .guide-intro p, .guide p {font-size:18px}
+.guide .actions {gap:14px}
+.guide .actions a, .guide .end a {font-size:12px}
+.guide .cta {padding:15px 14px;gap:8px}
+.guide .rail nav, .guide .games, .guide .pair {grid-template-columns:1fr}
+.guide .rail nav a {padding:13px 0;font-size:16px}
+.guide .rail nav a:nth-child(6) {border-bottom:0}
+.guide .games, .guide .pair {gap:28px}
+.guide .pair {gap:20px}
+.guide .games h3 {margin-top:15px}
+.guide .games p {margin:9px 0 12px}
+.guide h2 {font-size:10.5vw;margin-bottom:20px}
+.guide dt {width:77px}
+.guide dd, .guide .note, .guide .score {font-size:16px}
+.guide dl div {gap:10px}
+.guide article figure {margin:22px 0}
+.guide .end {gap:14px}
+.guide figcaption {font-size:13px}
+.guide blockquote {margin:38px 0 25px}
+}
+@media(max-height:530px){.guide aside {position:static}
+}.guide .mobileBack {display:none}
+
+@media(max-width:850px){.guide .mobileBack {display:inline-block;font-size:14px;margin-top:24px;font-weight:650}
+.guide h1 {font-size:min(12.2vw,80px)}
+}
+@media(min-width:851px){.guide h1 {font-size:min(5.44vw,77px)}
+}
+
+@media (max-width:767px){html{scroll-padding-top:88px}}
+@media (max-height:685px){.guide aside{position:static}}
