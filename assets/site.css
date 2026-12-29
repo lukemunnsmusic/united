@@ -277,8 +277,12 @@ body.home > .hero-bg{position:absolute;top:0;left:0;right:0;height:max(100svh,ca
       --band:0px;
       --shift:0px;
       --grain:0;
+      --split:0px;
     }
     :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo.is-tracking {
+      /* Offset the colour channels only during the tracking slip. */
+      filter:drop-shadow(calc(0px - var(--split)) 0 0 rgba(255,35,64,.53))
+             drop-shadow(var(--split) 0 0 rgba(0,196,220,.60));
       animation:united-tracking 265ms steps(1,end) 1;
     }
     :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo.is-tracking img {
@@ -305,13 +309,13 @@ body.home > .hero-bg{position:absolute;top:0;left:0;right:0;height:max(100svh,ca
       background-position:var(--shift) var(--tear);
     }
     @keyframes united-tracking {
-      0%   { --tear:22%; --band:1px; --shift:-1px; --grain:.14 }
-      15%  { --tear:39%; --band:3px; --shift:3px;  --grain:.26 }
-      31%  { --tear:47%; --band:2px; --shift:-2px; --grain:.18 }
-      47%  { --tear:55%; --band:1px; --shift:1px;  --grain:.10 }
-      63%  { --tear:73%; --band:2px; --shift:-1px; --grain:.13 }
-      79%  { --tear:84%; --band:1px; --shift:1px;  --grain:.05 }
-      100% { --tear:100%; --band:0px; --shift:0px; --grain:0 }
+      0%   { --tear:22%;  --band:1px; --shift:-1px; --grain:.16; --split:1px }
+      15%  { --tear:39%;  --band:4px; --shift:4px;  --grain:.30; --split:2px }
+      31%  { --tear:47%;  --band:2px; --shift:-3px; --grain:.22; --split:1.5px }
+      47%  { --tear:55%;  --band:1px; --shift:1px;  --grain:.12; --split:.5px }
+      63%  { --tear:73%;  --band:2px; --shift:-2px; --grain:.16; --split:1px }
+      79%  { --tear:84%;  --band:1px; --shift:1px;  --grain:.06; --split:0px }
+      100% { --tear:100%; --band:0px; --shift:0px;  --grain:0;   --split:0px }
     }
   }
 }
