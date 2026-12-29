@@ -1,8 +1,12 @@
 /* The homepage form, paired with the invitation on wide screens. */
 .story-signup.join {
   min-height:0;
+  overflow:clip;
   padding:clamp(48px,6vw,88px) var(--pad);
 }
+.story-signup .media { overflow:hidden }
+.story-signup form.sq .check { margin-top:-6px }
+.story-signup form.sq input,.story-signup .btn { scroll-margin-top:115px }
 .story-signup .shade { opacity:.5 }
 .story-signup .frame {
   width:100%;
