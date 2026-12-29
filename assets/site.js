@@ -258,3 +258,40 @@ function createNightsPlayback(art,motion){
     measure();configure();
   });
 })();
+
+/* Black Stories wordmark: one short tracking slip at a time. */
+(function(){
+  const header = document.querySelector('.light .site-head');
+  if (!header || !header.querySelector('a[href="/stories"][aria-current="page"]')) return;
+  const logo = header.querySelector('.logo');
+  if (!logo || !CSS.supports('mask-image', 'linear-gradient(black,black)')) return;
+
+  const motion = matchMedia('screen and (prefers-reduced-motion: no-preference)');
+  let timer;
+
+  function play(){
+    clearTimeout(timer);
+    if (document.hidden || !motion.matches) return;
+    if (!header.classList.contains('hidden')) logo.classList.add('is-tracking');
+    timer = setTimeout(play, 8000 + Math.random() * 7000);
+  }
+
+  function reset(){
+    clearTimeout(timer);
+    logo.classList.remove('is-tracking');
+    if (!document.hidden && motion.matches) timer = setTimeout(play, 2000);
+  }
+
+  function finish(event){
+    if (event.animationName === 'united-tracking') logo.classList.remove('is-tracking');
+  }
+
+  logo.addEventListener('animationend', finish);
+  logo.addEventListener('animationcancel', finish);
+  logo.addEventListener('pointerenter', function(event){
+    if (event.pointerType === 'mouse') play();
+  });
+  document.addEventListener('visibilitychange', reset);
+  motion.addEventListener('change', reset);
+  reset();
+})();

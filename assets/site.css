@@ -267,8 +267,8 @@ body.home > .hero-bg{position:absolute;top:0;left:0;right:0;height:max(100svh,ca
 }
 @keyframes nights-still-in{from{opacity:0}to{opacity:1}}
 
-/* One brief tracking slip on the black Stories wordmark. */
-@media screen and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+/* An occasional tracking slip on the black Stories wordmark. */
+@media screen and (prefers-reduced-motion:no-preference) {
   @supports (mask-image:linear-gradient(black,black)) {
     :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo {
       position:relative;
@@ -278,10 +278,10 @@ body.home > .hero-bg{position:absolute;top:0;left:0;right:0;height:max(100svh,ca
       --shift:0px;
       --grain:0;
     }
-    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo:hover {
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo.is-tracking {
       animation:united-tracking 265ms steps(1,end) 1;
     }
-    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo:hover img {
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo.is-tracking img {
       clip-path:polygon(0 0,100% 0,100% var(--tear),0 var(--tear),
         0 calc(var(--tear) + var(--band)),100% calc(var(--tear) + var(--band)),100% 100%,0 100%);
     }
