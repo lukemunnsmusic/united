@@ -266,3 +266,52 @@ body.home > .hero-bg{position:absolute;top:0;left:0;right:0;height:max(100svh,ca
   .nights-script.is-fallback,.closing-script.is-fallback{animation:nights-still-in .3s ease both}
 }
 @keyframes nights-still-in{from{opacity:0}to{opacity:1}}
+
+/* One brief tracking slip on the black Stories wordmark. */
+@media screen and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  @supports (mask-image:linear-gradient(black,black)) {
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo {
+      position:relative;
+      --wordmark:url("/assets/united-nights-header-logo.webp");
+      --tear:100%;
+      --band:0px;
+      --shift:0px;
+      --grain:0;
+    }
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo:hover {
+      animation:united-tracking 265ms steps(1,end) 1;
+    }
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo:hover img {
+      clip-path:polygon(0 0,100% 0,100% var(--tear),0 var(--tear),
+        0 calc(var(--tear) + var(--band)),100% calc(var(--tear) + var(--band)),100% 100%,0 100%);
+    }
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo::before,
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo::after {
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      mask:var(--wordmark) center/100% 100% no-repeat;
+    }
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo::before {
+      background:#111;
+      clip-path:inset(var(--tear) 0 calc(100% - var(--tear) - var(--band)) 0);
+      transform:translateX(var(--shift));
+    }
+    :where(.light .site-head:has(a[href="/stories"][aria-current="page"])) .logo::after {
+      background:repeating-linear-gradient(0deg,#fff5 0 1px,transparent 1px 3px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h128v64H0z'/%3E%3C/svg%3E");
+      opacity:var(--grain);
+      background-position:var(--shift) var(--tear);
+    }
+    @keyframes united-tracking {
+      0%   { --tear:22%; --band:1px; --shift:-1px; --grain:.14 }
+      15%  { --tear:39%; --band:3px; --shift:3px;  --grain:.26 }
+      31%  { --tear:47%; --band:2px; --shift:-2px; --grain:.18 }
+      47%  { --tear:55%; --band:1px; --shift:1px;  --grain:.10 }
+      63%  { --tear:73%; --band:2px; --shift:-1px; --grain:.13 }
+      79%  { --tear:84%; --band:1px; --shift:1px;  --grain:.05 }
+      100% { --tear:100%; --band:0px; --shift:0px; --grain:0 }
+    }
+  }
+}
