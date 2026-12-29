@@ -60,8 +60,9 @@ main.mobile #screen{width:var(--frame)}
 #touch [data-k=up] i{transform:rotate(-90deg)}
 #touch [data-k=down] i{transform:rotate(90deg)}
 #touch [data-k=up]{position:absolute;bottom:calc(100% + var(--gap) + 2px);left:calc(50% - var(--pad)*.5)}
-/* Reserve the Up slot in the cart so Down never shifts under a thumb. */
-main:not(.hasUp) #touch [data-k=up]{visibility:hidden}
+/* Keep the arrow slots in place so other controls never shift under a thumb. */
+main:not(.hasUp) #touch [data-k=up],
+main:not(.hasDown) #touch [data-k=down]{visibility:hidden}
 #touch [data-k=down]{display:none}
 #touch [data-k=play],#touch [data-k=jump]{border-radius:50%;position:relative}
 #touch [data-k=play]{font:bold calc(var(--pad)*.53)/1 ui-monospace,monospace;color:#6bfff2;border-color:#60faf1;background:#10253fef;bottom:calc(.27*var(--pad))}
@@ -5008,10 +5009,11 @@ function drawMainLink(){
  txt('BACK TO MAIN',65,15,1,cream,'center',1);
 }
 // Only offer Up when it does something other than jump.
+function atCartFork(){return mode==='mine'&&mine.pad()==='ride'&&mine.atFork()}
 function needsUp(){
  if(mode==='play')return able.near()||byArcade()||byCinema()||nearDoor();
  if(mode==='able')return able.canClimb();
- if(mode==='mine')return mine.pad()==='ride'&&mine.atFork();
+ if(mode==='mine')return atCartFork();
  return mode==='arcade' // Select a cabinet or exit by the door.
 }
 function render(){buttons=[];able.overlay.hidden=mode!=='able'||!['tv','deck'].includes(able.state);
@@ -5030,7 +5032,10 @@ function render(){buttons=[];able.overlay.hidden=mode!=='able'||!['tv','deck'].i
  const inAble=mode==='able';
  main.classList.toggle('listening',inAble&&able.state==='listen');
  const yard=inAble&&able.state==='yard',roof=inAble&&able.state==='roof';
- if(coarse)main.classList.toggle('hasUp',needsUp());
+ if(coarse){
+  main.classList.toggle('hasUp',needsUp());
+  main.classList.toggle('hasDown',inAble?able.canDescend():atCartFork())
+ }
  main.classList.toggle('yard',yard);
  main.classList.toggle('roof',roof);
  main.classList.toggle('arcade',mode==='arcade');
@@ -10440,6 +10445,8 @@ const able=(()=>{
  const gate=2946;
  let dir=0,baseX=0,baseCam=0,ending=false,zoomY=0;
  A.canClimb=()=>state==='yard'&&!ending&&dir<=0;
+ A.canDescend=()=>state==='yard'?stepNo>0&&!ending&&dir>=0:
+   state==='roof'&&roofDir>=0&&!leavingRoof;
  A.near=()=>mode==='play'&&stage===1&&!showcase&&hero?.ground&&hero.y===172&&hero.x>=2875&&hero.x<=2995;
  A.hint=()=>{box(2870,91,130,19,ink,warm,1);txt('UP  /  STAIRS',2935,97,1,warm,'center',1);button(2864-round(cam),84,171,103,()=>{A.enter();stairs()})};
  A.entry=()=>{if(!showcase&&abs(cam+272-gate)<530)building()};
