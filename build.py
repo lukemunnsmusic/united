@@ -163,6 +163,9 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
     early_iframe = "<div class=\"hero-bg\"><iframe id=\"hero-background\" src=\"https://www.youtube.com/embed/hqK0pqV-c9c?enablejsapi=1&autoplay=1&mute=1&loop=1&playlist=hqK0pqV-c9c&controls=0&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&cc_load_policy=0&fs=0\" title=\"\" aria-hidden=\"true\" tabindex=\"-1\" loading=\"eager\" fetchpriority=\"high\" allow=\"autoplay; encrypted-media\"></iframe></div>\n" if path == "/" else ""
     soundcheck_css = '<link rel="stylesheet" href="/assets/soundcheck.css">\n' if path == "/" else ""
     press_css = '<link rel="stylesheet" href="/assets/press.css">\n' if path in ("/stories", PRESS_PATH) else ""
+    if path == GUIDE_PATH:
+        press_css = (f'<link rel="stylesheet" href="{GUIDE_PATH}/guide.css">\n'
+                     '<link rel="stylesheet" href="/assets/story-hearts.css">\n')
     body_class = "home" if path == "/" else theme
     doc = f"""<!doctype html>
 <html lang="en-AU">
@@ -294,6 +297,7 @@ def home():
       <a class="soundcheck-play" href="https://game.unitednights.com/" aria-label="Play game, UNITED Soundcheck">
         <img src="/assets/soundcheck-play.png" width="134" height="16" loading="lazy" alt="Play game">
       </a>
+      <a class="soundcheck-guide" href="{GUIDE_PATH}">Read the player’s guide</a>
     </div>
     <img class="soundcheck-band" src="/assets/soundcheck-band.png" width="392" height="212" loading="lazy" alt="Michael, Marty, Luke and Joel racing through Sydney with their instruments in the pixel art game">
   </div>
@@ -313,6 +317,24 @@ POSTS = ["why-united-nights", "the-blessing-movement"]
 
 
 PRESS_PATH = "/stories/jubileecast"
+GUIDE_PATH = "/stories/united-soundcheck-game"
+
+
+def soundcheck_guide():
+    body = (ROOT / "content/stories/united-soundcheck-game.html").read_text()
+    title = "UNITED Soundcheck Game"
+    desc = ("Find the missing gear, unlock four bonus games and climb the stairs to Able’s rehearsal room. "
+            "A player’s guide to UNITED Soundcheck, with screenshots and playable shortcuts.")
+    page(GUIDE_PATH, title + " | A player’s guide | UNITED Nights", body, desc,
+         og=SITE + GUIDE_PATH + "/players.png", theme="light", published="2026-12-29",
+         author="UNITED Nights", headline=title)
+    return f"""
+  <article class="story">
+    <a class="img" style="aspect-ratio:16/9" href="{GUIDE_PATH}"><img src="{GUIDE_PATH}/players.png" width="544" height="306" alt="UNITED Soundcheck player selection" style="image-rendering:pixelated"></a>
+    <div><h1><a href="{GUIDE_PATH}">{title.upper()}</a></h1>
+      <p>{desc}</p><a class="more" href="{GUIDE_PATH}">Read More</a>
+    </div>
+  </article>"""
 
 
 def press_story():
@@ -360,7 +382,7 @@ def stories():
     posts.sort(key=lambda p: p[1]["date"], reverse=True)
 
     # Standalone articles share the listing with the generated stories.
-    items = press_story() + """
+    items = soundcheck_guide() + press_story() + """
   <article class="story"><a class="img" href="/pearl-masters"><img src="/pearl-masters/able-studio.webp" alt="The Story of the Pearl Masters"></a><div><h1><a href="/pearl-masters">THE STORY OF THE PEARL MASTERS</a></h1><p>Luke Munns prayed, saved up and bought a second-hand drum kit from a friend. Long after UNITED’s original drummer had moved on, his drums were still making Hillsong records.</p><a class="more" href="/pearl-masters">Read More</a></div></article>
   <article class="story"><a class="img" href="/white-falcon"><img src="/white-falcon/studio.webp" alt="The Story of the White Falcon"></a><div><h1><a href="/white-falcon">THE STORY OF THE WHITE FALCON</a></h1><p>Michael Guy Chislett was 17 when he bought a Gretsch White Falcon. Two decades later, Gretsch put his name on one.</p><a class="more" href="/white-falcon">Read More</a></div></article>
   <article class="story"><a class="img" href="/able"><img src="/pearl-masters/able.webp" alt="Before UNITED: The Story of Able"></a><div><h1><a href="/able">BEFORE UNITED: THE STORY OF ABLE</a></h1><p>Marty Sampson, Joel Houston, Michael Guy Chislett and Luke Munns played together in a Sydney rock band called Able. They rehearsed upstairs beside Castle Towers.</p><a class="more" href="/able">Read More</a></div></article>
@@ -450,7 +472,7 @@ def notfound():
 
 
 def search_files():
-    paths = ["/", "/stories", PRESS_PATH, "/pearl-masters", "/white-falcon", "/able", "/united-logo"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
+    paths = ["/", "/stories", GUIDE_PATH, PRESS_PATH, "/pearl-masters", "/white-falcon", "/able", "/united-logo"] + [f"/stories/{slug}" for slug in POSTS] + ["/contact", "/legal-disclaimer", "/privacy", "/history"]
     urls = [SITE + (path if path != "/" else "/") for path in paths]
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     xml += "".join(f"  <url><loc>{e(url)}</loc></url>\n" for url in urls)
