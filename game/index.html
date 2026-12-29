@@ -60,6 +60,8 @@ main.mobile #screen{width:var(--frame)}
 #touch [data-k=up] i{transform:rotate(-90deg)}
 #touch [data-k=down] i{transform:rotate(90deg)}
 #touch [data-k=up]{position:absolute;bottom:calc(100% + var(--gap) + 2px);left:calc(50% - var(--pad)*.5)}
+/* Reserve the Up slot in the cart so Down never shifts under a thumb. */
+main:not(.hasUp) #touch [data-k=up]{visibility:hidden}
 #touch [data-k=down]{display:none}
 #touch [data-k=play],#touch [data-k=jump]{border-radius:50%;position:relative}
 #touch [data-k=play]{font:bold calc(var(--pad)*.53)/1 ui-monospace,monospace;color:#6bfff2;border-color:#60faf1;background:#10253fef;bottom:calc(.27*var(--pad))}
@@ -70,7 +72,7 @@ main #expand{display:none}
 main.mobile #expand{display:flex;align-items:center;justify-content:center;position:absolute;top:calc(var(--top) + 6px);right:max(3px,calc(var(--right) + 3px));z-index:4;width:44px;height:44px;border-radius:9px;color:#ffdf62;border-color:#a48ad2}
 #expand span{display:none}
 #expand-note{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);color:#fff5d7;background:#140e31f7;border:2px solid #ffdf62;font:600 13px/1.4 system-ui;padding:8px 15px;max-width:64%;width:max-content;text-align:center;pointer-events:none;z-index:5}
-main.listening #touch [data-k=up],main.sidegame:not(.riding) #move,main.sidegame #touch [data-k=up],main.roof #touch [data-k=up],main.roof #touch [data-k=right],main.roof #touch [data-k=left],main.yard #touch [data-k=left],main.yard #touch [data-k=jump],main.yard #touch [data-k=play],main.roof #touch [data-k=jump],main.arcade #touch [data-k=jump]{display:none}
+main.sidegame:not(.riding) #move,main.roof #touch [data-k=right],main.roof #touch [data-k=left],main.yard #touch [data-k=left],main.yard #touch [data-k=jump],main.yard #touch [data-k=play],main.roof #touch [data-k=jump],main.arcade #touch [data-k=jump]{display:none}
 main.yard #touch [data-k=down],main.roof #touch [data-k=down]{display:grid;order:-1}
 main.yard #touch [data-k=up]{left:0}
 main.yard #touch [data-k=right]{position:absolute;left:calc(100% + var(--gap))}
@@ -100,7 +102,7 @@ main.mobile.expanded #expand-note{bottom:auto;top:16%;max-width:60%}
 }
 
 main.mineRide #touch [data-k=left],main.mineRide #touch [data-k=right],
-main.mineWalk #touch [data-k=up],main.mineWalk #touch [data-k=jump]{display:none}
+main.mineWalk #touch [data-k=jump]{display:none}
 main.mineRide #touch [data-k=up],main.mineRide #touch [data-k=down]{position:relative;bottom:0;left:0;display:grid}
 #about-open{position:absolute;left:21.8%;top:1.63%;width:11.4%;height:9.15%;border:0;min-width:0;margin:0;padding:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer}
 #about-open:is(:hover,:focus-visible){outline:2px solid #ffde51;outline-offset:-2px}
@@ -5005,6 +5007,13 @@ function drawMainLink(){
  txt('<',18,15,1,gold,'center',1);
  txt('BACK TO MAIN',65,15,1,cream,'center',1);
 }
+// Only offer Up when it does something other than jump.
+function needsUp(){
+ if(mode==='play')return able.near()||byArcade()||byCinema()||nearDoor();
+ if(mode==='able')return able.canClimb();
+ if(mode==='mine')return mine.pad()==='ride'&&mine.atFork();
+ return mode==='arcade' // Select a cabinet or exit by the door.
+}
 function render(){buttons=[];able.overlay.hidden=mode!=='able'||!['tv','deck'].includes(able.state);
  if(aboutButton.hidden!==(mode!=='menu'||!!tally))aboutButton.hidden=mode!=='menu'||!!tally;ctx.imageSmoothingEnabled=false;
  if(tally){
@@ -5021,6 +5030,7 @@ function render(){buttons=[];able.overlay.hidden=mode!=='able'||!['tv','deck'].i
  const inAble=mode==='able';
  main.classList.toggle('listening',inAble&&able.state==='listen');
  const yard=inAble&&able.state==='yard',roof=inAble&&able.state==='roof';
+ if(coarse)main.classList.toggle('hasUp',needsUp());
  main.classList.toggle('yard',yard);
  main.classList.toggle('roof',roof);
  main.classList.toggle('arcade',mode==='arcade');
@@ -10429,6 +10439,7 @@ const able=(()=>{
  }
  const gate=2946;
  let dir=0,baseX=0,baseCam=0,ending=false,zoomY=0;
+ A.canClimb=()=>state==='yard'&&!ending&&dir<=0;
  A.near=()=>mode==='play'&&stage===1&&!showcase&&hero?.ground&&hero.y===172&&hero.x>=2875&&hero.x<=2995;
  A.hint=()=>{box(2870,91,130,19,ink,warm,1);txt('UP  /  STAIRS',2935,97,1,warm,'center',1);button(2864-round(cam),84,171,103,()=>{A.enter();stairs()})};
  A.entry=()=>{if(!showcase&&abs(cam+272-gate)<530)building()};
@@ -12729,6 +12740,7 @@ const mine=(()=>{
      tickAt=0,beat=0,miss='',spark=[],aim=null;
  const points=()=>values.reduce((sum,value,i)=>sum+value*(i?levelStats.storeGear?.[i-1]||0:levelStats.cartNotes||0),0)+(levelStats.goldenNote?5000:0);
  const near=()=>mode==='play'&&stage===2&&dock?.open&&!arena&&!loss&&!tally&&hero.ground&&hero.y===ground&&abs(hero.x-door)<42;
+ const atFork=()=>x>=fork-245&&x<fork;
  const pad=()=>!held&&(scene==='room'&&page<0||scene==='ride')?scene:'';
  const track=u=>upper?top(u):hills(u);
  const jumpTime=.98,landingBuffer=.15;
@@ -12837,7 +12849,7 @@ const mine=(()=>{
    if(held){if(use)pause();return}
    if(scene==='ride'){
     if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(a)){
-     if(x>=fork-245&&x<fork){upper=a==='ArrowUp'||a==='KeyW';tone(upper?880:440,.12,'triangle',.22)}
+     if(atFork()){upper=a==='ArrowUp'||a==='KeyW';tone(upper?880:440,.12,'triangle',.22)}
      else if(a==='ArrowUp'||a==='KeyW')requestJump()
     }else if(k==='jump')requestJump();
     else if(k==='play')keys.play=true
@@ -13257,7 +13269,7 @@ const mine=(()=>{
   if(hurdle&&!j)sign(226,49,hurdle[0]-x<111?'JUMP!':'JUMP / '+hurdle[1],gold);
   else if(g&&!j)sign(226,49,g-x<73?'JUMP!':'GAP AHEAD',gold);
   else if(b)sign(226,49,'HOLD X / DUCK',duck?aqua:'#ff926c');
-  else if(x>=fork-245&&x<fork)sign(252,44,upper?'UP / MASTER TAPES':'UP / MASTER TAPES    DOWN / STORAGE',upper?aqua:cream);
+  else if(atFork())sign(252,44,upper?'UP / MASTER TAPES':'UP / MASTER TAPES    DOWN / STORAGE',upper?aqua:cream);
   else if(x>finish-265)sign(235,49,'END OF THE LINE',gold)
  }
 
@@ -13650,7 +13662,7 @@ const mine=(()=>{
   }
   c.restore()
  }
- return {practice:false,door,near,pad,points,enter,liftDoor,hint,key,tick,paint,pause}
+ return {practice:false,door,near,pad,atFork,points,enter,liftDoor,hint,key,tick,paint,pause}
 })();
 
 const ableReq=new URLSearchParams(location.search);
