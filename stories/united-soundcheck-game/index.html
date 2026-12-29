@@ -118,6 +118,33 @@
 <script src="/stories/united-soundcheck-game/guide.js" defer></script>
 </div>
 
+<!-- story signup -->
+<link rel="stylesheet" href="/assets/story-signup.css">
+<section class="bleed join dark story-signup" aria-labelledby="journey-heading">
+  <div class="media" aria-hidden="true"><img src="/assets/join-background.webp" alt="" loading="lazy"></div><div class="shade"></div>
+  <div class="frame">
+    <div>
+      <h2 id="journey-heading">THE JOURNEY IS JUST BEGINNING</h2>
+      <p>Be the first to hear about new music, stories, gatherings and what's coming next.</p>
+    </div>
+    <div><form class="sq" data-form="signup" novalidate>
+    <fieldset>
+      <legend>NAME</legend>
+      <div class="two">
+        <label><span class="sub">First Name <span class="req">(required)</span></span><input type="text" name="first_name" autocomplete="given-name" required></label>
+        <label><span class="sub">Last Name <span class="req">(required)</span></span><input type="text" name="last_name" autocomplete="family-name" required></label>
+      </div>
+    </fieldset>
+    <div class="field"><label for="f-email">EMAIL<span class="req">(required)</span></label><input id="f-email" type="email" name="email" autocomplete="email" required></div>
+    <label class="check"><input type="checkbox" name="updates" value="Sign up for news and updates"> Sign up for news and updates</label>
+    <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn" type="submit">JOIN THE JOURNEY</button>
+    <p class="form-note" role="status" aria-live="polite"></p>
+  </form>
+  <div class="form-done" role="status" hidden><p>Thank you. You're now on the journey with us.</p></div></div>
+  </div>
+</section>
+<!-- end story signup -->
 </main>
 <footer class="site-foot">
   <div class="un footer-mark" role="img" aria-label="UNITED Nights">

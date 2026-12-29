@@ -1,0 +1,33 @@
+/* The homepage form, paired with the invitation on wide screens. */
+.story-signup.join {
+  min-height:0;
+  overflow:clip;
+  padding:clamp(48px,6vw,88px) var(--pad);
+}
+.story-signup .media { overflow:hidden }
+.story-signup form.sq .check { margin-top:-6px }
+.story-signup form.sq input,.story-signup .btn { scroll-margin-top:115px }
+.story-signup .shade { opacity:.5 }
+.story-signup .frame {
+  width:100%;
+  max-width:1120px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(350px,1fr);
+  align-items:center;
+  gap:clamp(36px,6vw,100px);
+}
+.story-signup h2 { line-height:1.13; text-wrap:balance }
+.story-signup .frame p { max-width:42ch }
+.story-signup form.sq fieldset,.story-signup .two label { min-width:0 }
+.story-signup form.sq .two { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.story-signup form.sq .sub { font-size:14px }
+.story-signup form.sq .req { font-size:13px; opacity:.9 }
+.story-signup form.sq input:focus-visible,.story-signup .btn:focus-visible { outline:2px solid white; outline-offset:3px }
+.story-signup .btn { color:white }
+@media(max-width:767px) {
+  .story-signup .frame { max-width:510px; grid-template-columns:minmax(0,1fr); gap:24px }
+}
+@media(max-width:375px) {
+  .story-signup form.sq .two { grid-template-columns:minmax(0,1fr) }
+}
+@media print { .story-signup.join { display:none } }

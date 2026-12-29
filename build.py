@@ -166,6 +166,8 @@ def page(path, title, body, desc="", og=OG_DEFAULT, theme="", published=None, au
     if path == GUIDE_PATH:
         press_css = (f'<link rel="stylesheet" href="{GUIDE_PATH}/guide.css">\n'
                      '<link rel="stylesheet" href="/assets/story-hearts.css">\n')
+    if path == "/stories" or path.startswith("/stories/"):
+        body += "\n" + story_signup()
     body_class = "home" if path == "/" else theme
     doc = f"""<!doctype html>
 <html lang="en-AU">
@@ -267,6 +269,37 @@ def form(kind, button, thanks, message=False, dark=False):
 
 # ---------- pages ----------
 
+def story_signup():
+    return f"""<!-- story signup -->
+<link rel="stylesheet" href="/assets/story-signup.css">
+<section class="bleed join dark story-signup" aria-labelledby="journey-heading">
+  <div class="media" aria-hidden="true"><img src="/assets/join-background.webp" alt="" loading="lazy"></div><div class="shade"></div>
+  <div class="frame">
+    <div>
+      <h2 id="journey-heading">THE JOURNEY IS JUST BEGINNING</h2>
+      <p>Be the first to hear about new music, stories, gatherings and what's coming next.</p>
+    </div>
+    <div>{form("signup", "JOIN THE JOURNEY", "<p>Thank you. You're now on the journey with us.</p>", dark=True)}</div>
+  </div>
+</section>
+<!-- end story signup -->"""
+
+
+def refresh_standalone_signups():
+    # These four articles are hand-authored. Only refresh their marked signup block.
+    for slug in ("able", "white-falcon", "pearl-masters", "united-logo"):
+        path = ROOT / slug / "index.html"
+        if not path.exists():
+            continue
+        original = path.read_text()
+        updated, count = re.subn(r"<!-- story signup -->.*?<!-- end story signup -->",
+                                 lambda _: story_signup(), original, flags=re.S)
+        if count != 1:
+            raise ValueError(f"Expected one signup block in {slug}")
+        if updated != original:
+            path.write_text(updated)
+
+
 def home():
     body = f"""<section class="bleed hero dark">
   
@@ -332,7 +365,9 @@ def soundcheck_guide():
   <article class="story">
     <a class="img" style="aspect-ratio:16/9" href="{GUIDE_PATH}"><img src="{GUIDE_PATH}/players.png" width="544" height="306" alt="UNITED Soundcheck player selection" style="image-rendering:pixelated"></a>
     <div><h1><a href="{GUIDE_PATH}">{title.upper()}</a></h1>
-      <p>{desc}</p><a class="more" href="{GUIDE_PATH}">Read More</a>
+      <p>What started as Luke Munns telling his kids how UNITED began turned into a retro 16-bit platform game over the school holidays.</p>
+      <p>It’s the early 2000s in Sydney, and you’re late for soundcheck.</p>
+      <a class="more" href="{GUIDE_PATH}">Read More</a>
     </div>
   </article>"""
 
@@ -361,9 +396,9 @@ def press_story():
     </aside>
     <link rel="stylesheet" href="/assets/story-hearts.css">
     <script src="/assets/story-hearts.js" data-story="jubileecast" defer></script>
-    <nav class="press-return" aria-label="More stories"><a href="/stories">All stories</a><a href="/pearl-masters">The Story of the Pearl Masters →</a></nav>
   </div>
-</article>""", m["excerpt"], og=SITE + m["image"], theme="light", published=m["published"],
+</article>
+<nav class="pager" aria-label="More stories"><div class="row"><a class="prev" href="/stories">{CARET_L}<span><span class="hp">Back to</span><h2>ALL STORIES</h2></span></a><a class="next" href="/pearl-masters"><span><span class="hp">Next</span><h2>THE STORY OF THE PEARL MASTERS</h2></span>{CARET_R}</a></div></nav>""", m["excerpt"], og=SITE + m["image"], theme="light", published=m["published"],
          author=m["reporter"], headline=m["title"])
     return f"""
   <article class="story press-card">
@@ -375,6 +410,7 @@ def press_story():
 
 
 def stories():
+    refresh_standalone_signups()
     posts = []
     for slug in POSTS:
         meta, body = read(f"stories/{slug}.txt")
