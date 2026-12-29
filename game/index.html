@@ -732,8 +732,8 @@ function title(){
  for(let i of [-1,1]){let x=272+i*203,y=48+sin(clock*3+i)*3;note(x,y,gold,2);star(x+i*16,y+10,3,cream)}
 }
 function button(x,y,w,h,fn){buttons.push({x,y,w,h,fn})}
-function primary(y,str,fn,w=147){
- let x=round((W-w)/2);box(x-1,y+3,w+2,26,D,D,3);box(x,y,w,26,'#e67628',K,2);R(x+2,y+2,w-4,19,'#ffcd3e');R(x+4,y+2,w-8,2,'#fff395');R(x+4,y+20,w-8,1,'#ffad2a');txt(str,280,y+5,2,D,'center',1);
+function primary(y,str,fn,w=147,center=W/2){
+ let x=round(center-w/2);box(x-1,y+3,w+2,26,D,D,3);box(x,y,w,26,'#e67628',K,2);R(x+2,y+2,w-4,19,'#ffcd3e');R(x+4,y+2,w-8,2,'#fff395');R(x+4,y+20,w-8,1,'#ffad2a');txt(str,center+8,y+5,2,D,'center',1);
  for(let i=0;i<=6;i++)R(x+9+i,y+6+i,2,13-i*2,D);
  button(x,y,w,28,fn)
 }
@@ -773,9 +773,10 @@ function menu(){
  txt(v[2],x,249,1,on?gold:'#ac9bd0','center',1);
  button(x-52,111,104,148,()=>choose(k))
  }
- primary(266,'START TOUR',start,166);
- bonusLink();
- chartLink();
+ // Make room for a fourth control only after the tapes have been discovered.
+ primary(266,'START TOUR',start,166,able.found?216:272);
+ bonusLink(able.found?311:389);
+ chartLink(able.found?8:48);
 }
 
 let audio,bus,noise,nextBeat=0,step=0;
@@ -5352,15 +5353,15 @@ try{unlocked=localStorage.soundcheckPractice==='yes'}catch{}
 function unlockPractice(){
  if(unlocked)return;unlocked=true;try{localStorage.soundcheckPractice='yes'}catch{}
 }
-function bonusLink(){
+function bonusLink(x){
  if(!unlocked){
-  txt('BONUS',441,270,1,gold,'center',1);
-  txt('FIND IN STAGE 1',441,282,1,cream);
+  txt('BONUS',x+52,270,1,gold,'center',1);
+  txt('FIND IN STAGE 1',x+52,282,1,cream);
   return
  }
- box(389,268,103,23,'#282044',gold,1);star(401,279,4,gold);
- txt('BONUS',444,272,1,gold,'center',1,2);txt(titles[sel],444,282,1,cream);
- button(386,265,109,30,()=>openBonus(true))
+ box(x,268,103,23,'#282044',gold,1);star(x+12,279,4,gold);
+ txt('BONUS',x+55,272,1,gold,'center',1,2);txt(titles[sel],x+55,282,1,cream);
+ button(x-3,265,109,30,()=>openBonus(true))
 }
 function nearDoor(){
  // The player's feet must be on the lit threshold between the two posts.
@@ -10241,10 +10242,10 @@ function drawChartRows(v){
  if(v.error)button(100,249,344,16,()=>refreshChart(v));
  primary(268,v.back==='win'?'CONTINUE':'MAIN MENU',closeChart,165)
 }
-function chartLink(){
- box(48,268,114,23,'#282044',gold,1);
- txt('HIGH SCORES',105,272,1,gold,'center',1,2);txt(pending.some(p=>p.until>Date.now())?'SAVE PENDING':best?'BEST '+best:'GLOBAL TOP 10',105,282,1,cream);
- button(45,265,120,30,()=>openChart())
+function chartLink(x){
+ box(x,268,114,23,'#282044',gold,1);
+ txt('HIGH SCORES',x+57,272,1,gold,'center',1,2);txt(pending.some(p=>p.until>Date.now())?'SAVE PENDING':best?'BEST '+best:'GLOBAL TOP 10',x+57,282,1,cream);
+ button(x-3,265,120,30,()=>openChart())
 }
 
 // Rehearsals use the same physics and cues without writing any scores.
@@ -10353,7 +10354,7 @@ const able=(()=>{
   ["Marty","Not yet..."],
   ["Marty","But I promise it'll all be OK."]
  ];
- const countPage=2,countLead=.46,countBeat=.43;
+ const countPage=2,countLead=.6,countBeat=.58;
  const countWords=['OK.','OK. One,','OK. One, two,',lines[countPage][1]];
  let stickCount=0;
  const defaultVolume=.5;
@@ -10431,7 +10432,12 @@ const able=(()=>{
  A.near=()=>mode==='play'&&stage===1&&!showcase&&hero?.ground&&hero.y===172&&hero.x>=2875&&hero.x<=2995;
  A.hint=()=>{box(2870,91,130,19,ink,warm,1);txt('UP  /  STAIRS',2935,97,1,warm,'center',1);button(2864-round(cam),84,171,103,()=>{A.enter();stairs()})};
  A.entry=()=>{if(!showcase&&abs(cam+272-gate)<530)building()};
- A.menu=()=>{box(414,82,121,21,ink,warm,1);txt(coarse?'ABLE TAPES':'R / ABLE TAPES',474,89,1,warm,'center',1);button(414,82,121,21,A.shortcut)};
+ A.menu=()=>{
+   box(425,268,111,23,'#282044',gold,1);
+   txt('ABLE TAPES',481,272,1,gold,'center',1,2);
+   txt(coarse?'REHEARSAL ROOM':'PRESS R',481,282,1,cream);
+   button(422,265,117,30,A.shortcut)
+ };
  A.shortcut=()=>{start(true);stage=1;gear=2;begin();A.practice=true;hero.x=gate;hero.y=172;cp=2518;cam=gate-244;
   for(const a of items)if(a.x<gate&&!(a.type==='combo'&&a.kind===2))a.done=true;for(const e of foes)if(e.x<gate)e.dead=true;for(const f of fans)if(f.x<gate)f.done=true;
   A.enter()};
@@ -10463,6 +10469,8 @@ const able=(()=>{
    page=0;stickCount=0;toastT=0;change('talk')
  }
  function advance(){
+   // Ignore a duplicate tap on entry, and keep the three stick clicks intact.
+   if(state!=='talk'||age<.18||(page===countPage&&stickCount<3))return;
    if(++page>=lines.length){listen();air()}else{
     age=0;stickCount=0;
     if(page!==countPage&&page!==countPage+1)tone(540,.065,'triangle',.09)
@@ -10516,12 +10524,9 @@ const able=(()=>{
     return
    }
    roomWalk(dt);
-   if(state==='talk'){
-    if(page===countPage){
-      // Three dry stick clicks. Marty cuts in on the missing fourth click.
-      if(stickCount<3&&age>=countLead+stickCount*countBeat){knock();stickCount++}
-      if(age>=countLead+3*countBeat)advance()
-    }else if(age>max(1.72,.92+lines[page][1].length*.057))advance()
+   // The count-in animates within its line. Only Next changes the speaker.
+   if(countingIn()&&stickCount<3&&age>=countLead+stickCount*countBeat){
+     knock();stickCount++
    }
    if(state==='count'){if(idx<4&&age>=.13+idx*.48){knock();idx++}if(age>=2.1){deck();play()}}
    if(playing)motion+=dt;meter();
@@ -10620,24 +10625,40 @@ const able=(()=>{
   // The service ladder starts on the landing. Walk, climb, then cross the roof.
  const roofEnd=3.22, roofY=-139, ladderX=3065, seatX=2938;
  let roofStride=0, roofT=0, roofDir=0, seated=false, roofIdle=0;
+ // One reversible path between the resting instrument and its playing position.
+ let guitarLift=0, guitarDir=0, leavingRoof=false;
+ const guitarSeconds=.72;
  function startRoof(){
    if(ending||dir||stepNo!==1)return;
-   clearKeys();unlock();change('roof');roofT=0;roofStride=0;roofDir=1;seated=false;roofIdle=0
+   clearKeys();unlock();change('roof');guitarLift=guitarDir=0;leavingRoof=false;roofT=0;roofStride=0;roofDir=1;seated=false;roofIdle=0
  }
  A.previewRoof=()=>{stepNo=1;startRoof();roofT=roofEnd;roofDir=0};
  function descend(){
    if(roofDir===-1)return;
-   seated=false;stopStrings();roofDir=-1;roofIdle=0
+   if(guitarLift>0){
+     leavingRoof=true;guitarDir=-1;seated=false;stopStrings();return
+   }
+   guitarDir=0;leavingRoof=false;seated=false;stopStrings();roofDir=-1;roofIdle=0
  }
  function roofKey(k){
    if(['Escape','ArrowDown','KeyS'].includes(k))return descend();
-   if(roofDir)return;
+   if(roofDir||guitarDir)return;
    if(['KeyX','Enter','Space'].includes(k)){
-     unlock();seated=!seated;roofIdle=0;if(seated)beginStrings();else stopStrings()
+     unlock();roofIdle=0;guitarDir=seated?-1:1;
+     if(seated){seated=false;stopStrings()}
    }
  }
  const climbPart=t=>clamp((t-.49)/1.58,0,1);
  function roofTick(dt){
+   if(guitarDir){
+     guitarLift=clamp(guitarLift+guitarDir*dt/guitarSeconds,0,1);
+     if(guitarLift===1||guitarLift===0){
+       guitarDir=0;roofIdle=0;seated=guitarLift===1;
+       if(seated)beginStrings();
+       else if(leavingRoof)descend()
+     }
+     return
+   }
    roofIdle+=dt;
    if(!roofDir){if(seated)pickStrings();return}
    const prev=roofT;roofT=clamp(roofT+dt*roofDir,0,roofEnd);
@@ -10730,16 +10751,18 @@ const able=(()=>{
      c.save();c.globalAlpha=fade;flyOver();c.restore()
    }
    c.save();c.translate(-2710,pan);aerial();building();
-   if(!seated)waitingGuitar(seatX-22,roofY);
+   if(!seated&&!guitarDir)waitingGuitar(seatX-22,roofY);
    if(f>0&&f<1)climber(f);
-   else if(seated)playGuitar(seatX,roofY);
+   else if(seated||guitarLift>=.68)playGuitar(seatX,roofY);
    else{
      let crossing=clamp((roofT-2.07)/1.15,0,1);
      let px=f?ladderX+(seatX-ladderX)*crossing:2998+67*clamp(roofT/.49,0,1);
      sprite(round(px),f?roofY:-20,sel,1,roofDir?roofStride:0,false,roofDir?(f?-1:1)*roofDir:1,false,'arcade')
    }
+   if(guitarDir&&guitarLift<.68)movingGuitar(seatX,roofY);
    c.restore();
    if(roofDir)return;
+   if(guitarDir){button(261,262,149,44,descend);button(335,204,50,102,descend);return}
    c.save();c.globalAlpha=1-easeStage((roofIdle-(seated?1.5:5))/1.15);
    box(150,275,112,21,ink,warm,1);label(seated?'X  /  STAND':'X  /  PLAY',206,282,1,warm);
    box(271,275,122,21,ink,'#bd867f',1);label('DOWN  /  BACK',332,282,1,paper);
@@ -10909,6 +10932,15 @@ const able=(()=>{
  function waitingGuitar(x,y){
    c.save();c.translate(x,y-14);c.rotate(-1.01);guitar();c.restore()
  }
+ function movingGuitar(x,y){
+   // Lift clear of the ledge first, then turn the neck and settle onto the lap.
+   // Both endpoints match the original sprite transforms exactly.
+   const t=guitarLift,reach=easeStage((t-.48)/.52),tip=easeStage((t-.37)/.28);
+   const lift=sin(PI*clamp(t/.49,0,1));
+   c.save();c.translate(round(x-22-7*easeStage(t/.45)+30*reach),round(y-14-5*lift+11*easeStage((t-.22)/.32)));
+   c.rotate(-1.01*(1-tip)+.24*sin(PI*reach));
+   guitar();c.restore()
+ }
  function playGuitar(x,y){
    c.save();c.translate(x,y);
    for(let d of [-1,1]){
@@ -10917,6 +10949,7 @@ const able=(()=>{
     box(shoe-4,8,11,6,band[sel][6],K,1);R(shoe-3,11,9,2,cream)
    }
    c.save();c.beginPath();c.rect(-22,-44,45,45);c.clip();sprite(0,12,sel,1,0,false,1,false,'bucket');c.restore();
+   if(guitarDir){movingGuitar(0,0);c.restore();return}
    line(6,-8,15,-6,K,5);line(7,-7,16,-5,'#e99368',3);
    c.translate(1,-3);guitar();
    let pick=round(sin(clock*PI/pluckTime)*1.6);
@@ -11611,12 +11644,18 @@ const able=(()=>{
    const [who,s]=lines[page],k=actorNames.indexOf(who.toUpperCase()),mine=k===sel;
    const [x,y]=mine?[a.x,a.y]:seats[k];const hue=band[k][4];chip(x,y-(mine?72:82)-(countingIn()?14:0),actorNames[k],hue);
    R(0,256,W,50,ink);R(0,256,W,2,hue);
-   txt(actorNames[k],13,265,1,hue,'left',1);
-   const words=page===countPage?countWords[stickCount]:s;
-   txt(words.toUpperCase(),13,282,1,cream,'left',1);
-   txt('NEXT >',529,282,1,warm,'right',1);
+   const words=(page===countPage?countWords[stickCount]:s).toUpperCase();
+   const split=words.length>62?(words.lastIndexOf('. ',62)+1||words.lastIndexOf(' ',62)):0;
+   txt(actorNames[k],13,split?263:265,1,hue,'left',1);
+   if(split)txt(words.slice(0,split),13,276,1,cream,'left',1);
+   txt(words.slice(split).trimStart(),13,split?288:282,1,cream,'left',1);
+   const ready=page!==countPage||stickCount===3;
+   box(467,267,69,28,ready?gold:ink,ready?cream:warm,1);
+   txt(ready?'NEXT >':'...',502,277,1,ready?ink:warm,'center',1,2);
    box(485,6,52,17,ink,warm,1);txt('SKIP',511,11,1,warm,'center',1);
-   button(478,0,66,32,listen);button(0,33,W,273,advance);return
+   button(478,0,66,32,listen);
+   if(ready)button(458,258,86,48,advance);
+   return
   }
   if(state==='count'){chip(deckX,149,idx?'I '.repeat(idx).trim():'READY',ice);return}
   if(state!=='listen')return;
