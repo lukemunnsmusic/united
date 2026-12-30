@@ -12904,8 +12904,6 @@ const mine=(()=>{
        loot.push({u:24+(i%2?d:-d),z:107+die()*27,y:6+die()*(d-2)*.61,col:colors[i%5],pile:true})
      }
      loot.push({u:24.5,z:132,col:gold,special:true});
-     fill(22,7,end,5,2,4,5);fill(22,9,end,5,1,4,15);fill(23,8,end+1,3,2,2,17);
-     for(let u of [22,26])fill(u,7,end,1,3,1,15)
    }
    function say(s,d=2){caption=s;left=d}
    function startLost(){
@@ -12923,10 +12921,9 @@ const mine=(()=>{
    function goldPick(){return !rich&&pz>128&&abs(px-24.5)<4}
    function use(){
      if(phase==='spill'){if(trip>5)finishTrip();return}
-     if(phase!=='walk'||hit>0)return;
-     if(pz>136&&rich){
-       phase='cart';rideTime=0;clearKeys();say('NEXT STOP... SOUNDCHECK',1.9);tone(105,.65,'triangle',.24,0,260);return
-     }
+     if(phase!=='walk')return;
+     if(pz>134&&rich)return board();
+     if(hit>0)return;
      if(goldPick()){take(loot[loot.length-1]);return}
      hit=.31;tone(430,.16,'noise',.1);
      let g=facing();
@@ -12945,7 +12942,7 @@ const mine=(()=>{
      else if(left<=0)say('GUITAR PICK +1',.75)
    }
    function pass(u,z){
-     if(z<3||z>140.8||abs(u-round(bend(z))-.5)>(bridge(floor(z))?2.05:3.15))return false;
+     if(z<3||z>station||abs(u-round(bend(z))-.5)>(bridge(floor(z))?2.05:3.15))return false;
      for(let a of [-.34,.34])for(let b of [-.34,.34])if(world[index(floor(u+a),7,floor(z+b))])return false;
      return true
    }
@@ -12964,11 +12961,12 @@ const mine=(()=>{
        else if(trip<1.6&&floor(trip*24)!==floor((trip-dt)*24))tone(600+random()*2800,.06,'noise',.11);
        return
      }
+     if(phase==='boarding')return boardStep(dt);
      if(phase==='cart'){
        let old=rideTime;rideTime+=dt;
        if(rideTime<10){
-         pz=min(264,139+3*rideTime+.97*rideTime**2);
-         px=bend(pz)+.5;yaw=Math.atan((bend(pz+5)-bend(pz))/5);
+         pz=seat+1.21*rideTime**2;
+         px=bend(pz)+.5;yaw=railYaw(pz);
          if(floor(pz/3)!==floor(trip/3)){tone(84,.17,'triangle',.23,0,42);tone(1450,.09,'noise',.09)}
          trip=pz
        }else if(old<10)tone(70,1.6,'noise',.18);
@@ -12997,7 +12995,7 @@ const mine=(()=>{
        steps+=dt*10;
        if(steps%PI<dt*10)tone(300,.115,'noise',.046)
      }
-     if(keys.play&&(!rich||pz<=136||facing()))use();
+     if(keys.play&&(!rich||pz<=134||facing()))use();
      if(bridge(floor(pz))&&floor(time*2)!==floor((time-dt)*2))tone(390,.78,'noise',.023);
      if(floor(time/7)!==floor((time-dt)/7)){tone(115,1.9,'sine',.12,0,104);tone(800,.18,'sine',.033,.37,560)}
      for(const p of loot)if(!p.pile&&!p.got&&abs(p.u-px)<(p.special?3.7:2.25)&&abs(p.z-pz)<1.3)take(p);
@@ -13047,25 +13045,130 @@ const mine=(()=>{
      }
      buffer.putImageData(pixels,0,0);c.drawImage(screen,0,0,W,H)
    }
-   function pick(u,v,s,color,stamped=false){
-     c.save();c.translate(round(u),round(v));c.scale(s,s);
-     for(let i=0;i<14;i++){
-       const w=i===0?4:i<5?7:i<7?6:13-i+1;
-       R(-w-1,i-7,2*w+2,2,K);R(-w,i-7,2*w,1,color)
+   // A rounded 351 silhouette. Cache the outline and the silk-screen together
+   // so the vault uses the same shape as the hand-sized collectibles.
+   const faces=new Map();
+   function pick(u,v,s,color,stamped=false,angle=0){
+     const id=color+(stamped?'gold':'plain');
+     let tile=faces.get(id);
+     if(!tile){
+       tile=document.createElement('canvas');tile.width=96;tile.height=108;
+       const p=tile.getContext('2d');
+       p.translate(48,52);
+       p.beginPath();p.moveTo(0,-46);
+       p.bezierCurveTo(29,-46,44,-39,42,-19);
+       p.bezierCurveTo(40,1,17,36,4,48);
+       p.quadraticCurveTo(0,52,-4,48);
+       p.bezierCurveTo(-17,36,-40,1,-42,-19);
+       p.bezierCurveTo(-44,-39,-29,-46,0,-46);
+       p.closePath();p.lineJoin='round';p.lineWidth=7;p.strokeStyle=K;p.stroke();
+       const sheen=p.createLinearGradient(-35,-43,19,39);
+       sheen.addColorStop(0,cream);sheen.addColorStop(.26,color);sheen.addColorStop(.85,color);sheen.addColorStop(1,stamped?'#eb8427':'#95568b');
+       p.fillStyle=sheen;p.fill();
+       p.clip();p.lineWidth=4;p.strokeStyle='#5c193c70';p.stroke();
+       p.beginPath();p.moveTo(-35,-17);p.quadraticCurveTo(-36,-37,-7,-38);
+       p.strokeStyle='#ffffffd4';p.lineCap='round';p.stroke();
+       if(logo.naturalWidth){
+         p.fillStyle=K;p.fillRect(-32,-23,64,17);
+         p.drawImage(logo,-29,-20,58,11)
+       }
+       p.fillStyle='#321b49b0';p.font='bold 9px monospace';p.textAlign='center';
+       p.fillText(stamped?'1.00 MM':'0.73 MM',0,7);
+       faces.set(id,tile)
      }
-     R(-4,-7,8,1,cream);R(-6,-6,3,1,cream);R(2,2,2,1,'#4b203774');
-     if(stamped){R(-6,-4,12,4,K);mark(-5.5,-3,11)}
+     c.save();c.translate(round(u),round(v));if(angle)c.rotate(angle);
+     c.imageSmoothingEnabled=true;c.drawImage(tile,-8*s,-8.7*s,16*s,18*s);c.restore()
+   }
+   // The cart and its point-of-view rim share the same silver lip and rivets.
+   const railY=z=>6+3*sin(max(0,z-end)*.103)**3;
+   const railYaw=z=>Math.atan((bend(z+3)-bend(z-1))/4);
+   const station=end-6.4,seat=end+1.5;
+   let boardTime,fromX,fromZ,fromYaw,fromBob;
+   function board(){
+     clearKeys();phase='boarding';left=0;boardTime=0;
+     fromX=px;fromZ=pz;fromYaw=Math.atan2(sin(yaw),cos(yaw));fromBob=.09*sin(steps);
+     tone(330,.22,'noise',.075);tone(130,.26,'triangle',.14,.26,235)
+   }
+   function boardStep(dt){
+     const old=boardTime;
+     boardTime=min(1.85,boardTime+dt);
+     const align=easeStage(boardTime/.63),jump=easeStage((boardTime-.45)/.87);
+     px=fromX+(24.5-fromX)*align;
+     pz=fromZ+(station-fromZ)*align+(seat-station)*jump;
+     yaw=fromYaw*(1-align)+railYaw(seat)*easeStage((boardTime-1)/.5);
+     if(old<1.3&&boardTime>=1.3){
+       tone(148,.26,'triangle',.33,0,42);tone(800,.16,'noise',.11);
+       tone(450,.18,'triangle',.12,.08,191)
+     }
+     if(boardTime>=1.85){
+       phase='cart';rideTime=0;trip=pz;say('NEXT STOP... SOUNDCHECK',1.85);
+       tone(80,.88,'triangle',.2,0,195)
+     }
+   }
+   function parkedCart(project){
+     const q=project(24.5,8.1,end,.1,phase==='boarding');
+     if(!q)return;
+     const [u,v,k]=q;
+     c.save();c.translate(u,v);c.scale(k/32,k/32);
+     const look=phase==='boarding'?easeStage((boardTime-.4)/.54):0;
+     const rim=-33-21*look;
+     oval(0,39,82,6,'#120c23be');
+     for(let d of [-1,1]){
+       const x=d*64;
+       oval(x,27,15,14,K);oval(x,27,12,11,'#504d63');oval(x,27,6,6,'#c4c4cf');oval(x,27,3,3,K)
+     }
+     box(-66,rim,132,35,'#1c152a','#a5a4b9',3);
+     for(let j=0;j<4;j++)R(-62,rim+5+j*5,124,2,'#3b273c');
+     for(let j=0;j<14;j++){
+       const y=rim+(-25-rim)*j/14;
+       R(-65-j,y,130+2*j,3,'#242039')
+     }
+     for(let d of [-1,1])line(d*63,rim,d*77,-25,'#b2b8c7',4);
+     box(-76,-23,152,48,'#8a4830',K,3);
+     for(let j=0;j<3;j++){
+       R(-71,-18+j*14,142,3,'#cc7d47');R(-71,-8+j*14,142,3,'#54283a')
+     }
+     for(let d of [-1,1]){
+       R(d*62-7,-20,14,45,K);R(d*62-5,-20,10,45,'#757087');
+       for(let y of [-13,14]){oval(d*62,y,3,3,K);R(d*62-1,y-2,3,3,cream)}
+     }
+     box(-81,-29,162,12,'#706c83',K,2);R(-79,-27,158,4,'#e1ddea');
+     box(-78,19,156,9,'#79758b',K,2);R(-76,21,152,2,'#dfdee8');
+     box(-40,-13,80,28,K,'#e9ad60',2);mark(-33,-6,66);
+     c.restore()
+   }
+   function insideCart(lift){
+     c.save();c.translate(0,lift);
+     for(let d of [-1,1]){
+       const x=d<0?0:W;
+       line(x,236,x-d*128,276,K,12);line(x,236,x-d*128,276,'#bcb8cf',5)
+     }
+     R(0,266,W,42,K);R(0,269,W,8,'#77748b');R(0,269,W,3,'#e1ddea');
+     R(0,281,W,25,'#85432f');R(0,283,W,3,'#d17c4b');R(0,299,W,5,'#46233a');
+     for(let i=12;i<W;i+=48)box(i,286,8,8,'#bcb8cc',K,2);
+     for(let x of [103,441]){
+       box(x-30,269,60,41,band[sel][5],K,3);R(x-27,286,54,6,band[sel][4]);
+       box(x-25,257,50,24,'#cc7256',K,3);
+       for(let i=-2;i<2;i++){R(x+11*i,260,10,13,'#ffa979');R(x+11*i,260,10,4,'#ffce93')}
+     }
      c.restore()
    }
    function vista(){
-     const moving=phase==='cart',eye=groundAt(pz)+3.22+.09*sin(steps)+(moving?.09*sin(time*36):0);
-     const horizon=moving?127+13*(groundAt(pz+4)-groundAt(pz)):126;
+     const moving=phase==='cart',boarding=phase==='boarding';
+     const hop=boarding?sin(PI*clamp((boardTime-.4)/.92,0,1))**2:0;
+     const impact=boarding?sin(PI*clamp((boardTime-1.25)/.45,0,1))**2:0;
+     const seated=moving?1:boarding?easeStage((boardTime-.77)/.56):0;
+     const bob=moving?.035*sin(rideTime*32)*min(1,rideTime):boarding?fromBob*(1-easeStage(boardTime/.35)):.09*sin(steps);
+     const eye=railY(pz)+3.22+bob+2.2*hop+.56*seated-.23*impact;
+     const horizon=126+seated*16*(railY(pz+4)-railY(pz))-36*hop-7*impact;
      trace(eye,horizon);
      const sn=sin(yaw),cs=cos(yaw);
-     function project(u,v,z,margin=.1){
+     function project(u,v,z,margin=.1,boardingCart=false){
        const d=(u-px)*sn+(z-pz)*cs;
        if(d<.34||d>41)return;
        const a=272+246*((u-px)*cs-(z-pz)*sn)/d,b=horizon+(eye-v)*246/d;
+       // The top edge is visible after the cart centre drops below the frame.
+       if(boardingCart&&b>=H)return [a,b,246/d];
        if(a<0||a>=W||b<0||b>=H||depth[floor(a/2)+floor(b/2)*width]+margin<d)return;
        return [a,b,246/d]
      }
@@ -13087,21 +13190,21 @@ const mine=(()=>{
        }
        visible.sort((a,b)=>a[2]-b[2]);
        for(const [u,v,k,p] of visible){
-         if(p.pile&&k>28){pick(u,v,k*.033,p.col);continue}
-         if(p.pile){R(u,v,max(2,k*.45),max(1,k*.19),p.col);R(u+k*.12,v+k*.18,max(1,k*.23),max(1,k*.12),p.col);continue}
+         if(p.pile){pick(u,v,clamp(k*.034,.29,2.7),p.col,false,.62*sin(p.z*16));continue}
          glow(u,v,min(64,k*1.4),p.col+'72');
-         pick(u,v,clamp(k*(p.special?.091:.061),.37,4),p.col,p.special);
-         star(u+k*.47,v-k*.55,2+round(sin(time*5)),cream)
+         pick(u,v,clamp(k*(p.special?.103:.073),.48,4.3),p.col,p.special);
+         star(u+k*.64,v-k*.65,2+round(sin(time*5)),cream)
        }
        const sign=project(24.5,11.3,141.6);
-       if(sign&&pz>=118){
+       if(!boarding&&sign&&pz>=118){
          let [u,v,k]=sign,s=clamp(k/21,.5,1.26);
          c.save();c.translate(u,v);c.scale(s,s);box(-56,-13,112,26,'#773923','#ffbc59',2);
          label('SOUNDCHECK >',0,-4,1,cream);c.restore()
        }
        for(const p of shards)R(p[0],p[1],5,5,p[4]);
+       if(pz>=115&&pz<end)parkedCart(project);
        // Square fist and a riveted pickaxe.
-       c.save();c.translate(436+5*sin(steps),268+4*cos(steps)+2*sin(time*3));
+       c.save();c.translate(436+5*sin(steps),268+(boarding?230*easeStage(boardTime/.42):0)+4*cos(steps)+2*sin(time*3));
        c.rotate(-.89*sin(PI*hit/.31)+.36);
        R(-11,-119,22,160,K);R(-8,-118,16,154,'#78402d');R(-6,-112,5,143,'#d58c50');
        for(let i=-5;i<=5;i++){
@@ -13111,14 +13214,9 @@ const mine=(()=>{
        box(-14,-132,28,31,'#a76538',K,3);R(-8,-125,16,7,gold);
        box(-22,-13,51,39,'#ca7153',K,3);R(-19,-10,40,24,'#ffa97b');R(-19,-10,40,7,'#ffce91');
        box(-22,21,60,85,band[sel][5],K,4);R(-17,26,50,9,band[sel][4]);c.restore();
-       for(let s of [-1,1]){R(272+s*5,151,1,5,cream);R(270,153+s*5,5,1,cream)}
-     }else{
-       for(let y=0;y<55;y++){
-         R(0,251+y,44+y*2,1,'#3c3048');R(500-y*2,251+y,44+y*2,1,'#3c3048')
-       }
-       R(0,273,W,34,K);R(0,273,W,6,'#a4b5cb');R(0,282,W,9,'#604557');
-       for(let i=14;i<W;i+=48)box(i,282,7,7,'#a0a3b2',K,1)
+       if(!boarding)for(let s of [-1,1]){R(272+s*5,151,1,5,cream);R(270,153+s*5,5,1,cream)}
      }
+     if(moving||boarding)insideCart(81*(1-seated)+8*impact);
      const shade=c.createRadialGradient(272,151,90,272,151,302);shade.addColorStop(0,'#0b082000');shade.addColorStop(1,'#070417ae');R(0,0,W,H,shade)
    }
    function body(){
@@ -13156,7 +13254,24 @@ const mine=(()=>{
      if(t<.36||t>5.15)R(0,0,W,H,'rgba(255,247,206,'+clamp(max(1-t/.36,(t-5.15)/.35),0,1)+')')
    }
    function spill(){
-     wall(0);R(0,216,W,90,'#29223c');c.save();c.translate(265,0);loadingDock();c.restore();
+     wall(0);c.save();c.translate(265,0);loadingDock();c.restore();
+     // Carry the loading dock all the way under the landing and both actors.
+     R(0,216,W,90,grad(216,306,['#9b574c','#552e3c','#21172e','#100c24']));
+     for(let u=-11;u<W;u+=46){
+       R(u,223,3,83,'#29182d');R(u+3,224,1,82,'#ce78533e');
+       for(let j=0;j<7;j++)R(u+5+rand(u+j)*37,230+rand(j-u)*26,1,7+rand(j+u)*44,'#130e242f');
+       R(u+7,235,3,3,'#361d2f');R(u+8,235,2,1,'#e09867')
+     }
+     R(0,215,W,3,'#ffcc83');R(0,218,W,4,'#c88054');R(0,222,W,10,'#301f2e');
+     for(let u=-8;u<W;u+=15)line(u,230,u+6,222,'#e4a454',4);
+     R(0,232,W,2,K);R(0,234,W,1,'#ac664f');
+     for(let u of [34,477]){
+       box(u,238,33,66,'#40283a',K,2);
+       R(u+5,240,2,64,'#92524a');R(u+25,240,4,64,'#27182b');
+       for(let y of [244,288])box(u+12,y,8,8,'#8c665e',K,1)
+     }
+     R(0,254,W,52,grad(254,306,['#0b082000','#100d25ce']));
+     oval(265,215,44,2,'#2a162b');oval(332,215,13,2,K);if(trip>.4)oval(203,215,13,2,K);
      cart(265,216,true);
      // A soundhole shower, back in the normal pixel world.
      const shake=sin(trip*37)*max(0,1.6-trip);
@@ -13182,10 +13297,17 @@ const mine=(()=>{
      if(trip>.38)sprite(249-46*landing,79+137*landing**2,sel,.33+.67*landing,0,landing<1,1,false,'arcade');
      const other=sel===2?0:2;
      sprite(332,216,other,1,0,false,-1,false,'arcade');
+     // First a dense shower, then a few larger picks that spin and bounce.
      for(let i=0;i<300;i++){
        const t=trip-rand(i+11)*1.26;if(t<0)continue;
        const u=249+(rand(i+2)-.5)*min(1,t*1.65)*424;
-       pick(u,212-12*rand(i)-max(0,137-470*t*t)-max(0,1.4-t)*32*abs(sin(10*(t-.54))),.52,colors[i%5])
+       const size=i<262?.34+.28*rand(i+380):.83+.18*rand(i+381);
+       const bounce=max(0,t-.54);
+       const height=t<.54?137*(1-(t/.54)**2):abs(sin(bounce*12))*max(0,1-bounce*1.28)**2*39;
+       let pile=rand(i+44)*10;
+       if(abs(u-203)<19||abs(u-332)<17)pile*=.15;
+       const angle=(rand(i+61)-.5)*1.4+max(0,.98-t)*(i%2?6:-6);
+       pick(u,216-pile-size*8-height,size,colors[i%5],false,angle)
      }
      if(trip>2.26){
        box(210,91,243,49,K,'#f09060',2);label(band[other][0],332,99,1,band[other][4]);
@@ -13206,11 +13328,11 @@ const mine=(()=>{
        box(226,9,92,20,K,'#ab87b9',1);pick(240,19,.83,rich?gold:aqua);
        txt('PICKS '+found,279,15,1,cream,'center',1);
        const g=facing();
-       const advice=g?'HOLD X / MINE   '+g.hits+'/3':pz>136&&rich?'X / RIDE TO SOUNDCHECK':goldPick()?'X / TAKE GOLD PICK':
+       const advice=g?'HOLD X / MINE   '+g.hits+'/3':pz>134&&rich?'X / BOARD MINECART':goldPick()?'X / TAKE GOLD PICK':
          cos(yaw)<.67?(sin(yaw)>0?'< TURN LEFT TO FACE THE TRACK':'TURN RIGHT TO FACE THE TRACK >'):coarse?'LEFT / RIGHT TO TURN    WALK    X / MINE':'ARROWS / MOVE AND TURN    X / MINE';
        const w=advice.length*7+25;
-       box(272-w/2,coarse?215:269,w,23,K,g||pz>136?gold:'#9976b5',1);
-       label(advice,272,coarse?223:277,1,g||pz>136?gold:cream);
+       box(272-w/2,coarse?215:269,w,23,K,g||pz>134?gold:'#9976b5',1);
+       label(advice,272,coarse?223:277,1,g||pz>134?gold:cream);
        if(!held)button(108,37,330,265,use)
      }
      if(left>0){let w=caption.length*7+28;box(272-w/2,46,w,23,K,aqua,1);label(caption,272,54,1,cream)}
