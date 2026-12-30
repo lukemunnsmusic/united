@@ -7001,15 +7001,16 @@ function advanceTally(){
  if(side){if(miniOnly)miniRetry();else closeBonus()}else if(mode==='clear')forward()
 }
 // Two original victory cues. The last downbeat lands on the completed count.
-function playFanfare(){
- if(!audio||!sound||!tally)return;
- let a=tally,now=audio.currentTime;
+const fanfareStep=.115;
+function playFanfare(a=tally){
+ if(!audio||!sound||!a)return;
+ let now=audio.currentTime;
  const melody=a.side?[9,12,16,19,21,null,19,16,14,17,21,null,24,21,17,14,16,19,23,26,28,26,23,19,24]:
  [0,4,7,12,16,null,14,12,9,12,16,21,19,null,16,12,11,14,19,23,26,23,19,14,24];
  const hz=n=>293.665*2**(n/12);
  while(a.beat<=24&&a.next<=now+.09){
   let i=a.beat++,delay=Math.max(0,a.next-now),last=i==24,root=[0,-3,-5,0][floor(i/8)];
-  a.next+=.115;
+  a.next+=fanfareStep;
   if(melody[i]!=null){
    let freq=hz(melody[i]);
    tone(freq,last?1.15:.23,'triangle',.26,delay);
@@ -12766,8 +12767,8 @@ const mine=(()=>{
  let scene='',age=0,held=false,x=0,j=0,duck=false,upper=false,cpX=0,walk=0,dir=1,run=0,page=-1,award=0,
      tickAt=0,beat=0,miss='',spark=[],aim=null;
  const points=()=>values.reduce((sum,value,i)=>sum+value*(i?levelStats.storeGear?.[i-1]||0:levelStats.cartNotes||0),0)+(levelStats.goldenNote?5000:0)+mineScore();
- const pickValue=50,spiderValue=1000;
- const mineScore=()=>pickValue*(levelStats.pickIds?.size||0)+(levelStats.spiderCleared?spiderValue:0)+(levelStats.goldGuitar?1000:0)+250*(levelStats.mineSuits||0)-(levelStats.mineLoss||0);
+ const pickValue=50,guitaristValue=250,spiderValue=1000;
+ const mineScore=()=>pickValue*(levelStats.pickIds?.size||0)+(levelStats.spiderCleared?spiderValue:0)+(levelStats.goldGuitar?1000:0)+guitaristValue*(levelStats.mineSuits||0)-(levelStats.mineLoss||0);
  const near=()=>mode==='play'&&stage===2&&dock?.open&&!arena&&!loss&&!tally&&hero.ground&&hero.y===ground&&abs(hero.x-door)<42;
  const atFork=()=>x>=fork-245&&x<fork;
  const liftDuration=3.75,floorTime=.76;
@@ -12958,7 +12959,7 @@ const mine=(()=>{
      }
      say('WHAT THE...   WHERE AM I?',3.2);tone(250,.7,'triangle',.23,0,36)
    }
-   function dispose(){if(spider)cutBand();spider=null;world=screen=buffer=pixels=depth=lights=loot=veins=shards=drifts=stamp=null}
+   function dispose(){if(spider||recapLeft>0)cutBand();spider=null;world=screen=buffer=pixels=depth=lights=loot=veins=shards=drifts=stamp=null}
    function facing(){
      return veins.find(g=>g.hits<3&&g.z-pz<4.7&&g.z>pz&&cos(yaw)>.48&&abs(px-24.5)<4)
    }
@@ -13089,7 +13090,7 @@ const mine=(()=>{
    function popSuit(p){
      const {d,across}=poseOf(p),x=clamp(272+246*across/max(.5,d),55,489);
      p.gone=true;levelStats.suitMask=(levelStats.suitMask||0)|(1<<p.id);levelStats.mineSuits=(levelStats.mineSuits||0)+1;
-     burst={x,t:time,p};mineBonus(250,x,140);
+     burst={x,t:time,p};mineBonus(guitaristValue,x,140);
      tone(325,.17,'triangle',.23,0,85);tone(1650,.13,'noise',.092);
      tone(640,.19,'sine',.15,.035,1520)
    }
@@ -13388,7 +13389,8 @@ const mine=(()=>{
        if(t>=2.36){
          spider=null;hit=webEnd=left=0;keys.play=false;
          if(!levelStats.spiderCleared){
-           levelStats.spiderCleared=true;score+=spiderValue;recapLeft=recapDuration
+           levelStats.spiderCleared=true;score+=spiderValue;recapLeft=recapDuration;
+           recapSong.beat=0;playRecapSong()
          }
        }
        return
@@ -13805,33 +13807,57 @@ const mine=(()=>{
    }
 
 
-   function spiderRecap(){
-     const count=levelStats.pickIds.size,pickPoints=count*pickValue;
+   // A separate playback cursor keeps this short tally independent of the stage results.
+   const recapSong={beat:0,next:0};
+   function playRecapSong(){
+     if(!audio||!sound)return;
      const elapsed=recapDuration-recapLeft;
-     const fade=easeStage(elapsed/.13)*easeStage(recapLeft/.18);
+     // The game clock stops on pause. Rebase only the unscheduled beats on resume.
+     recapSong.beat=max(recapSong.beat,Math.ceil((elapsed-.09-.065)/fanfareStep));
+     recapSong.next=audio.currentTime+.09+recapSong.beat*fanfareStep-elapsed;
+     playFanfare(recapSong)
+   }
+   function spiderRecap(){
+     const count=levelStats.pickIds.size,guitarists=levelStats.mineSuits||0,loss=levelStats.mineLoss||0;
+     const elapsed=recapDuration-recapLeft;
+     const fade=easeStage(elapsed/.13)*easeStage(recapLeft/.14);
+     // Accumulate on the first four downbeats. Hold the finished total for the last bar.
+     const roll=(value,beat)=>round(value*easeStage((elapsed-.09-beat*fanfareStep)/(4*fanfareStep)));
+     const picks=roll(count*pickValue,0),zombies=roll(guitarists*guitaristValue,4);
+     const spiderPoints=roll(spiderValue,8),deduction=roll(loss,12);
+     const total=picks+zombies+spiderPoints-deduction;
      c.save();c.globalAlpha=.35*fade;R(0,0,W,H,K);
-     c.globalAlpha=fade;c.translate(0,round((1-fade)*8));
-     box(136,70,272,168,'#08051ccc',K,4);
-     box(136,65,272,167,'#18102e',gold,3);
-     box(142,71,260,155,K,'#835279',1);
-     R(144,73,256,33,'#39204a');
-     label('SPIDER DEFEATED',272,82,2,gold,1);
-     for(const x of [159,385])star(x,89,4+round(2*sin(7*time)),cream);
-     pick(164,125,1.05,aqua,false,-.16);
-     txt(count+' '+(count===1?'PICK':'PICKS')+' X '+pickValue,184,121,1,cream,'left',1);
-     txt('+'+pickPoints,384,118,2,aqua,'right',1);
-     for(const d of [-1,1])for(let j=0;j<3;j++)line(164+d*4,151+j*2,164+d*10,146+j*6,'#b982fc',2);
-     box(157,147,15,12,'#6e469e','#b982fc',1);
-     R(160,151,3,3,gold);R(166,151,3,3,gold);
-     txt('PICK SPIDER',184,149,1,cream,'left',1);
-     txt('+'+spiderValue,384,146,2,aqua,'right',1);
-     R(154,173,236,1,'#835279');
-     label('TOTAL',189,188,2,cream,1);
-     txt((pickPoints+spiderValue)+' PTS',384,188,2,gold,'right',1);
-     R(154,215,236,2,'#39204a');R(154,215,236*recapLeft/recapDuration,2,gold);
+     c.globalAlpha=fade;c.translate(0,round((1-fade)*8)-(loss?11:0));
+     const extra=loss?22:0;
+     box(124,57,296,194+extra,'#08051ccc',K,4);
+     box(124,52,296,193+extra,'#18102e',gold,3);
+     box(130,58,284,181+extra,K,'#835279',1);
+     R(132,60,280,33,'#39204a');
+     label('SPIDER DEFEATED',272,69,2,gold,1);
+     for(const x of [148,396])star(x,76,4+round(2*sin(7*time)),cream);
+     function row(y,name,points,penalty=false){
+       txt(name,171,y-4,1,cream,'left',1);
+       txt((penalty?'-':'+')+points,397,y-7,2,penalty?'#ff7383':aqua,'right',1)
+     }
+     pick(152,111,1.05,aqua,false,-.16);
+     row(111,count+' '+(count===1?'PICK':'PICKS')+' X '+pickValue,picks);
+     // Green face, side fringe and an electric guitar.
+     box(143,128,16,13,'#93e3a0','#458581',1);R(142,126,18,4,'#7560a1');
+     for(let i=0;i<6;i++)R(142,129+i,11-i,1,'#483965');
+     R(153,132,4,3,K);R(154,132,2,2,cream);R(148,137,5,2,K);
+     electricGuitar(149,143,.41,-.43,false);
+     row(137,guitarists+' ZOMBIE '+(guitarists===1?'GUITARIST':'GUITARISTS'),zombies);
+     for(const d of [-1,1])for(let j=0;j<3;j++)line(152+d*4,161+j*2,152+d*10,156+j*6,'#b982fc',2);
+     box(145,157,15,12,'#6e469e','#b982fc',1);
+     R(148,161,3,3,gold);R(154,161,3,3,gold);
+     row(163,'PICK SPIDER',spiderPoints);
+     if(loss){R(145,183,15,4,'#ff7383');row(185,'CONTACT PENALTY',deduction,true)}
+     R(143,182+extra,258,1,'#835279');
+     label('TOTAL',181,198+extra,2,cream,1);
+     txt(total+' PTS',397,198+extra,2,gold,'right',1);
+     R(143,227+extra,258,2,'#39204a');R(143,227+extra,258*recapLeft/recapDuration,2,gold);
      c.restore()
    }
-
    function canTakeGuitar(){
      return !rich&&levelStats.spiderCleared&&abs(pz-dropZ)<5&&abs(px-24.5)<3.5
    }
@@ -13908,10 +13934,11 @@ const mine=(()=>{
      dispose();state('depot')
    }
    function tickLost(dt){
-     time+=dt;left-=dt;hit=max(0,hit-dt);if(!spider)caveMusic();
+     time+=dt;left-=dt;hit=max(0,hit-dt);if(!spider&&recapLeft<=0)caveMusic();
      if(recapLeft>0){
        recapLeft-=dt;
-       if(recapLeft>1e-7)return;
+       if(recapLeft>1e-7){playRecapSong();return}
+       tickAt=(audio?.currentTime||0)+.72;
        recapLeft=0;keys.play=false;say('GOLDEN GUITAR!',1.55)
      }
      if(target&&hit<=.18){popSuit(target);target=null}
