@@ -13453,16 +13453,33 @@ const mine=(()=>{
    }
    // Warp strata across the joints. Light upper facets and shade the cracks.
    for(let y=0;y<H;y++){
-     const edge=550+round(37*noise(y*.035,12)+8*noise(y*.19,18));
+     // Overhanging rock at the ceiling recedes behind the last bay. At the
+     // foot of the wall the broken stone spreads out onto the platform.
+     const slope=1-easeStage(y/124),base=easeStage((y-119)/93);
+     const lip=477+91*slope+79*base+23*noise(y*.048,12)+9*noise(y*.22,18);
+     const edge=y>=193?shaftDistance:min(shaftDistance,round(lip));
      for(let x=0;x<edge;x++){
        const i=(x+y*shaftDistance)*4,grit=hash(x,y),patch=noise(x/9,y/7),grain=noise(x/3,y/3);
        let shade,colors=stone;
-       if(y>191+noise(x/38,4)*10+patch*6){
+       const path=y>191+noise(x/38,4)*10+patch*6;
+       if(!path&&x>=lip)continue;
+       // Angle the gravel bank down across the foreground rather than
+       // running a vertical seam from the back wall through the floor.
+       const fall=clamp((y-216)/90,0,1);
+       const bank=503-146*fall+57*(patch-.5)+34*(noise(x/36,y/17)-.5)+14*(grain-.5);
+       const subfloor=y>218&&x>bank;
+       if(path&&!subfloor){
          const wet=noise(x/32,y/7);
          colors=wet>.58?ore:stone;
          shade=2.45+patch*2.4+grain+grit*1.4-(y-195)*.024;
          if(grit>.96)shade+=1.4;
-         if(wet>.75)shade-=1.2
+         if(wet>.75)shade-=1.2;
+         if(y>216&&x>bank-11)shade+=.42;
+         if(y<=218&&x>480){
+           const amount=easeStage((x-480)/118);
+           shade+=amount*1.3;
+           if(x>lip+8+(y-201)*.95||grit<amount*.55)continue
+         }
        }else{
          const a=(x+17*noise(x/38,y/29)+patch*6+grain*2)/42;
          const b=(y+x*.21+14*noise(x/52,y/23)+patch*4+grain*2)/26;
@@ -13480,10 +13497,18 @@ const mine=(()=>{
          if(seam<.055)shade-=3.5;
          else if(seam<.18)shade+=top?1.5:-1.4;
          shade-=y*.012+abs(x-239)*.007+max(0,32-y)*.047;
-         if(x>460)shade-=min(3,(x-460)*.031);
+         if(subfloor){
+           shade+=1.06-1.75*fall;
+           if(x-bank<10)shade-=1.85;
+           if(x>520)shade-=.024*(x-520)
+         }else if(x>405){
+           // Ochre edges catch the light from the store room.
+           shade+=min(1.1,(x-405)*.012)+1.6*max(0,1-abs(x-lip+6)/13);
+           if(x>lip-3)shade-=2.5
+         }
        }
        const col=colors[clamp(floor(shade),0,colors.length-1)];
-       pix[i]=col>>16;pix[i+1]=(col>>8)&255;pix[i+2]=col&255;pix[i+3]=255
+       pix[i]=col>>16;pix[i+1]=(col>>8)&255;pix[i+2]=col&255;pix[i+3]=subfloor?round(255*(1-easeStage((x-477+17*patch)/124))):255
      }
    }
    c.putImageData(img,0,0)
@@ -13491,9 +13516,7 @@ const mine=(()=>{
  function caveArt(){
    caveRock();
    const ink='#100e1f',rust='#98462e',metal='#94a2a2',pale='#ffcc86';
-   // The last structural support stands where the timber landing meets the rock.
-   R(577,0,23,216,ink);R(580,0,5,216,'#62434a');R(594,0,3,216,'#81535b');
-   for(let y=17;y<216;y+=41)box(580,y,17,8,'#423142','#9a6f62',1);
+   shoring();
    glow(225,40,182,'#ffaf542b');
    // A cut into the rock, with successive sets of shoring fading to black.
    poly(ink,[115,185],[126,118],[117,83],[143,34],[204,44],[280,35],[324,54],[332,107],[321,200],[297,213],[125,204]);
@@ -13612,13 +13635,78 @@ const mine=(()=>{
    box(165,79,15,16,'#ffac42',ink,2);R(169,81,7,12,'#fff8b1');
    for(let u of [167,176])R(u,79,1,16,'#a54e2d');
    box(163,94,19,5,'#693734',ink,1);
-   // Taper the gravel into the loading platform.
-   for(let j=0;j<420;j++){
-     const x=518+rand(70+j)*80,y=214+rand(800+j)*95;
-     if(y>230&&x>568)continue;
-     R(x,y,1+rand(j)*4,j%2+1,j%3?'#221825b8':'#89604ea6')
+   brokenLanding();
+ }
+ function shoring(){
+   // Raking brace, ceiling beam and power lead sit in front of the stone.
+   const iron='#22192c',trim='#8f6250';
+   const shade=c.createLinearGradient(474,0,600,0);
+   shade.addColorStop(0,'#14102500');shade.addColorStop(.38,'#1b12298c');shade.addColorStop(1,'#15112400');
+   R(474,0,126,212,shade);
+   line(486,29,568,113,iron,15);line(489,29,571,113,'#684638',9);
+   line(489,33,571,117,'#a57b50',2);line(491,30,573,114,'#402e31',2);
+   box(557,-6,26,221,'#563741',iron,3);
+   R(561,2,3,209,trim);R(566,1,10,204,'#311f33');R(578,3,2,208,'#bf8259');
+   for(let y of [12,108,181]){
+     box(555,y,30,12,'#645055',iron,2);R(558,y+2,24,1,'#aa8161');
+     for(let u of [560,575]){R(u,y+5,4,4,iron);R(u,y+5,3,2,'#c69c74')}
    }
-   R(0,231,560,75,grad(231,306,['#0f0b2200','#0c0b2188']));
+   box(456,12,136,17,'#543a3b',iron,2);
+   R(459,14,131,2,trim);R(460,21,129,3,'#362536');
+   for(let j=0;j<6;j++)R(466+j*24,17,3,3,'#bd9672');
+   for(let i=0;i<2;i++){
+     c.beginPath();c.moveTo(310,49);c.bezierCurveTo(383,69+i*15,436,76+i*20,504,27);
+     c.quadraticCurveTo(548,72+12*i,570,29+i*3);c.lineWidth=3;c.strokeStyle=iron;c.stroke()
+   }
+   R(504,25,3,49,iron);
+   box(495,70,21,7,'#90513e',iron,1);
+   box(498,76,15,16,'#ffb041',iron,2);
+   R(502,78,7,11,'#fff6bc');box(496,90,19,4,'#a75f38',iron,1);
+   glow(505,83,114,'#ffa04c54');glow(505,83,37,'#ff861687');
+   glow(512,182,90,'#ff984024');
+ }
+ function brokenLanding(){
+   // Splintered planks disappear under loose stone one at a time.
+   const ink='#1b1326';
+   // The last timber brace comes down into the bank.
+   line(576,226,483,313,ink,10);line(577,227,484,314,'#603c3d',7);
+   line(578,227,485,314,'#9c5c42',2);
+   R(567,222,11,90,ink);R(570,224,5,90,'#673f41');R(570,224,1,90,'#ae7045');
+   box(564,233,17,10,'#5d4651',ink,1);R(570,236,4,3,'#d4a16c');
+   for(let j=0;j<6;j++){
+     const x=shaftDistance-10-j*23,y=dockY+(j>3?j-3:0),w=21;
+     R(x-1,y,w+2,12,ink);
+     R(x,y+2,w,9,j%2?'#75413c':'#90543f');
+     R(x,y+3,w,2,'#b8794d');R(x,y+8,w-2,1,'#4e2d34');
+     R(x+3,y+5,2,2,ink);R(x+3,y+5,1,1,'#eab970');
+     if(j>=2)line(x+14,y,x+8,y+7,ink,2)
+   }
+   R(478,216,122,2,'#d78e53');R(557,216,43,2,'#ffc58c');
+   for(let i=0;i<680;i++){
+     const x=407+rand(i+323)*179,y=207+rand(i+76)*38;
+     if(x>473+(rand(i+63)-.4)*87-(y-221)*.9||y<213&&x<448)continue;
+     R(x,y,1+rand(i)*4,1+i%2,['#281e31','#635054','#443847','#997862'][i%4])
+   }
+   // Give the bank a broken edge with rubble of diminishing size.
+   for(let i=0;i<104;i++){
+     const f=rand(139+i),x=365+f*218;
+     const y=210+max(0,507-x)*.64+(rand(i+31)-.5)*45;
+     const r=1+floor(rand(i+21)*6*(1-f*.76));
+     oval(x,y+1,r+1,2,'#130e1f8e');
+     poly(i%2?'#473845':'#695450',[x-r,y],[x-1,y-r],[x+r,y-r*.6],[x+r,y+1],[x-r,y+1]);
+     line(x-1,y-r,x+r,y-r*.6,i%2?'#ad8462':'#8c7470')
+   }
+   for(let j=0;j<70;j++){
+     const x=498+rand(j+8)*93,y=205+rand(j+23)*14;
+     if(x>545&&y<211)continue;
+     R(x,y,1+rand(j+4)*4,1+j%2,j%3?'#392333':'#ac7d56')
+   }
+   const fade=grad(231,306,['#0f0b2200','#0c0b2199']);
+   R(0,231,490,75,fade);
+   for(let j=0;j<110;j++){
+     c.globalAlpha=1-easeStage(j/110);R(490+j,231,1,75,fade)
+   }
+   c.globalAlpha=1;
  }
  function entrance(){
    c.save();c.translate(-shaftDistance,0);
@@ -13654,8 +13742,8 @@ const mine=(()=>{
      box(147,264,154,24,K,gold,1);label('X / ENTER MINESHAFT',224,272,1,gold);
      button(doorX-92,40,184,185,stepIntoCave);button(137,235,174,57,stepIntoCave)
    }else button(0,45,max(95,doorX+76),185,goLeft);
-   box(437,58,81,20,K,'#ad765b',1);label('RIDE >',477,65,1,cream);
-   button(405,36,139,52,()=>{walkTo=0})
+   box(437,39,81,20,K,'#ad765b',1);label('RIDE >',477,46,1,cream);
+   button(405,33,139,42,()=>{walkTo=0})
  }
  function startRide(){
    x=cpX;j=0;upper=false;state(cpX?'ride':'board');tone(140,.3,'triangle',.3,0,245)
