@@ -13251,7 +13251,7 @@ const mine=(()=>{
    // Incoming shots converge on the axe. Webs lock on at launch and can be sidestepped.
    const arenaZ=112.6,dropZ=117,volley=3.4,catchY=178;
    let spider,webEnd=0;
-   const regularHits=10,chargedHits=6,chargedDamage=2;
+   const regularHits=14,chargedHits=9,chargedDamage=2;
    const phaseTwoHP=chargedHits*chargedDamage,spiderHP=regularHits+phaseTwoHP;
    function encounterSpider(retry=false){
      const piles=[[],[]];
@@ -13752,8 +13752,9 @@ const mine=(()=>{
      label('PICK SPIDER',172,15,1,cream);
      for(let i=0;i<regularHits+chargedHits;i++){
        const normal=i<regularHits,slot=normal?i:i-regularHits;
-       const w=normal?4:8,u=normal?217+slot*5:267+slot*9;
        const threshold=normal?spiderHP-i:phaseTwoHP-slot*chargedDamage;
+       const start=spiderHP-threshold,end=start+(normal?1:chargedDamage);
+       const u=217+round(104*start/spiderHP),w=216+round(104*end/spiderHP)-u;
        R(u,14,w,10,b.hp>=threshold?(normal?gold:'#f54665'):'#413556');
        R(u,14,w,2,'#ffffff46')
      }
