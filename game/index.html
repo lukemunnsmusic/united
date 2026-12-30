@@ -12876,6 +12876,7 @@ const mine=(()=>{
    }
    function build(){
      seed=2002;world=new Uint8Array(plane*300);lights=[];loot=[];shards=[];drifts=[];rattleAt=0;
+     webTarget=null;webs=[36,60,84].map(makeWeb);
      veins=[24,64,101].map(z=>({z,hits:0}));
      for(let z=0;z<297;z++){
        const m=round(bend(z)),y=groundAt(z),span=bridge(z)||z>=105&&z<136;
@@ -12959,7 +12960,90 @@ const mine=(()=>{
      }
      say('WHAT THE...   WHERE AM I?',3.2);tone(250,.7,'triangle',.23,0,36)
    }
-   function dispose(){if(spider||recapLeft>0)cutBand();spider=null;world=screen=buffer=pixels=depth=lights=loot=veins=shards=drifts=stamp=null}
+   function dispose(){if(spider||recapLeft>0)cutBand();spider=webTarget=null;webs=[];world=screen=buffer=pixels=depth=lights=loot=veins=shards=drifts=stamp=null}
+   // Hang the silk from the timber frames, independently of the cave's random seed.
+   let webs=[],webTarget=null;
+   function makeWeb(z,id){
+     const centre=round(bend(z))+.5,half=bridge(z)?2.55:3.55;
+     const anchors=[],n=3+id;
+     for(let side=0;side<4;side++)for(let j=0;j<n;j++){
+       const t=2*(j+(j?(rand(z+side*n+j)-.5)*.44:0))/n-1;
+       const x=[t,1,-t,-1][side],y=[1,-t,-1,t][side];
+       anchors.push([centre+half*x,9+3*y])
+     }
+     return {web:true,z,id,anchors,x:bend(z-2.9)+.5,y:8.95+.12*sin(z),cut:-1}
+   }
+   function facingWeb(){
+     return webs.find(w=>w.cut<0&&w.z>pz&&w.z-pz<=4.25&&cos(yaw)>.48)
+   }
+   function cutWeb(){
+     webTarget.cut=time;
+     tone(980,.13,'noise',.105);
+     tone(670,.14,'triangle',.09,.015,155);
+     tone(1120,.09,'triangle',.045,.048,340)
+   }
+   function drawWeb(w,eye,horizon,sn,cs){
+     const dz=w.z-pz,age=w.cut<0?0:time-w.cut,tear=easeStage(age/.46);
+     const alpha=easeStage((17-dz)/6)*(1-easeStage((age-.15)/.44));
+     if(alpha<=0)return;
+     c.save();c.globalAlpha*=alpha;
+     // Clip each column against the same depth buffer as the rock, lamps and railings.
+     c.beginPath();
+     for(let i=0;i<width;i++){
+       const a=(2*i-271)/246,d=dz/(cs-sn*a);
+       if(d<=0||d>24)continue;
+       const top=max(0,floor((horizon+(eye-12)*246/d)/2));
+       const end=min(height,1+floor((horizon+(eye-6)*246/d)/2));
+       let start=-1;
+       for(let j=top;j<=end;j++){
+         if(j<end&&depth[j*width+i]+.035>=d){if(start<0)start=j}
+         else if(start>=0){c.rect(i*2,start*2,2,(j-start)*2);start=-1}
+       }
+     }
+     c.clip();
+     function point(x,y){
+       const k=246/max(.04,(x-px)*sn+dz*cs);
+       return [272+((x-px)*cs-dz*sn)*k,horizon+(eye-y)*k]
+     }
+     const hy=w.y+.035*sin(time*2+w.id),n=w.anchors.length;
+     function strand(i,f){
+       const [x,y]=w.anchors[i];
+       const t=f+(1-f)*tear*(.86+.14*rand(i+11));
+       return point(w.x+(x-w.x)*t,hy+(y-hy)*t)
+     }
+     const scale=clamp(5/dz,.48,1.95),rings=4+w.id;
+     c.beginPath();
+     for(let i=0;i<n;i++){
+       c.moveTo(...strand(i,0));c.lineTo(...strand(i,1));
+       for(let r=1;r<=rings;r++){
+         if((r===rings&&rand(i+w.z)<.34)||(tear>0&&rand(i*18+r)<tear))continue;
+         const f=(r-.37)/(rings+.24),j=(i+1)%n;
+         const radius=k=>f*(.93+.12*rand(k+30*w.z));
+         const a=strand(i,radius(i)),b=strand(j,radius(j));
+         const [x,y]=strand(i,0);
+         c.moveTo(...a);
+         c.quadraticCurveTo((a[0]+b[0])*.408+x*.184,(a[1]+b[1])*.408+y*.184,...b)
+       }
+     }
+     c.lineWidth=2.6*scale;c.strokeStyle='#2924469c';c.stroke();
+     c.lineWidth=1.18*scale;c.strokeStyle='#d3edffe0';c.stroke();
+     for(let i=0;i<n;i++){
+       const [x,y]=strand(i,.22+.59*rand(i+w.z));
+       const blink=sin(3*time+i*13+w.z);
+       if(blink>.91)star(x,y,round(2*scale),'#fffaff');
+       else R(round(x)-1,round(y)-1,2,2,'#ffffff')
+     }
+     if(w.cut>=0){
+       const [x,y]=point(w.x,hy);
+       if(age<.12)star(round(x),round(y),round(13*(1-age/.12)),'#fffaff');
+       for(let i=0;i<14;i++){
+         const a=i*2.4,r=(40+rand(i+33)*94)*scale*age;
+         const dx=cos(a)*r,dy=sin(a)*r+160*age*age;
+         R(round(x+dx),round(y+dy),i%3?2:4,2,'#e5faff')
+       }
+     }
+     c.restore()
+   }
    function facing(){
      return veins.find(g=>g.hits<3&&g.z-pz<4.7&&g.z>pz&&cos(yaw)>.48&&abs(px-24.5)<4)
    }
@@ -13879,6 +13963,8 @@ const mine=(()=>{
      if(hit>0)return;
      if(canTakeGuitar())return takeGuitar();
      hit=.31;tone(430,.16,'noise',.1);
+     webTarget=facingWeb();
+     if(webTarget)return;
      target=inReach();
      if(target)return;
      let g=facing();
@@ -13925,6 +14011,7 @@ const mine=(()=>{
      }
    }
    function pass(u,z){
+     if(z>pz&&webs.some(w=>w.cut<0&&pz<w.z&&z>w.z-2.55))return false;
      if(z<3||z>station||abs(u-round(bend(z))-.5)>(inVault(z)?10.9:bridge(floor(z))?2.05:3.15))return false;
      for(let a of [-.34,.34])for(let b of [-.34,.34])if(world[index(floor(u+a),7,floor(z+b))])return false;
      return true
@@ -13941,6 +14028,8 @@ const mine=(()=>{
        tickAt=(audio?.currentTime||0)+.72;
        recapLeft=0;keys.play=false;say('GOLDEN GUITAR!',1.55)
      }
+     if(webTarget&&webTarget.cut<0&&hit<=.18)cutWeb();
+     if(!hit)webTarget=null;
      if(target&&hit<=.18){popSuit(target);target=null}
      if(burst&&time-burst.t>1.12)burst=null;
      if(bonuses.length)bonuses=bonuses.filter(b=>time-b.t<1);
@@ -14199,6 +14288,10 @@ const mine=(()=>{
          label('SOUNDCHECK >',0,-4,1,cream);c.restore()
        }
        const visible=[];
+       for(const w of webs){
+         const dz=w.z-pz;
+         if(dz>.25&&dz<17&&(w.cut<0||time-w.cut<.6))visible.push([0,0,246/max(.25,(w.x-px)*sn+dz*cs),w])
+       }
        for(const p of guitarists){
          if(p.gone||abs(p.z-pz)>24)continue;
          const {d,across}=poseOf(p);
@@ -14245,6 +14338,7 @@ const mine=(()=>{
        }
        visible.sort((a,b)=>a[2]-b[2]);
        for(const [u,v,k,p,angle,growth=1] of visible){
+         if(p.web){drawWeb(p,eye,horizon,sn,cs);continue}
          if(p.prize){prizeGuitar(u,v,clamp(k*.021,.25,1.84));continue}
          if(p.tee){drawGuitarist(p,u,v,k);continue}
          if(angle!==undefined){pick(u,v,clamp(k*.036*p.scale,.29,3.45)*growth,p.col,false,angle);continue}
@@ -14260,7 +14354,7 @@ const mine=(()=>{
        // Square fist and a riveted pickaxe.
        const swing=sin(PI*hit/.31);
        const aim=target?poseOf(target):null;
-       const reach=spider?252:aim?272+246*aim.across/max(.5,aim.d):burst&&time-burst.t<.18?burst.x:0;
+       const reach=spider||webTarget?252:aim?272+246*aim.across/max(.5,aim.d):burst&&time-burst.t<.18?burst.x:0;
        c.save();c.translate(436+5*sin(steps)+(reach?clamp(reach-350,-260,115)*swing:0),268+(boarding?230*easeStage(boardTime/.42):0)+4*cos(steps)+2*sin(time*3));
        c.rotate(-.89*sin(PI*hit/.31)+.36);
        R(-11,-119,22,160,K);R(-8,-118,16,154,'#78402d');R(-6,-112,5,143,'#d58c50');
@@ -14399,13 +14493,13 @@ const mine=(()=>{
          box(322,9,89,20,K,'#ad765b',1);txt(mineScore()+' PTS',366,15,1,mineScore()<0?'#ff7383':gold,'center',1)
        }
        rewards();
-       const g=facing(),nearSuit=inReach();
-       const advice=nearSuit?'X / SWING':g?'HOLD X / MINE   '+g.hits+'/3':pz>134&&rich?'X / BOARD MINECART':canTakeGuitar()?'X / TAKE GOLDEN GUITAR':
+       const g=facing(),nearSuit=inReach(),web=facingWeb();
+       const advice=web?'X / CUT WEB':nearSuit?'X / SWING':g?'HOLD X / MINE   '+g.hits+'/3':pz>134&&rich?'X / BOARD MINECART':canTakeGuitar()?'X / TAKE GOLDEN GUITAR':
          pz>106&&pz<130&&abs(px-24.5)<2.5?'WALK INTO THE PICK PILES':
          cos(yaw)<.67?(sin(yaw)>0?'< TURN LEFT TO FACE THE TRACK':'TURN RIGHT TO FACE THE TRACK >'):coarse?'LEFT / RIGHT TO TURN    WALK    X / MINE':'ARROWS / MOVE AND TURN    X / MINE';
        const w=advice.length*7+25;
-       box(272-w/2,coarse?215:269,w,23,K,nearSuit||g||pz>134?gold:'#9976b5',1);
-       label(advice,272,coarse?223:277,1,nearSuit||g||pz>134?gold:cream);
+       box(272-w/2,coarse?215:269,w,23,K,web||nearSuit||g||pz>134?gold:'#9976b5',1);
+       label(advice,272,coarse?223:277,1,web||nearSuit||g||pz>134?gold:cream);
        if(!held)button(108,37,330,265,use)
      }
      if(left>0){let w=caption.length*7+28;box(272-w/2,46,w,23,K,aqua,1);label(caption,272,54,1,cream)}
