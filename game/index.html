@@ -13157,17 +13157,37 @@ const mine=(()=>{
    }
    function spill(){
      wall(0);R(0,216,W,90,'#29223c');c.save();c.translate(265,0);loadingDock();c.restore();
+     cart(265,216,true);
      // A soundhole shower, back in the normal pixel world.
-     let landing=clamp((trip-.14)/.59,0,1);
-     sprite(203,216-255*(1-landing**2),sel,1,0,landing<1,1,false,'arcade');
+     const shake=sin(trip*37)*max(0,1.6-trip);
+     if(trip<2.2){
+       c.save();c.translate(249+shake*4,73+shake*3-easeStage((trip-1.64)/.56)*156);
+       c.rotate(-.17+shake*.11);
+       // The last six 'cables' resolve into strings on the outside of the soundboard.
+       for(let i of [5,3,1,0]){
+         const col=[gold,'#b95a2c',null,cream,null,K][i];
+         oval(-47,0,59+i,55+i,col);oval(7,0,44+i,43+i,col);R(-50,-33-i,56,67+2*i,col)
+       }
+       for(let y=-32;y<=32;y+=4)R(-78,y,103,1,'#e7903966');
+       box(31,-13,166,26,'#452638',K,2);
+       for(let f=35;f<193;f+=13)R(f,-10,2,21,'#dcba8a');
+       box(190,-18,62,36,'#8d442d',K,3);
+       for(let f=202;f<249;f+=18)for(let d of [-1,1])box(f,d*18-4,9,8,cream,K,1);
+       oval(0,0,24,24,'#762c29');oval(0,0,21,21,cream);oval(0,0,19,19,K);
+       box(-67,-25,12,50,'#502532',K,2);R(-61,-16,2,32,cream);
+       for(let f=-8;f<10;f+=3)R(-60,f,295,1,f<0?'#eeac69':'#ffe8b5');
+       c.restore()
+     }
+     let landing=clamp((trip-.38)/.67,0,1);
+     if(trip>.38)sprite(249-46*landing,79+137*landing**2,sel,.33+.67*landing,0,landing<1,1,false,'arcade');
      const other=sel===2?0:2;
      sprite(332,216,other,1,0,false,-1,false,'arcade');
      for(let i=0;i<300;i++){
        const t=trip-rand(i+11)*1.26;if(t<0)continue;
-       const u=255+(rand(i+2)-.5)*min(1,t*1.5)*424;
-       pick(u,212-12*rand(i)-max(0,240-680*t*t)-max(0,1.4-t)*32*abs(sin(10*(t-.594))),.52,colors[i%5])
+       const u=249+(rand(i+2)-.5)*min(1,t*1.65)*424;
+       pick(u,212-12*rand(i)-max(0,137-470*t*t)-max(0,1.4-t)*32*abs(sin(10*(t-.54))),.52,colors[i%5])
      }
-     if(trip>1.95){
+     if(trip>2.26){
        box(210,91,243,49,K,'#f09060',2);label(band[other][0],332,99,1,band[other][4]);
        label('HAVE YOU GOT A PICK?',332,116,1,cream);R(330,139,5,5,'#f09060')
      }
@@ -13228,7 +13248,7 @@ const mine=(()=>{
    const u=round(200+min(45,pan*.31));
    sprite(u,216,sel,1,pan<229?age*11:0,false,-1,false,'arcade');
    if(leftSteps>=195){
-     box(161,235,222,26,K,gold,1);label('X / ENTER    RIGHT / RIDE',272,244,1,cream);
+     box(161,224,222,26,K,gold,1);label('X / ENTER    RIGHT / RIDE',272,233,1,cream);
      button(40,52,342,215,lost.enter)
    }
    button(401,78,143,170,retreat);label('RIDE >',463,154,1,gold)
@@ -13535,7 +13555,7 @@ const mine=(()=>{
   for(let i=0;i<22+depth*46;i++)R((rand(i)*1088+1088-px*.43%544)%544,268-(rand(i+1)*229+clock*12)%212,1,1,'#fff0b489');
   R(0,145,W,161,grad(145,306,['#0a082502','#100d2b63','#09061bec']))
  }
- function cart(u,v){
+ function cart(u,v,empty=false){
   c.save();c.translate(round(u),round(v));
   if(scene==='ride')c.rotate((track(x+12)-track(x-12))*.028);
   if(scene==='crash')c.rotate(-.25);
@@ -13544,14 +13564,14 @@ const mine=(()=>{
    oval(a,-6,6,6,K);oval(a,-6,4,4,'#afabb2');oval(a,-6,3,3,'#343345');
    R(a-1,-7,2,2,cream);R(a+sin(x/5)*3,-6+cos(x/5)*3,1,1,cream)
   }
-  const board=scene==='board',t=board?clamp(age/boardingTime,0,1):scene==='depot'?0:1,open=scene==='depot'?0:clamp(t*5,0,1);
+  const board=scene==='board',t=board?clamp(age/boardingTime,0,1):scene==='depot'?0:1,open=scene==='depot'||empty?0:clamp(t*5,0,1);
   if(open>0&&open<1){
    const lid=round(8*(1-open)+20*sin(PI*open));box(-34,-36-lid,68,lid,'#35364d','#b4c1d6',2)
   }
   if(scene==='depot'||board&&t<.95){
    const jump=clamp((t-.1)/.85,0,1);
    sprite(-65+63*jump,-14*jump-225*jump*(1-jump),sel,1,0,jump>0,1,false,'arcade')
-  }else{
+  }else if(!empty){
    c.save();c.beginPath();c.rect(-27,-70,54,39);c.clip();
    sprite(-2,duck?4:-14,sel,1,0,false,1,false,'arcade');c.restore()
   }
