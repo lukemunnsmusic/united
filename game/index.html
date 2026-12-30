@@ -12940,9 +12940,9 @@ const mine=(()=>{
      if(scene!=='depot'||!atShaft()||held)return;
      state('lost');phase='walk';px=24.5;pz=5;yaw=steps=hit=found=time=rideTime=trip=0;
      first=vault=false;rich=!!levelStats.goldPick;
-     stamp=document.createElement('canvas');stamp.width=40;stamp.height=52;
+     stamp=document.createElement('canvas');stamp.width=50;stamp.height=58;
      target=burst=null;bonuses=[];redAt=-1;chimeUntil=0;
-     for(const p of staff){p.gone=!!(levelStats.suitMask&(1<<p.id));p.tagAt=-1}
+     for(const p of guitarists){p.gone=!!(levelStats.suitMask&(1<<p.id));p.tagAt=-1}
      levelStats.pickIds??=new Set();
      found=levelStats.pickIds.size+Number(rich);
      screen=document.createElement('canvas');screen.width=width;screen.height=height;
@@ -12954,11 +12954,11 @@ const mine=(()=>{
      return veins.find(g=>g.hits<3&&g.z-pz<4.7&&g.z>pz&&cos(yaw)>.48&&abs(px-24.5)<4)
    }
    // Each encounter and pickup pays once for the current tour, even on re-entry.
-   const staff=[
-     {id:0,z:20,side:1,suit:'#52487f',trim:'#aa92d6',hair:'#4b2e48',hi:'#995a63'},
-     {id:1,z:44,side:-1,suit:'#37466c',trim:'#758dbe',hair:'#261f39',hi:'#69516a'},
-     {id:2,z:74,side:1,suit:'#226373',trim:'#50a8a8',hair:'#a34532',hi:'#f38e49'},
-     {id:3,z:97,side:-1,suit:'#804363',trim:'#c9767f',hair:'#47332d',hi:'#aa7854'}
+   const guitarists=[
+     {id:0,z:20,side:1,tee:'#803bad',body:'#f5f4ff',rim:'#939acf',hair:'#241d38',hi:'#795887'},
+     {id:1,z:44,side:-1,tee:'#25253d',body:'#ff415d',rim:'#952140',hair:'#191933',hi:'#51456e'},
+     {id:2,z:74,side:1,tee:'#33304b',body:'#52eed5',rim:'#2384aa',hair:'#ffcb50',hi:'#fff69f'},
+     {id:3,z:97,side:-1,tee:'#d4454e',body:'#ffae38',rim:'#a13c27',hair:'#b97639',hi:'#ffcc69'}
    ];
    let target=null,burst=null,bonuses=[],stamp;
    // The Paper Trail. D Dorian, 112 bpm, sixteen bars on the mine's Web Audio clock.
@@ -13026,7 +13026,7 @@ const mine=(()=>{
      }
    }
    function checkContact(){
-     for(const p of staff){
+     for(const p of guitarists){
        const bit=1<<p.id;
        if(p.gone||target===p||levelStats.tagMask&bit||abs(p.z-pz)>3)continue;
        const {x,z}=poseOf(p);
@@ -13066,7 +13066,7 @@ const mine=(()=>{
      return {x,z,d,across}
    }
    function inReach(){
-     for(const p of staff){
+     for(const p of guitarists){
        if(p.gone||abs(p.z-pz)>6)continue;
        const {x,z,d,across}=poseOf(p);
        if(d<=.2||abs(across)>d*.91||d*d+across*across>5.1**2)continue;
@@ -13087,16 +13087,15 @@ const mine=(()=>{
    function rewards(){
      if(burst){
        const {x,t,p}=burst,a=time-t;
-       const paper=[p.suit,p.trim,'#94edd4','#e0c18b','#fcfaf0',aqua];
+       const chips=[p.tee,p.body,'#94edd4','#e0c18b','#fcfaf0',aqua];
        if(a<.14)star(x,150,round(14-80*a),cream);
        for(let i=0;i<60;i++){
-         const page=i%6===0;
-         const u=x+(rand(i+84)-.5)*(58+a*370),v=154+(rand(i+7)-.5)*113-(60+rand(i)*240)*a+(page?294:518)*a*a;
-         if(page){
-           c.save();c.translate(u+12*sin(a*10+i),v);c.rotate(i+a*7);
-           box(-6,-8,13,17,'#fff6da',K,1);for(let j=-4;j<4;j+=3)R(-3,j,7,1,'#847383');c.restore()
+         const isPick=i%6===0;
+         const u=x+(rand(i+84)-.5)*(58+a*370),v=154+(rand(i+7)-.5)*113-(60+rand(i)*240)*a+(isPick?294:518)*a*a;
+         if(isPick){
+           pick(u+12*sin(a*10+i),v,1.04,colors[(i/6)%colors.length],false,i+a*7)
          }else{
-           const sz=round((1-a)*8);if(sz>0)R(u,v,sz,sz,paper[i%paper.length])
+           const sz=round((1-a)*8);if(sz>0)R(u,v,sz,sz,chips[i%chips.length])
          }
        }
      }
@@ -13106,85 +13105,120 @@ const mine=(()=>{
        label((b.value>0?'+':'')+b.value,b.x,round(b.y-42*easeStage(a)),2,b.value>0?gold:'#ff7383',1);c.restore()
      }
    }
-   // Tiny original pixel actors, with their own gait, expression and props.
-   function officeSprite(p){
-     const {id,suit,trim,hair,hi}=p;
-     const ink='#121226',shirt='#fff5de',skin=['#92d6bf','#9cc78b','#78c6b7','#a6d9ad'][id],shade='#458581';
-     const beat=time*4.3+id*2,step=sin(beat),bob=round(abs(step)*1.6);
-     const blink=sin(time*2.2+id)>.986;
-     oval(0,-1,10,2,'#100a2188');
+   // Keep the old tour score fields so existing runs and the leaderboard still agree.
+   function guitaristSprite(p){
+     const {id,tee,hair,hi,body,rim}=p;
+     const ink='#110e23',white='#fff7da',skin=['#90d995','#94e5b3','#b3e273','#8fdbad'][id],shade='#478875';
+     const beat=time*4.3+id*2,step=sin(beat),blink=sin(time*2.2+id)>.986;
+     const scream=id===0,emo=id===1,punk=id===2,grunge=id===3;
+     // Shuffling feet, skinny denim, wide shorts and battered trainers.
+     oval(0,-1,11,2,'#100a2188');
      for(let d of [-1,1]){
        const x=round(4*d+step*2*d),y=-3-round(max(0,d*step)*2);
-       line(d*3-2,-13,x-2,y,ink,6);line(d*3-1,-13,x-1,y,suit,4);
-       box(x-2,y-1,8,4,'#292439',ink,1);R(x+2,y,3,1,trim)
+       const jeans=grunge?'#4971a0':scream?'#bfc5dc':'#33304c';
+       line(d*3-2,-14,x-2,y,ink,6);line(d*3-1,-14,x-1,y,punk?skin:jeans,4);
+       if(punk){box(d*4-4,-14,9,8,'#8c4d42',ink,1);R(d*4-2,-10,5,1,'#d59254')}
+       else R(x-1,-7,3,1,grunge?skin:'#707594');
+       box(x-3,y,8,4,emo?'#cb304d':'#302b49',ink,1);R(x-2,y+2,7,1,white);R(x+2,y+1,2,1,white)
      }
-     c.translate(round(step),-bob);
-     box(-8,-26,16,16,suit,ink,1);R(-6,-25,12,1,trim);R(-7,-13,14,2,'#17122d72');
-     for(let j=0;j<8;j++){
-       const w=4-floor(j/2);
-       R(1-w,j-26,w*2,1,shirt);R(-w-1,j-26,1,1,trim);R(w+2,j-26,1,1,trim)
-     }
+     c.translate(round(step),-round(abs(step)*1.6));
+     if(grunge||scream)box(-12,-41,24,21,hair,ink,2);
+     box(-8,-26,16,15,tee,ink,1);
      for(let d of [-1,1]){
-       const u=d*9,v=-16+round(2*d*step);
-       line(5*d-2,-25,u-2,v,ink,6);line(5*d-1,-24,u-1,v,suit,4);
-       R(u-1,v+1,4,2,shirt);box(u-2,v+2,6,6,skin,ink,1)
-     }
-     if(id===1){
-       line(0,-24,round(4*step),-12,ink,4);line(1,-24,round(4*step)+1,-12,'#f88049',2);
-       const y=-11+round(2*step);
-       box(6,y-1,7,5,'#bd814c',ink,1);box(3,y+2,14,9,'#7e4839',ink,1);R(4,y+3,12,2,'#bd7944');R(9,y+5,2,2,gold);
-       R(-6,-20,5,6,shirt);R(-6,-20,5,2,'#39d4e9');R(-5,-17,3,2,shade)
-     }else if(id===0){
-       const x=6,y=-19+round(step);
-       for(let i=0;i<14;i++){let u=x+5+round(2*sin(i*.48+beat));R(u,y+6+i,5,1,i%3?'#fdf6db':'#a6989a')}
-       box(x-2,y,11,13,'#303249',ink,1);R(x,y+2,7,3,'#8effda');
-       for(let j=0;j<9;j++)R(x+j%3*2,y+6+floor(j/3)*2,1,1,j===8?'#ff8833':shirt)
-     }else if(id===2){
-       for(let j=0;j<3;j++){
-         const x=2+round(sin(beat+j)),y=-14-j*4;
-         box(x,y,15,5,j===1?'#f2a544':'#cc7543',ink,1);R(x+3,y+1,10,2,shirt)
+       const x=d<0?-11:6;
+       box(x,-24,7,9,punk?skin:tee,ink,1);
+       if(grunge){
+         for(let i=0;i<3;i++)R(x+1,-23+3*i,5,1,'#69223b');
+         R(x+3,-23,1,7,ink);R(d*5,-25,2,10,'#841e3b')
        }
-       box(-14,-18,9,9,shirt,ink,1);R(-13,-15,7,3,'#b85639');R(-14,-19,9,2,ink)
-     }else{
-       // Compliance officer with a red pen and an oversized checklist.
-       const y=-22+round(step);
-       R(0,-24,3,9,'#62d8dd');R(-5,-20,4,2,shirt);
-       box(2,y,15,18,'#b37a42',ink,1);R(4,y+2,11,14,'#fff9d6');
-       box(6,y-1,7,4,'#91aabe',ink,1);R(8,y,3,1,shirt);
-       for(let j=0;j<3;j++){
-         const row=y+4+4*j;
-         R(5,row,3,3,'#727792');R(6,row+1,1,1,shirt);R(9,row+1,5-j%2,1,'#626581');
-         if(j<2){R(5,row+1,1,1,'#df393e');R(6,row+2,1,1,'#df393e');R(7,row,1,2,'#df393e')}
+     }
+     if(grunge){
+       R(-2,-25,5,11,'#e0c5a4');
+       for(let j=0;j<2;j++){R(-8,-23+j*4,6,2,'#722438');R(3,-23+j*4,6,2,'#722438')}
+       R(-5,-25,1,9,'#f57052')
+     }
+     if(emo){
+       R(-4,-25,9,2,white);R(0,-24,2,8,'#eb2144');R(-1,-20,4,5,'#ff3850')
+     }else if(!grunge){
+       R(-2,-23,5,4,white);R(-1,-19,3,1,white);R(-1,-22,1,2,ink);R(1,-22,1,2,ink)
+     }
+     line(5,-25,-4,-14,ink,3);line(5,-25,-4,-14,'#756384');
+     R(-7,-14,14,2,ink);for(let j=-6;j<7;j+=3)R(j,-14,1,1,white);
+     // The neck bobs with the fretting hand. The other hand strums.
+     const rise=round(1.5*sin(beat*.5)),tip=-25+rise;
+     line(-3,-16,17,tip,ink,5);line(-3,-15,17,tip+1,'#8a5643',3);
+     line(-3,-14,18,tip+2,'#ffda90');
+     for(let i=0;i<5;i++)R(i*3,-15+round((tip+16)*(i*3+3)/20),1,3,'#d3bdab');
+     box(16,tip-1,7,6,punk?body:'#eda657',ink,1);
+     for(let i=17;i<=21;i+=2)R(i,tip-2,1,2,white);
+     if(scream){
+       // Angular twin points.
+       for(let j=0;j<14;j++){
+         const x=-9-abs(j-7),span=10;
+         R(x,-21+j,span+2,1,ink);R(x+1,-21+j,span,1,rim);
+         R(x+2,-21+j,span-2,1,body)
        }
-       line(-10,y+10,-4,y+2,ink,3);line(-10,y+10,-4,y+2,'#ff574c',1);R(-4,y+1,2,2,shirt)
-     }
-     c.translate(1,0);
-     if(id===0){box(-10,-46,12,10,hair,ink,2);R(-7,-45,6,2,hi);R(-8,-39,10,2,gold)}
-     if(id===2)box(-12,-40,22,18,hair,ink,2);
-     box(-10,-40,20,16,shade,ink,1);R(-5,-38,14,12,skin);R(-5,-38,14,1,'#edffc780');
-     box(-11,-33,5,6,skin,ink,1);
-     if(id===3){
-       for(let j=-8;j<=7;j+=4){oval(j,-40,4,4,ink);oval(j,-40,3,3,hair);R(j-1,-42,2,1,hi)}
      }else{
-       box(-10,-42,20,6,hair,ink,1);R(-8,-41,12,1,hi);
-       if(id===1){box(-5,-45,13,6,hair,ink,1);R(-2,-44,9,1,hi)}
-       if(id===2){R(-11,-39,5,14,hair);R(-10,-38,1,10,hi);R(-6,-38,7,3,hair)}
+       oval(-9,-13,8,7,ink);oval(-9,-13,7,6,rim);oval(-9,-14,6,5,body);
+       box(-8,-19,9,10,rim,ink,1);R(-10,-17,10,7,body);
+       if(!grunge){R(-6,-21,9,3,ink);R(-6,-20,8,2,body);R(-5,-18,5,2,body)}
+       R(-6,-16,5,5,emo?white:ink);R(-11,-10,2,1,white);R(-9,-9,1,1,white)
      }
-     R(-9,-37,3,5,hair);
+     R(-9,-16,2,5,ink);R(-4,-17,2,5,ink);line(-10,-13,0,-15,'#aaaec1');
+     const strum=round(2*sin(beat*2));
+     R(-13,-19+strum,4,3,ink);R(-13,-18+strum,4,1,white);
+     box(-13,-16+strum,6,5,skin,ink,1);R(-8,-14+strum,2,1,gold);
+     box(8,-20+rise,6,6,skin,ink,1);R(10,-19+rise,1,3,shade);
+     // Slouch, uneven eyelids, missing teeth and four different haircuts.
+     c.translate(1,round(sin(beat*.5))-1);
+     box(-10,-41,20,16,shade,ink,1);R(-7,-39,16,12,skin);
+     box(-12,-34,5,7,skin,ink,1);
+     if(!grunge)oval(-10,-29,2,2,ink);
      for(let j=0;j<2;j++){
-       const x=-5+j*8,y=-34+j;
-       if(id===0||id===1)box(x-1,y-1,8,7,'#c3e2d8',ink,1);
-       R(x,y,5,4,shirt);R(x+2,y+1,2,3,ink);R(x,y,5,1,shade);
-       if(blink)R(x,y,5,4,skin);
-       R(x,y+(blink?2:-2),5,1,ink)
+       const x=-6+j*8,y=-35+j;
+       box(x-1,y-1,8,6,ink,ink,1);
+       if(!blink){R(x,y,6,4,white);R(x+1+j*2,y+1,2,3,ink);R(x,y,6,1,shade)}
+       else R(x,y+1,6,1,shade)
      }
-     R(-1,-27,6,2,ink);R(0,-27,2,1,shirt);R(4,-27,1,1,shirt);
-     if(id===3){R(-5,-28,11,2,hair);R(-3,-29,7,1,hi)}
-     if(id===0||id===2)R(-9,-28,2,3,gold)
+     R(-2,-28,7,2,ink);R(-1,-28,2,1,white);R(3,-27,1,1,white);
+     box(-11,-43,21,7,hair,ink,1);
+     if(punk){
+       for(const [x,h,tilt] of [[-10,6,-4],[-6,8,-3],[-2,9,1],[2,7,4],[6,5,5]]){
+         for(let j=0;j<h;j++){
+           const left=x+round(j*tilt/h),w=5-floor(5*j/h);
+           R(left-1,-41-j,w+2,1,ink);R(left,-41-j,w,1,hair);
+           R(left,-41-j,1,1,hi)
+         }
+       }
+       R(-10,-39,3,5,hair);R(-8,-41,10,2,hi);R(5,-40,4,2,hi)
+     }else if(grunge){
+       for(let d of [-1,1]){
+         const x=d<0?-12:8;
+         R(x,-40,5,17,hair);R(x+1,-39,1,14,hi);R(x+4,-32,1,11,'#894730');
+         line(0,-43,x+1,-38,hair,3);line(1,-42,x+2,-38,hi)
+       }
+       R(-6,-40,6,2,hi);R(0,-42,1,5,'#713e34');R(-4,-27,1,1,shade);R(6,-28,1,1,shade)
+     }else{
+       if(scream){
+         for(const [x,y] of [[-16,-43],[-11,-47],[-6,-45],[0,-48],[6,-45],[10,-41]]){
+           line(x,y,round(x*.55),-39,hair,5);line(x,y+1,round(x*.55),-40,hi)
+         }
+         R(-12,-39,3,11,hair);R(-14,-38,3,6,hair);R(9,-40,3,12,hair);
+         line(6,-43,10,-38,'#fce998',2);line(9,-43,12,-40,white)
+       }else{
+         box(-9,-45,14,6,hair,ink,1);R(-5,-44,8,1,hi);
+         R(-10,-40,3,7,hair);R(8,-39,2,9,hair)
+       }
+       for(let j=0;j<12;j++){
+         const x=-9-floor(j/5),w=14-j;
+         R(x,-40+j,w,1,hair);if(j<7)R(x+w-4,-40+j,2,1,scream?'#fff0ae':hi)
+       }
+     }
    }
-   function drawSuit(p,u,v,k){
+
+   function drawGuitarist(p,u,v,k){
      // Mask the sprite against the ray-cast geometry, even across the bridges.
-     const d=246/k,s=k*.081,x=round(u-20*s),y=round(v-49*s),w=round(40*s),h=round(52*s);
+     const d=246/k,s=k*.081,x=round(u-25*s),y=round(v-55*s),w=round(50*s),h=round(58*s);
      if(x+w<=0||x>=W||y>=H||y+h<=0||d<=1.1)return;
      c.save();c.beginPath();
      let shown=false;
@@ -13198,8 +13232,8 @@ const mine=(()=>{
      }
      if(shown){
        c.clip();
-       const prev=c;c=stamp.getContext('2d');c.clearRect(0,0,40,52);c.save();
-       c.translate(20,49);c.scale(-p.side,1);officeSprite(p);c.restore();c=prev;
+       const prev=c;c=stamp.getContext('2d');c.clearRect(0,0,50,58);c.save();
+       c.translate(25,55);c.scale(-p.side,1);guitaristSprite(p);c.restore();c=prev;
        c.globalAlpha=easeStage((23-d)/12)*easeStage((d-1.1)/1.6);
        c.imageSmoothingEnabled=false;c.drawImage(stamp,x,y,w,h)
      }
@@ -13525,7 +13559,7 @@ const mine=(()=>{
          label('SOUNDCHECK >',0,-4,1,cream);c.restore()
        }
        const visible=[];
-       for(const p of staff){
+       for(const p of guitarists){
          if(p.gone||abs(p.z-pz)>24)continue;
          const {d,across}=poseOf(p);
          if(d>1.1&&d<23)visible.push([272+246*across/d,horizon+(eye-6)*246/d,246/d,p])
@@ -13567,7 +13601,7 @@ const mine=(()=>{
        }
        visible.sort((a,b)=>a[2]-b[2]);
        for(const [u,v,k,p,angle,growth=1] of visible){
-         if(p.suit){drawSuit(p,u,v,k);continue}
+         if(p.tee){drawGuitarist(p,u,v,k);continue}
          if(angle!==undefined){pick(u,v,clamp(k*.036*p.scale,.29,3.45)*growth,p.col,false,angle);continue}
          glow(u,v,min(64,k*1.4),p.col+'72');
          pick(u,v,clamp(k*(p.special?.103:.073),.48,4.3),p.col,p.special);
