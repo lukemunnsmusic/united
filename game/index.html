@@ -13251,6 +13251,8 @@ const mine=(()=>{
    // Incoming shots converge on the axe. Webs lock on at launch and can be sidestepped.
    const arenaZ=112.6,dropZ=117,volley=3.4,catchY=178;
    let spider,webEnd=0;
+   const regularHits=10,chargedHits=6,chargedDamage=2;
+   const phaseTwoHP=chargedHits*chargedDamage,spiderHP=regularHits+phaseTwoHP;
    function encounterSpider(retry=false){
      const piles=[[],[]];
      // Sample actual surface picks in the two existing heaps, without reseeding or moving them.
@@ -13261,7 +13263,7 @@ const mine=(()=>{
      }
      cutBand();beat=tickAt=0;webEnd=0;redAt=-1;
      if(retry){clearKeys();px=24.5;yaw=0}
-     spider={retry,age:retry?introEnd-3:0,life:fullLife,hp:11,failed:false,hurt:-1,clatter:.19,roared:retry,round:0,cycle:0,clock:0,launched:0,webbed:false,spent:true,shots:[],piles,
+     spider={retry,age:retry?introEnd-3:0,life:fullLife,hp:spiderHP,failed:false,hurt:-1,clatter:.19,roared:retry,round:0,cycle:0,clock:0,launched:0,webbed:false,spent:true,shots:[],piles,
        flash:-1,swat:-1,defeat:-1,boom:false,offset:px-24.5,turn:Math.atan2(sin(yaw),cos(yaw))};
      left=hit=0;target=null;keys.play=false;
      if(!retry){tone(165,.72,'triangle',.21,0,55);tone(925,.4,'noise',.065)}
@@ -13319,7 +13321,7 @@ const mine=(()=>{
      const pose=swingPose(b),charged=kind==='charged',web=kind==='web';
      const side=b.cycle%2?-1:1;
      const life=web?1.13:charged?1.22:1.48;
-     const shot={kind,damage:web?0:charged?2:1,x:pose.x+(web?0:charged?73:side*29),y:pose.y+(web?22:charged?12:34),
+     const shot={kind,damage:web?0:charged?chargedDamage:1,x:pose.x+(web?0:charged?73:side*29),y:pose.y+(web?22:charged?12:34),
        aim:px,life,age:0,col:colors[(index+b.cycle*3)%colors.length],spin:index*2};
      if(kind==='pick'){
        // Form a straight volley from the throw point even as the spider swings past.
@@ -13353,9 +13355,9 @@ const mine=(()=>{
    function spiderHit(b,q){
      b.hp-=q.damage;b.flash=b.age;
      tone(182,.24,'triangle',.31,0,46);tone(600,.14,'noise',.105);
-     if(b.hp!==6&&b.hp!==0)return;
+     if(b.hp!==phaseTwoHP&&b.hp!==0)return;
      b.shots.length=0;
-     if(b.hp===6){
+     if(b.hp===phaseTwoHP){
        b.startArc=.56*sin((b.clock-.16)*PI/volley);
        hit=0;keys.play=false;b.spent=true;screech(true);
        b.round=1;b.launched=0;b.webbed=false;b.cycle=0;b.clock=0;
@@ -13697,7 +13699,7 @@ const mine=(()=>{
      }
      for(const q of b.shots)drawShot(b,q);
      if(b.age-b.flash<.54&&t===0&&b.hp>0){
-       label(b.round&&b.hp<6?'-2':'-1',pose.x,round(pose.y+80-32*(b.age-b.flash)),2,cream,1)
+       label(b.hp<phaseTwoHP?'-'+chargedDamage:'-1',pose.x,round(pose.y+80-32*(b.age-b.flash)),2,cream,1)
      }
      if(b.age-b.swat<.19)star(272,catchY,round(26*(1-(b.age-b.swat)/.19)),cream)
    }
@@ -13745,12 +13747,14 @@ const mine=(()=>{
    }
    function spiderHUD(){
      const b=spider,hot=b.round,lit=hot?'#ff657c':gold;
-     // The five yellow pips each take one hit. Each red segment takes two damage.
+     // Each pip is one return. Wider red pips represent the charged picks.
      box(124,7,330,24,K,lit,1);
      label('PICK SPIDER',172,15,1,cream);
-     for(let i=0;i<8;i++){
-       const w=i<5?8:16,u=i<5?217+i*10:267+(i-5)*18;
-       R(u,14,w,10,b.hp>(i<5?10-i:2*(7-i))?(i<5?gold:'#f54665'):'#413556');
+     for(let i=0;i<regularHits+chargedHits;i++){
+       const normal=i<regularHits,slot=normal?i:i-regularHits;
+       const w=normal?4:8,u=normal?217+slot*5:267+slot*9;
+       const threshold=normal?spiderHP-i:phaseTwoHP-slot*chargedDamage;
+       R(u,14,w,10,b.hp>=threshold?(normal?gold:'#f54665'):'#413556');
        R(u,14,w,2,'#ffffff46')
      }
      R(323,11,1,16,'#675b81');
