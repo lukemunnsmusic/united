@@ -80,6 +80,9 @@ function advance(r,b,now) {
   const {ableTV=0,ableTape=0,pizza=0}=b;
   if(![ableTV,ableTape,pizza].every(n=>valid(n,i===1?1:0)))return false;
   // Optional backstage railway. Each pickup and the piano reward count once per tour.
+  const {minePicks=0,goldPick=0,mineSuits=0}=b;
+  if(!valid(minePicks,i===2?14:0)||!valid(goldPick,i===2?1:0)||!valid(mineSuits,i===2?4:0))return false;
+  const minePoints=minePicks*50+goldPick*500+mineSuits*250;
   const {cartNotes=0,goldenNote=0}=b;
   if(!valid(cartNotes,i===2?(b.storeGear===undefined?46:53):0)||!valid(goldenNote,i===2?1:0))return false;
   // Batteries, gaffer, microphones, cassettes, tambourines and master reel.
@@ -100,7 +103,7 @@ function advance(r,b,now) {
   const minimum=[8500,10500,35500][i]+(b.bonus+b.cinema+peak)/5;
   if(now-r.at<minimum) return false;
   const base=r.points+notes*10+fans*250+press*150+imps*200+cymbals*100+hearts*50+
-    cartNotes*50+storePoints+goldenNote*5000+roomPoints+solo*3000+ride*500+globe*4000+goldHeart*5000+signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
+    cartNotes*50+storePoints+minePoints+goldenNote*5000+roomPoints+solo*3000+ride*500+globe*4000+goldHeart*5000+signOff*250+comboPoints+500+500+b.hp*100+b.bonus+b.cinema+peak+(i===2?2000:0);
   if(!valid(b.points,base+250*milestones,base) || (b.points-base)%250!==0) return false;
   Object.assign(r,{at:now,stage:i+1,points:b.points,notes:r.notes+notes});
   return true;
