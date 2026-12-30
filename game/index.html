@@ -10028,7 +10028,7 @@ function reportLevel(){
   pizza:stage===1&&levelStats.pizza?1:0,
   globe:stage===1&&levelStats.globe?1:0,
   minePicks:stage===2?levelStats.pickIds?.size||0:0,goldPick:stage===2&&levelStats.goldPick?1:0,
-  mineSuits:stage===2?levelStats.mineSuits||0:0,
+  mineSuits:stage===2?levelStats.mineSuits||0:0,mineLoss:stage===2?levelStats.mineLoss||0:0,
   storeGear:stage===2?levelStats.storeGear:undefined,
   cartNotes:stage===2?levelStats.cartNotes||0:0,goldenNote:stage===2&&levelStats.goldenNote?1:0,
 goldHeart:stage===2&&levelStats.goldHeart?1:0,
@@ -12765,7 +12765,7 @@ const mine=(()=>{
  let scene='',age=0,held=false,x=0,j=0,duck=false,upper=false,cpX=0,walk=0,dir=1,run=0,page=-1,award=0,
      tickAt=0,beat=0,miss='',spark=[],aim=null;
  const points=()=>values.reduce((sum,value,i)=>sum+value*(i?levelStats.storeGear?.[i-1]||0:levelStats.cartNotes||0),0)+(levelStats.goldenNote?5000:0)+mineScore();
- const mineScore=()=>50*(levelStats.pickIds?.size||0)+(levelStats.goldPick?500:0)+250*(levelStats.mineSuits||0);
+ const mineScore=()=>50*(levelStats.pickIds?.size||0)+(levelStats.goldPick?500:0)+250*(levelStats.mineSuits||0)-(levelStats.mineLoss||0);
  const near=()=>mode==='play'&&stage===2&&dock?.open&&!arena&&!loss&&!tally&&hero.ground&&hero.y===ground&&abs(hero.x-door)<42;
  const atFork=()=>x>=fork-245&&x<fork;
  const liftDuration=3.75,floorTime=.76;
@@ -12941,8 +12941,8 @@ const mine=(()=>{
      state('lost');phase='walk';px=24.5;pz=5;yaw=steps=hit=found=time=rideTime=trip=0;
      first=vault=false;rich=!!levelStats.goldPick;
      stamp=document.createElement('canvas');stamp.width=40;stamp.height=52;
-     target=burst=null;bonuses=[];
-     for(const p of staff)p.gone=!!(levelStats.suitMask&(1<<p.id));
+     target=burst=null;bonuses=[];redAt=-1;chimeUntil=0;
+     for(const p of staff){p.gone=!!(levelStats.suitMask&(1<<p.id));p.tagAt=-1}
      levelStats.pickIds??=new Set();
      found=levelStats.pickIds.size+Number(rich);
      screen=document.createElement('canvas');screen.width=width;screen.height=height;
@@ -12955,23 +12955,102 @@ const mine=(()=>{
    }
    // Each encounter and pickup pays once for the current tour, even on re-entry.
    const staff=[
-     {id:0,z:19,side:1,suit:'#52487f',trim:'#aa92d6',hair:'#4b2e48',hi:'#995a63'},
+     {id:0,z:20,side:1,suit:'#52487f',trim:'#aa92d6',hair:'#4b2e48',hi:'#995a63'},
      {id:1,z:44,side:-1,suit:'#37466c',trim:'#758dbe',hair:'#261f39',hi:'#69516a'},
      {id:2,z:74,side:1,suit:'#226373',trim:'#50a8a8',hair:'#a34532',hi:'#f38e49'},
      {id:3,z:97,side:-1,suit:'#804363',trim:'#c9767f',hair:'#47332d',hi:'#aa7854'}
    ];
    let target=null,burst=null,bonuses=[],stamp;
+   // The Paper Trail. D Dorian, 112 bpm, sixteen bars on the mine's Web Audio clock.
+   // Each line is a bar of eighths, with a little swing on the offbeat.
+   const caveRoots=[38,38,31,33,38,36,31,33,34,36,38,38,31,36,33,33];
+   const caveLead=[
+     [0,69,0,72,0,0,64,65], [0,62,0,0,69,0,67,0],
+     [0,71,0,74,0,69,0,67], [64,0,0,0,0,0,0,0],
+     [0,69,0,72,0,0,76,77], [0,76,0,72,67,0,0,0],
+     [71,0,0,69,0,67,0,62], [0,64,0,0,0,0,0,0],
+     [65,0,69,0,0,72,0,69], [67,0,64,0,0,0,62,64],
+     [65,0,0,69,0,74,0,0], [0,0,72,0,0,69,0,65],
+     [0,67,0,71,0,74,0,76], [0,72,0,0,67,0,64,0],
+     [0,69,0,64,0,0,62,60], [0,61,0,0,0,0,0,0]
+   ];
+   function caveMusic(){
+     if(!audio||!sound||phase==='spill'||phase==='cart'&&rideTime>=8)return;
+     const now=audio.currentTime,unit=30/112;
+     if(!tickAt)tickAt=now+max(0,.68-time);
+     if(tickAt<now)tickAt=now;
+     while(tickAt<now+.08){
+       const i=beat%8,bar=floor(beat/8)%16,root=caveRoots[bar],note=caveLead[bar][i];
+       const s=tickAt-now+(i%2?.026:0),gain=phase==='cart'?clamp((8-rideTime)/3,0,1):1;
+       const v=gain*(time<chimeUntil?.49:1),breakBar=bar===15&&i>=3;
+       // Short rubbery bass and a hollow woodblock backbeat.
+       if(!breakBar&&(i===0||i===3||i===5||i===6&&bar%2)){
+         const f=hz(root+(i===3?12:i===5?7:0));
+         tone(f,i===0?.69:.38,'triangle',.225*v,s);
+         tone(2*f,.14,'sine',.086*v,s)
+       }
+       if(!breakBar&&(i===0||i===5))tone(124,.24,'sine',.29*v,s,43);
+       if(i===2||i===6||breakBar&&i===7){
+         tone(i===2?425:354,.104,'triangle',.115*v,s,195);
+         tone(2300,.093,'noise',.055*v,s)
+       }
+       if(i%2&&!breakBar)tone(6300,i===7?.12:.055,'noise',.032*v,s);
+       // Syncopated organ stabs under the second half of the melody.
+       if(bar>=8&&!breakBar&&(i===1||i===4)){
+         const third=root===38||root===33&&bar!==15?3:4;
+         for(const n of [root+12+third,root+19])tone(hz(n),.28,'square',.022*v,s)
+       }
+       if(note){
+         const f=hz(note);
+         tone(f,.52,'triangle',.119*v,s);tone(2.005*f,.17,'sine',.048*v,s);
+         tone(f,.58,'sine',.04*v,s+unit*1.5)
+       }
+       beat++;tickAt+=unit
+     }
+   }
+   let chimeUntil=0,redAt=-1;
    function pluck(special){
-     // Plectrum click, pitched string with fast-decaying upper partials, short room reflection.
-     const f=special?659.26:493.88,tail=special?1.2:.75;
-     tone(3200,.036,'noise',.072);
-     tone(f*1.033,.08,'triangle',.1,0,f);
-     tone(f,tail,'sine',.24,.004);
-     tone(2.003*f,tail*.64,'sine',.153);
-     tone(3.007*f,tail*.43,'sine',.084);
-     tone(5.015*f,.16,'sine',.042);
-     tone(f,tail*.73,'sine',.059,.085);
-     if(special){tone(2*f,.84,'sine',.13,.083);tone(3*f,.66,'sine',.07,.153)}
+     // Two quick pulse notes a tritone apart, then a high, ringing resolution.
+     chimeUntil=time+.42;
+     const root=special?81:74;
+     for(const [offset,s,d] of [[0,0,.19],[6,.072,.125],[7,.144,special?.95:.69]]){
+       const f=hz(root+offset),ring=offset===7;
+       tone(f,d,'sine',ring?.238:.185,s);
+       tone(f,ring?.38:.155,'square',ring?.078:.094,s);
+       tone(2*f,ring?.45:.105,'triangle',ring?.14:.075,s);
+       if(ring){
+         tone(3.007*f,.22,'sine',.058,s);
+         tone(2*f,.34,'sine',.061,s+.066);
+         if(special)tone(2*f,.53,'triangle',.096,s+.14)
+       }
+     }
+   }
+   function checkContact(){
+     for(const p of staff){
+       const bit=1<<p.id;
+       if(p.gone||target===p||levelStats.tagMask&bit||abs(p.z-pz)>3)continue;
+       const {x,z}=poseOf(p);
+       if(((x-px)/1.58)**2+((z-pz)/2.41)**2>1)continue;
+       // Step aside after a single tag. The player can still swing back.
+       levelStats.tagMask=(levelStats.tagMask||0)|bit;
+       p.tagAt=redAt=time;
+       if(caption==='GUITAR PICK +1')left=0;
+       const cost=min(100,score);
+       levelStats.mineLoss=(levelStats.mineLoss||0)+cost;
+       if(cost)mineBonus(-cost,272,170);
+       tone(247,.16,'square',.1,0,115);tone(138,.29,'triangle',.27,.08,56)
+     }
+   }
+   function contactFlash(){
+     const fade=1-(time-redAt)/.46;
+     if(fade<=0)return;
+     c.save();c.globalAlpha=fade*fade;
+     R(0,0,W,H,'rgba(255,5,33,.36)');
+     for(let j=0;j<5;j++){
+       c.strokeStyle='rgba(255,26,50,'+(.92-.18*j)+')';c.lineWidth=6;
+       c.strokeRect(j*6,j*6,W-12*j,H-12*j)
+     }
+     c.restore()
    }
    function mineBonus(value,x,y){
      score+=value;bonuses.push({value,x,y,t:time})
@@ -12979,7 +13058,9 @@ const mine=(()=>{
    function poseOf(p){
      const t=time*1.55+p.id*2,z=p.z+.53*sin(t);
      const mid=bend(z)+.5,side=p.side;
-     const spread=1.25+.34*sin(t*.61)+.62*easeStage((4-abs(pz-z))/2.8);
+     const reach=easeStage((5-abs(pz-z))/2.7);
+     const aside=levelStats.tagMask&(1<<p.id)?easeStage((time-p.tagAt)/.46):0;
+     const spread=(1.25+.32*sin(t*.61))*(1-reach)+reach*(.28+aside*1.74);
      const x=mid+side*spread,dx=x-px,dz=z-pz;
      const d=dx*sin(yaw)+dz*cos(yaw),across=dx*cos(yaw)-dz*sin(yaw);
      return {x,z,d,across}
@@ -13022,7 +13103,7 @@ const mine=(()=>{
      for(const b of bonuses){
        const a=time-b.t;
        c.save();c.globalAlpha=1-easeStage((a-.64)/.34);
-       label('+'+b.value,b.x,round(b.y-42*easeStage(a)),2,gold,1);c.restore()
+       label((b.value>0?'+':'')+b.value,b.x,round(b.y-42*easeStage(a)),2,b.value>0?gold:'#ff7383',1);c.restore()
      }
    }
    // Tiny original pixel actors, with their own gait, expression and props.
@@ -13065,8 +13146,17 @@ const mine=(()=>{
        }
        box(-14,-18,9,9,shirt,ink,1);R(-13,-15,7,3,'#b85639');R(-14,-19,9,2,ink)
      }else{
-       R(0,-20,5,1,gold);R(2,-21,1,5,gold);
-       box(4,-20,11,13,'#442b32',ink,1);R(5,-19,1,11,'#ab6842');R(8,-15,5,1,gold);R(10,-17,1,6,gold);R(6,-9,8,1,shirt)
+       // Compliance officer with a red pen and an oversized checklist.
+       const y=-22+round(step);
+       R(0,-24,3,9,'#62d8dd');R(-5,-20,4,2,shirt);
+       box(2,y,15,18,'#b37a42',ink,1);R(4,y+2,11,14,'#fff9d6');
+       box(6,y-1,7,4,'#91aabe',ink,1);R(8,y,3,1,shirt);
+       for(let j=0;j<3;j++){
+         const row=y+4+4*j;
+         R(5,row,3,3,'#727792');R(6,row+1,1,1,shirt);R(9,row+1,5-j%2,1,'#626581');
+         if(j<2){R(5,row+1,1,1,'#df393e');R(6,row+2,1,1,'#df393e');R(7,row,1,2,'#df393e')}
+       }
+       line(-10,y+10,-4,y+2,ink,3);line(-10,y+10,-4,y+2,'#ff574c',1);R(-4,y+1,2,2,shirt)
      }
      c.translate(1,0);
      if(id===0){box(-10,-46,12,10,hair,ink,2);R(-7,-45,6,2,hi);R(-8,-39,10,2,gold)}
@@ -13089,7 +13179,7 @@ const mine=(()=>{
        R(x,y+(blink?2:-2),5,1,ink)
      }
      R(-1,-27,6,2,ink);R(0,-27,2,1,shirt);R(4,-27,1,1,shirt);
-     if(id===3){box(-10,-34,5,7,'#49546a',ink,1);line(-7,-28,-2,-26,ink);R(-3,-27,3,3,ink)}
+     if(id===3){R(-5,-28,11,2,hair);R(-3,-29,7,1,hi)}
      if(id===0||id===2)R(-9,-28,2,3,gold)
    }
    function drawSuit(p,u,v,k){
@@ -13183,7 +13273,7 @@ const mine=(()=>{
      dispose();state('depot')
    }
    function tickLost(dt){
-     time+=dt;left-=dt;hit=max(0,hit-dt);
+     time+=dt;left-=dt;hit=max(0,hit-dt);caveMusic();
      if(target&&hit<=.18){popSuit(target);target=null}
      if(burst&&time-burst.t>1.12)burst=null;
      if(bonuses.length)bonuses=bonuses.filter(b=>time-b.t<1);
@@ -13235,6 +13325,7 @@ const mine=(()=>{
      if(bridge(floor(pz))&&floor(time*2)!==floor((time-dt)*2))tone(390,.78,'noise',.023);
      if(floor(time/7)!==floor((time-dt)/7)){tone(115,1.9,'sine',.12,0,104);tone(800,.18,'sine',.033,.37,560)}
      for(const p of loot)if(!p.got&&abs(p.u-px)<(p.special?3.7:2.25)&&abs(p.z-pz)<1.3)take(p);
+     checkContact();
      if(!vault&&pz>101){vault=true;say("SO THAT'S WHERE THEY ALL GO!",4.2)}
      if(!rich&&pz>133&&abs(px-24.5)<3.4)take(loot[loot.length-1]);
    }
@@ -13610,8 +13701,9 @@ const mine=(()=>{
      if(phase==='walk'){
        box(226,9,92,20,K,'#ab87b9',1);pick(240,19,.83,rich?gold:aqua);
        txt('PICKS '+found,279,15,1,cream,'center',1);
-       if(mineScore()){
-         box(322,9,89,20,K,'#ad765b',1);txt(mineScore()+' PTS',366,15,1,gold,'center',1)
+       contactFlash();
+       if(mineScore()||levelStats.mineLoss){
+         box(322,9,89,20,K,'#ad765b',1);txt(mineScore()+' PTS',366,15,1,mineScore()<0?'#ff7383':gold,'center',1)
        }
        rewards();
        const g=facing(),nearSuit=inReach();
