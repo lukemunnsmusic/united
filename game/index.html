@@ -12956,7 +12956,7 @@ const mine=(()=>{
      }
      say('WHAT THE...   WHERE AM I?',3.2);tone(250,.7,'triangle',.23,0,36)
    }
-   function dispose(){spider=null;world=screen=buffer=pixels=depth=lights=loot=veins=shards=drifts=stamp=null}
+   function dispose(){if(spider)cutBand();spider=null;world=screen=buffer=pixels=depth=lights=loot=veins=shards=drifts=stamp=null}
    function facing(){
      return veins.find(g=>g.hits<3&&g.z-pz<4.7&&g.z>pz&&cos(yaw)>.48&&abs(px-24.5)<4)
    }
@@ -13251,7 +13251,7 @@ const mine=(()=>{
    // Incoming shots converge on the axe. Webs lock on at launch and can be sidestepped.
    const arenaZ=112.6,dropZ=117,volley=3.4,catchY=178;
    let spider,webEnd=0;
-   function encounterSpider(){
+   function encounterSpider(retry=false){
      const piles=[[],[]];
      // Sample actual surface picks in the two existing heaps, without reseeding or moving them.
      for(const p of drifts){
@@ -13259,23 +13259,67 @@ const mine=(()=>{
        const offset=(p.u-24.5)*246/(p.z-arenaZ);
        if(abs(offset)>141&&abs(offset)<187)piles[+(offset>0)].push(p)
      }
-     spider={age:0,hp:9,round:0,cycle:0,clock:0,launched:0,webbed:false,spent:true,shots:[],piles,
-       flash:-1,swat:-1,defeat:-1,boom:false,origin:px,turn:Math.atan2(sin(yaw),cos(yaw))};
+     cutBand();beat=tickAt=0;webEnd=0;redAt=-1;
+     if(retry){clearKeys();px=24.5;yaw=0}
+     spider={retry,age:retry?introEnd-3:0,life:fullLife,hp:11,failed:false,hurt:-1,clatter:.19,roared:retry,round:0,cycle:0,clock:0,launched:0,webbed:false,spent:true,shots:[],piles,
+       flash:-1,swat:-1,defeat:-1,boom:false,offset:px-24.5,turn:Math.atan2(sin(yaw),cos(yaw))};
      left=hit=0;target=null;keys.play=false;
-     tone(165,.72,'triangle',.21,0,55);tone(925,.4,'noise',.065)
+     if(!retry){tone(165,.72,'triangle',.21,0,55);tone(925,.4,'noise',.065)}
+   }
+   const introEnd=5.25,rageTime=2.05,fullLife=10;
+   function roaring(b){
+     const t=b.round?b.age-b.phaseAt:b.age-.76;
+     return easeStage(t/.17)*(1-easeStage((t-.62)/.57))
    }
    function swingPose(b){
-     const t=b.defeat<0?b.age:b.stop;
-     const a=.56*sin((t-.16)*PI/volley);
-     const drop=1-easeStage(b.age/.86);
-     return {x:272+221*sin(a)-(px-24.5)*14,y:109-221*(1-cos(a))-190*drop+2*sin(5*t),
-       anchor:272-(px-24.5)*14,tilt:-a*.42}
+     const t=b.clock,anchor=272-(px-24.5)*14;
+     let a=.56*sin((t-.16)*PI/volley),rise=0;
+     if(b.age<introEnd){
+       // Sweep under the anchor with a short overshoot and settle before the count.
+       const f=clamp(b.age/.95,0,1);
+       a=-1.42*cos(f*PI/2)+.28*sin((b.age-.95)*4.2)*Math.exp(-max(0,b.age-.95)*.77)*f;
+       a+=(-.56*sin(.16*PI/volley)-a)*easeStage((b.age-4.4)/.85)
+     }else if(b.round&&b.age-b.phaseAt<rageTime){
+       const f=easeStage((b.age-b.phaseAt)/.55);
+       a=b.startArc*(1-f)+a*f
+     }
+     const roar=roaring(b);
+     rise=roar*(18+4*sin(b.age*38));
+     return {x:anchor+221*sin(a)+roar*4*sin(42*b.age),y:109-221*(1-cos(a))+rise+2*sin(5*t),
+       anchor,tilt:-a*.42+.04*roar*sin(28*b.age)}
+   }
+   function tickEntrance(b){
+     if(b.age<.75){
+       const f=1-easeStage(b.age/.7);px=24.5+b.offset*f;yaw=b.turn*f
+     }
+     if(b.age>=.76&&!b.roared){
+       b.roared=true;screech(false);tone(88,.54,'sine',.34,0,34)
+     }
+     if(b.age>=b.clatter&&b.age<1.9){
+       const f=rand(floor(b.age*73));
+       b.clatter=b.age+.052+f*.12;
+       tone(76+f*230,.21,'triangle',.143,0,48);
+       tone(320+2400*f,.14,'noise',.078)
+     }
+     const count=max(0,Math.ceil(introEnd-b.age-1e-7));
+     if(count<=3&&count!==b.count){
+       b.count=count;tone(count?587:1175,.28,'square',.074);tone(count?293:587,.4,'triangle',.218)
+     }
+     return count>0
+   }
+   function strikePlayer(b,q){
+     b.life=max(0,b.life-q.damage);b.hurt=b.age;b.lost=q.damage;
+     redAt=time;tone(155,.22,'triangle',.22,0,51);
+     if(!b.life){
+       b.failed=true;b.shots.length=0;hit=webEnd=0;clearKeys();cutBand();
+       tone(205,.63,'sawtooth',.12,0,45);tone(82,.8,'triangle',.23,.08,38)
+     }
    }
    function launch(b,kind,index){
-     const pose=swingPose(b),bolt=kind==='bolt',web=kind==='web';
+     const pose=swingPose(b),charged=kind==='charged',web=kind==='web';
      const side=b.cycle%2?-1:1;
-     const life=web?1.13:bolt?1.22:1.48;
-     const shot={kind,x:pose.x+(web?0:bolt?73:side*29),y:pose.y+(web?22:bolt?12:34),
+     const life=web?1.13:charged?1.22:1.48;
+     const shot={kind,damage:web?0:charged?2:1,x:pose.x+(web?0:charged?73:side*29),y:pose.y+(web?22:charged?12:34),
        aim:px,life,age:0,col:colors[(index+b.cycle*3)%colors.length],spin:index*2};
      if(kind==='pick'){
        // Form a straight volley from the throw point even as the spider swings past.
@@ -13284,7 +13328,7 @@ const mine=(()=>{
      }
      b.shots.push(shot);
      if(web){tone(1800,.24,'noise',.1);tone(290,.19,'sine',.12,0,810)}
-     else if(bolt){tone(175,.42,'sawtooth',.09,0,620);tone(3100,.18,'noise',.095)}
+     else if(charged){tone(175,.42,'sawtooth',.09,0,620);tone(3100,.18,'noise',.095)}
      else{tone(990,.16,'triangle',.14,0,275);tone(1800,.1,'noise',.08)}
    }
    function incoming(b){
@@ -13307,21 +13351,27 @@ const mine=(()=>{
        size:q.back?1.94-1.12*f:.76+1.33*f*f}
    }
    function spiderHit(b,q){
-     b.hp-=q.kind==='bolt'?2:1;b.flash=b.age;
+     b.hp-=q.damage;b.flash=b.age;
      tone(182,.24,'triangle',.31,0,46);tone(600,.14,'noise',.105);
      if(b.hp!==6&&b.hp!==0)return;
      b.shots.length=0;
      if(b.hp===6){
+       b.startArc=.56*sin((b.clock-.16)*PI/volley);
+       hit=0;keys.play=false;b.spent=true;screech(true);
        b.round=1;b.launched=0;b.webbed=false;b.cycle=0;b.clock=0;
        b.phaseAt=b.age;
        tone(88,.86,'sawtooth',.12,.04,176);tone(132,.68,'triangle',.18,.17,264)
      }else{
-       b.defeat=b.age;b.stop=b.age;b.lastX=px;
+       b.defeat=b.age;b.lastX=px;cutBand();tickAt=0;
        tone(118,.9,'triangle',.28,0,740)
      }
    }
    function tickSpider(dt){
-     const b=spider;b.age+=dt;
+     const b=spider;
+     if(b.failed){b.over=(b.over||0)+dt;return}
+     b.age+=dt;bossMusic(b);
+     if(b.count!==0&&tickEntrance(b))return;
+     if(b.round&&b.age-b.phaseAt<rageTime)return;
      b.holding=keys.play?(b.holding||0)+dt:0;
      if(b.defeat>=0){
        const t=b.age-b.defeat;
@@ -13337,20 +13387,15 @@ const mine=(()=>{
        return
      }
      const dir=(+!!keys.right)-(+!!keys.left);
-     if(b.age<=.75){
-       const t=easeStage(b.age/.7);
-       px=24.5+(b.origin-24.5)*(1-t);yaw=b.turn*(1-t)
-     }else{
-       const old=px;px=clamp(px+dir*dt*5.8,22.1,26.9);
-       wade(px-old,0);if(old!==px)steps+=dt*8
-     }
+     const old=px;px=clamp(px+dir*dt*5.8,22.1,26.9);
+     wade(px-old,0);if(old!==px)steps+=dt*8;
      b.clock+=dt;
      const cycle=floor(b.clock/volley),t=b.clock-cycle*volley;
      if(b.cycle!==cycle){b.cycle=cycle;b.webbed=false;b.launched=0}
      if(!b.webbed&&cycle%2===0&&t>=.92){launch(b,'web',0);b.webbed=true}
      const schedule=b.round?[1.71,2.45]:[1.85,2.32,2.79];
      if(b.launched<schedule.length&&t>=schedule[b.launched]){
-       launch(b,b.round?'bolt':'pick',b.launched++)
+       launch(b,b.round?'charged':'pick',b.launched++)
      }
      // A single swing can only turn around one projectile.
      for(let i=b.shots.length-1;i>=0;i--){
@@ -13365,9 +13410,97 @@ const mine=(()=>{
        else if(q.kind==='web'){
          if(abs(q.aim-px)<1.12){webEnd=time+3;tone(890,.26,'noise',.16);tone(380,.23,'triangle',.15,0,80)}
        }else{
-         redAt=time;tone(155,.22,'triangle',.22,0,51)
+         strikePlayer(b,q);if(b.failed)return
        }
      }
+   }
+   // Original 160 bpm arena cue. Each string pair runs through its own stereo amp.
+   // Cache the downstrokes, then schedule the band on the game's Web Audio clock.
+   const ampCache=new Map();
+   function downstroke(note,muted,delay,level){
+     if(!sound||!audio||!bus)return;
+     const key=note*2+Number(muted),rate=24000;
+     let sample=ampCache.get(key);
+     if(!sample){
+       const len=muted?.146:.49;
+       sample=audio.createBuffer(2,round(rate*len),rate);
+       for(let ch=0;ch<2;ch++){
+         const out=sample.getChannelData(ch),f=hz(note)*(ch?1.003:.998);
+         let cone=0,cab=0,low=0;
+         for(let i=0;i<out.length;i++){
+           const t=i/rate-ch*.008;
+           if(t<0)continue;
+           const a=2*PI*f*(t+.00032*(1-Math.exp(-t*65)));
+           const string=sin(a)+.39*sin(a*2.002)+.27*sin(a*3.006)
+             +(t>.004?.72*sin(a*1.499-2.7):0)+(t>.009?.55*sin(a*1.998-3.1):0);
+           const drive=string*(muted?3.8:5.5)*Math.exp(-t*(muted?18:1.8));
+           // Saturation, cabinet roll-off and a short stereo room reflection.
+           cone+=.62*(drive/(1+abs(drive))-cone);cab+=.53*(cone-cab);low+=.029*(cab-low);
+           const envelope=min(1,t*700)*min(1,(len-i/rate)*(muted?25:7));
+           out[i]=(cab-low)*envelope+(i>960?.09*out[i-960]:0)
+         }
+       }
+       ampCache.set(key,sample)
+     }
+     const src=audio.createBufferSource(),g=audio.createGain();
+     src.buffer=sample;g.gain.value=level;src.connect(g);g.connect(bus);src.start(audio.currentTime+delay)
+   }
+   function arenaBeat(n,s,hot){
+     const bar=floor(n/16),i=n%16;
+     // Two bars of stomps over the count-in, then a syncopated eight-bar riff.
+     const leadIn=bar<2,part=(bar+6)%8,root=leadIn?38:[38,38,41,36,38,43,34,36][part];
+     const open=leadIn?i===0:i===0||i===6||i===11;
+     const chug=leadIn?i===10||i===12:i===4||i===9||i===14||hot&&(i===3||i===8||i===15);
+     const fill=(bar===1||part%4===3)&&i>=12;
+     if(open||chug){
+       const pitch=open?(i===6&&part%2===0?root+7:i===11?root+5:root):38;
+       downstroke(pitch,!open,s,leadIn?.16:.23);
+       tone(hz(pitch-12),open?.62:.21,'triangle',.29,s);
+       tone(hz(pitch),open?.38:.17,'sine',.103,s)
+     }
+     if(i===0||i===6||i===10||i===11||hot&&i%4===2){
+       tone(147,.245,'sine',.49,s,42);tone(1100,.041,'noise',.109,s)
+     }
+     if(i===4||i===12||fill&&i===15){
+       tone(219,.19,'triangle',.24,s,132);tone(940,.255,'noise',.243,s);
+       tone(1750,.29,'noise',.07,s+.035)
+     }
+     if(fill)tone([198,146,119,89][i-12],.28,'triangle',.28,s,63);
+     if(i%2===0)tone(i?6450:3990,i===0?.38:i%4?.078:.17,'noise',i?.074:.138,s);
+     if(!leadIn){
+       const hook=[[74,0,0,69,0,72,0,65],[0,67,0,0,64,0,62,0],
+         [69,0,72,0,77,0,76,0],[0,72,0,67,0,0,0,0]];
+       const note=i%2?0:hook[part%4][i/2];
+       if(note&&(hot||part>=2)){
+         tone(hz(note),.43,'triangle',.136,s);
+         tone(hz(note)*1.004,.31,'square',.037,s+.011);
+         tone(hz(note),.39,'sine',.056,s+.24)
+       }
+     }
+   }
+   function bossMusic(b){
+     if(b.failed||b.defeat>=0||!audio||!sound)return;
+     const now=audio.currentTime,unit=15/160;
+     if(!tickAt||tickAt<now-.12){
+       beat=max(0,Math.ceil((b.age-.75)/unit));tickAt=now+.75+beat*unit-b.age
+     }
+     while(tickAt<now+.08){
+       arenaBeat(beat,max(0,tickAt-now),b.round);
+       beat++;tickAt+=unit
+     }
+   }
+   function screech(angry){
+     // Two raspy upward bends over a descending throat sound.
+     const f=angry?382:308;
+     tone(170,.68,'sawtooth',.13,0,49);
+     tone(1320,.36,'noise',.148);tone(750,.39,'noise',.1,.23);
+     for(let i=0;i<3;i++){
+       const pitch=f*(1+i*.46),s=i*.016;
+       tone(pitch,.26,'sawtooth',.082,s,pitch*2.56);
+       tone(pitch*2.43,.69,'triangle',.138,s+.134,pitch*.72);
+       tone(pitch*1.5,.32,'square',.044,s+.37,pitch*.64)
+     }
+     tone(195,.56,'triangle',.19,.52,54)
    }
 
    // The same instrument changes from electric blue to gold when it drops.
@@ -13393,7 +13526,7 @@ const mine=(()=>{
      R(-7,5,2,2,edge);c.restore()
    }
    function drawSpider(b,pose,scale){
-     const hot=!!b.round,eye=hot?'#ff293d':'#ffdc1e',lit=hot?'#ff8c52':'#fff892';
+     const roar=roaring(b),hot=b.round&&b.age-b.phaseAt>.43,eye=hot?'#ff293d':'#ffdc1e',lit=hot?'#ff8c52':'#fff892';
      const flash=b.age-b.flash<.125,velvet=flash?'#fff1fd':'#503182',edge=flash?'#ffc8ec':'#9860ca';
      const {x,y,tilt}=pose;
      const elapsed=b.clock-b.cycle*volley,side=b.cycle%2?-1:1;
@@ -13413,9 +13546,10 @@ const mine=(()=>{
      }
      // Four independently jointed legs on each side.
      for(const d of [-1,1])for(let j=0;j<4;j++){
-       const toe=sin(b.age*4+j*1.5+d),grip=j===3&&side===d?reach:0;
-       const kx=d*(22+sin(j)*8+j*2),ky=-16+9*j+toe*2;
-       const tx=d*(31+j*4+3*toe-9*grip),ty=-6+9*j+4*toe+13*grip;
+       const lash=roar*sin(b.age*(b.round?21:13)+j*1.7+d*1.8);
+       const toe=sin(b.age*4+j*1.5+d)+lash*2,grip=j===3&&side===d?reach:0;
+       const kx=d*(22+sin(j)*8+j*2),ky=-16+9*j+toe*2-6*roar+lash*5;
+       const tx=d*(31+j*4+3*toe-9*grip),ty=-6+9*j+4*toe+13*grip+lash*12-7*roar;
        limb(d*10,-7+j*5,kx,ky,3,velvet);
        limb(kx,ky,tx,ty,2,'#352250');
        line(kx-1,ky-1,(kx+tx)/2-1,(ky+ty)/2-1,edge,2);
@@ -13439,15 +13573,26 @@ const mine=(()=>{
        R(d*14-1,-2,2,3,eye);R(d*13-1,3,2,2,lit);
        R(d*6-3,9,6,6,ink);R(d*6-2,10,4,4,cream);R(d*6-1,14,2,2,'#c3b6f6')
      }
-     R(-4,7,9,4,ink);R(-2,9,5,1,'#cf4886');
+     const jaw=round(8*roar);
+     box(-5,6,11,6+jaw,ink,ink,2);R(-3,9+jaw,7,2,'#cf4886');
+     if(jaw>1){
+       R(-3,7,2,2,cream);R(2,7,2,2,cream);R(-2,8+jaw,5,1,'#ff849f');
+       for(const d of [-1,1]){
+         R(5*d-1,11,3,3+jaw/2,cream);R(5*d,14+floor(jaw/2),1,2,'#c3b6f6')
+       }
+     }
      c.restore();
      for(const d of [-1,1])glow(x+d*14*scale,y-1+tilt*d*14,23*scale,hot?'#ff321656':'#fff42d3b');
      if(hot){
+       const draw=easeStage((b.age-b.phaseAt-1.12)/.6);
+       if(!draw)return;
+       c.save();c.translate(x,y);c.scale(draw,draw);c.rotate((draw-1)*1.4);c.translate(-x,-y);
        electricGuitar(x+6,y+39*scale,2.22*scale,-.38+.052*sin(b.age*8),false);
        for(const d of [-1,1]){
          const u=x+d*24*scale,v=y+(33-10*d+3*sin(12*b.age))*scale;
          box(u-8,v-6,17,14,velvet,ink,2);R(u-4,v-3,7,3,edge)
        }
+       c.restore()
      }else{
        // Lift three picks off the visible top of the pile, then flick them in order.
        const heap=b.piles[+(side>0)];
@@ -13492,12 +13637,12 @@ const mine=(()=>{
    }
    function drawShot(b,q){
      const {x,y,size}=flight(b,q),back=q.back;
-     const flash=back?'#75ffbd':q.kind==='bolt'?aqua:gold;
+     const flash=back?'#75ffbd':q.kind==='charged'?aqua:gold;
      if(q.kind==='web'){
        glow(x,y,24*size,'#bfeaff99');silk(x,y,15*size,1,false);return
      }
      const u=back?272:q.line?.x??q.x,v=back?catchY:q.line?.y??q.y;
-     glow(x,y,28*size,back?'#59ffa4cc':q.kind==='bolt'?'#15caffd9':'#ff9835c4');
+     glow(x,y,28*size,back?'#59ffa4cc':q.kind==='charged'?'#15caffd9':'#ff9835c4');
      if(q.kind==='pick'){
        for(let i=0;i<3;i++){
          const k=.065+i*.05;
@@ -13506,9 +13651,14 @@ const mine=(()=>{
        pick(x,y,1.56*size,q.col,false,q.spin+q.age*(back?-21:17));
        star(x+size*9,y-size*6,4,cream)
      }else{
-       boltTrail(x+(u-x)*.6,y+(v-y)*.6,x,y,22);
-       boltTrail(x-8*size,y+6*size,x+7*size,y-6*size,75);
-       star(x,y,round(10*size),cream);oval(x,y,round(4*size),round(4*size),cream)
+       const spin=q.spin+q.age*(back?-15:13);
+       boltTrail(x+(u-x)*.55,y+(v-y)*.55,x,y,22);
+       for(let i=0;i<3;i++){
+         const a=spin+i*2*PI/3,r=16*size;
+         boltTrail(x+r*cos(a),y+r*sin(a),x+r*cos(a+2.1),y+r*sin(a+2.1),73+i*13)
+       }
+       pick(x,y,1.62*size,back?'#51ff80':'#08edff',false,spin);
+       star(x+size*10,y-size*7,5,cream)
      }
    }
    function prizeGuitar(x,y,scale){
@@ -13520,7 +13670,9 @@ const mine=(()=>{
      const b=spider,pose=swingPose(b),t=b.defeat<0?0:b.age-b.defeat;
      if(!b.boom){
        if(t>0){pose.x+=sin(t*64)*5;pose.y+=t*20}
-       drawSpider(b,pose,1+.84*easeStage(t/.92));
+       rockfall(b,false);
+       drawSpider(b,pose,1+.84*easeStage(t/.92)+.48*roaring(b));
+       roarWaves(b,pose);rockfall(b,true);
        if(b.round&&b.defeat<0){
          const cycle=b.clock%volley;
          if(cycle>1.25&&cycle<2.5){
@@ -13549,22 +13701,96 @@ const mine=(()=>{
      }
      if(b.age-b.swat<.19)star(272,catchY,round(26*(1-(b.age-b.swat)/.19)),cream)
    }
+   function rockfall(b,front){
+     if(b.age>3.1||b.retry)return;
+     // Falling fragments bounce once and kick up widening puffs at their own landing sites.
+     for(let i=front?1:0;i<88;i+=2){
+       const start=rand(300+i)*1.12+(i%3?.57:0),t=b.age-start;
+       if(t<0||t>1.75)continue;
+       const x0=6+rand(130+i)*532,y0=-18-rand(i+6)*30;
+       const ground=166+rand(i+55)*99-abs(x0-272)*.22;
+       const fall=.43+.41*rand(i+317),age=t-fall,wind=(rand(481+i)-.5)*71;
+       const x=x0+wind*min(t,fall+.34),s=1+floor((i%5===0?10:5)*rand(i+24));
+       if(age>=0&&age<.88){
+         const mist=age/.88;
+         c.save();c.globalAlpha=.34*(1-mist);
+         for(let j=-1;j<=1;j++){
+           const w=round((5+mist*24)*(j?.78:1));
+           oval(round(x+j*mist*21),round(ground-4-mist*(j?11:25)),w,round(w*.55),j?'#a48a94':'#ecd9bc')
+         }
+         c.restore()
+       }
+       if(age>.41)continue;
+       const y=age<0?y0+(ground-y0)*(t/fall)**2:ground-max(0,age*(231-713*age));
+       c.save();c.translate(round(x),round(y));c.rotate((i%2?4:-6)*t+i);
+       c.globalAlpha=1-easeStage((age-.26)/.15);
+       box(-s,-s,2*s+2,2*s+1,i%3?'#695266':'#746a82','#251c36',1);
+       R(1-s,1-s,s+1,max(1,floor(s/2)),'#c6ad9f');R(0,0,s,s,'#44364d');
+       c.restore()
+     }
+   }
+   function roarWaves(b,pose){
+     const f=roaring(b);
+     if(!f)return;
+     const t=b.age*3;
+     c.save();
+     for(let i=0;i<3;i++){
+       const a=(t+i/3)%1;
+       c.globalAlpha=(1-a)*f*.86;c.lineWidth=3*(1-a)+1;c.strokeStyle=b.round?'#ff9eab':'#ffedb2';
+       for(const d of [0,PI]){
+         c.beginPath();c.arc(pose.x,pose.y+24,125+65*a,d-.37,d+.37);c.stroke()
+       }
+     }
+     c.restore()
+   }
    function spiderHUD(){
      const b=spider,hot=b.round,lit=hot?'#ff657c':gold;
-     box(146,6,252,26,K,lit,1);
-     label('PICK SPIDER',198,15,1,cream);
-     for(let i=0;i<6;i++){
-       const w=i<3?14:28,u=i<3?249+i*16:297+(i-3)*30;
-       R(u,14,w,10,b.hp>(i<3?8-i:2*(5-i))?(i<3?gold:'#f54665'):'#413556');
+     // The five yellow pips each take one hit. Each red segment takes two damage.
+     box(124,7,330,24,K,lit,1);
+     label('PICK SPIDER',172,15,1,cream);
+     for(let i=0;i<8;i++){
+       const w=i<5?8:16,u=i<5?217+i*10:267+(i-5)*18;
+       R(u,14,w,10,b.hp>(i<5?10-i:2*(7-i))?(i<5?gold:'#f54665'):'#413556');
        R(u,14,w,2,'#ffffff46')
      }
+     R(323,11,1,16,'#675b81');
+     for(let i=0;i<fullLife;i++){
+       const u=335+12*i,full=i<b.life,broken=!b.failed&&!full&&i<b.life+b.lost&&b.age-b.hurt<.32;
+       const y=broken?round(15-3*sin((b.age-b.hurt)*PI/.32)):15;
+       heart(u,y,broken?cream:full?'#ff335e':'#473657');
+       if(!full&&!broken)R(u-3,y+2,2,1,'#675571')
+     }
      if(b.defeat>=0)return;
+     if(b.failed){
+       R(0,35,W,H-35,'#100926a8');box(149,98,246,104,K,'#fe5d77',2);
+       label('OUT OF HEARTS',272,112,2,'#ff7383');
+       label('YOUR POINTS ARE SAFE',272,136,1,cream);
+       if(!held&&b.over>.45)primary(153,'X / RETRY',use,164);
+       return
+     }
+     if(b.age<introEnd){
+       if(b.count){
+         const f=1-(introEnd-b.age-(b.count-1)),s=7+round(3*(1-easeStage(f/.28)));
+         const y=195-round(7*s/2);
+         glow(272,194,83,'#f6890055');
+         for(let i=0;i<3;i++){
+           const d=42+i*9;
+           R(272-d,193,6,3,gold);R(266+d,193,6,3,gold)
+         }
+         txt(b.count,272,y+5,s,K,'center',3);label(b.count,272,y,s,gold,3);
+         label('TAP X TO RETURN PICKS',272,244,1,cream)
+       }
+       return
+     }
+     if(hot&&b.age-b.phaseAt<rageTime){
+       label('PHASE 2',272,195,2,'#ff7e8e');
+       label('ELECTRIFIED PICKS',272,219,1,aqua);return
+     }
      const ready=incoming(b)&&hit<.09&&!(b.holding>.46),web=b.shots.find(q=>q.kind==='web');
-     const change=hot&&b.age-b.phaseAt<1.12;
-     const tip=b.holding>.46?'RELEASE X / TAP TO RETURN':ready?'X  /  RETURN NOW':change?'PHASE 2  /  ELECTRIC GUITAR':web?'LEFT / RIGHT  DODGE WEB':hot?'TAP X  /  RETURN BOLTS':'TAP X  /  RETURN PICKS';
+     const tip=b.holding>.46?'RELEASE X / TAP TO RETURN':ready?'X  /  RETURN NOW':web?'LEFT / RIGHT  DODGE WEB':hot?'TAP X  /  RETURN ELECTRIC PICKS':'TAP X  /  RETURN PICKS';
      const y=coarse?215:267,w=tip.length*7+24;
      box(272-w/2,y,w,24,ready?aqua:K,ready?cream:web?'#c4e7ff':lit,2);
-     if(ready)txt(tip,272,y+8,1,K,'center',1);else label(tip,272,y+8,1,change?lit:cream);
+     if(ready)txt(tip,272,y+8,1,K,'center',1);else label(tip,272,y+8,1,web?cream:lit);
      if(!held)button(92,36,360,268,use)
    }
 
@@ -13581,6 +13807,8 @@ const mine=(()=>{
      if(phase==='spill'){if(trip>5)finishTrip();return}
      if(phase!=='walk')return;
      if(spider){
+       if(spider.failed){if(spider.over>.45)encounterSpider(true);return}
+       if(spider.age<introEnd||spider.round&&spider.age-spider.phaseAt<rageTime)return;
        if(hit<=0&&spider.defeat<0){hit=.31;spider.spent=false;tone(430,.16,'noise',.1)}
        return
      }
@@ -13643,7 +13871,7 @@ const mine=(()=>{
      dispose();state('depot')
    }
    function tickLost(dt){
-     time+=dt;left-=dt;hit=max(0,hit-dt);caveMusic();
+     time+=dt;left-=dt;hit=max(0,hit-dt);if(!spider)caveMusic();
      if(target&&hit<=.18){popSuit(target);target=null}
      if(burst&&time-burst.t>1.12)burst=null;
      if(bonuses.length)bonuses=bonuses.filter(b=>time-b.t<1);
@@ -14083,7 +14311,11 @@ const mine=(()=>{
    function paintLost(){
      if(phase==='spill')return spill();
      if(phase==='cart'&&rideTime>=10)return body();
-     vista();
+     if(spider&&roaring(spider)){
+       const strength=roaring(spider);
+       c.save();R(0,0,W,H,K);c.translate(round(3*strength*sin(time*65)),round(2*strength*cos(time*52)));
+       vista();c.restore()
+     }else vista();
      if(phase==='walk'){
        if(webEnd>time){
          const growth=easeStage((time-webEnd+3)/.15);
