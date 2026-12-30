@@ -13236,6 +13236,14 @@ const mine=(()=>{
        R(a+7*sin(i+time),b,i%3?1:2,1,i%2?'#ffc6808c':'#bdfbffb9')
      }
      if(!moving){
+       // The platform lies beyond the last pick. Draw it before the foreground pickups and loose piles.
+       if(pz>=115&&pz<end)parkedCart(project);
+       const sign=project(24.5,11.3,141.6);
+       if(!boarding&&sign&&pz>=118){
+         let [u,v,k]=sign,s=clamp(k/21,.5,1.26);
+         c.save();c.translate(u,v);c.scale(s,s);box(-56,-13,112,26,'#773923','#ffbc59',2);
+         label('SOUNDCHECK >',0,-4,1,cream);c.restore()
+       }
        const visible=[];
        for(const p of loot){
          if(p.got)continue;
@@ -13279,14 +13287,7 @@ const mine=(()=>{
          pick(u,v,clamp(k*(p.special?.103:.073),.48,4.3),p.col,p.special);
          star(u+k*.64,v-k*.65,2+round(sin(time*5)),cream)
        }
-       const sign=project(24.5,11.3,141.6);
-       if(!boarding&&sign&&pz>=118){
-         let [u,v,k]=sign,s=clamp(k/21,.5,1.26);
-         c.save();c.translate(u,v);c.scale(s,s);box(-56,-13,112,26,'#773923','#ffbc59',2);
-         label('SOUNDCHECK >',0,-4,1,cream);c.restore()
-       }
        for(const p of shards)R(p[0],p[1],5,5,p[4]);
-       if(pz>=115&&pz<end)parkedCart(project);
        // Square fist and a riveted pickaxe.
        c.save();c.translate(436+5*sin(steps),268+(boarding?230*easeStage(boardTime/.42):0)+4*cos(steps)+2*sin(time*3));
        c.rotate(-.89*sin(PI*hit/.31)+.36);
