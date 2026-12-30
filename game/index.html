@@ -12768,7 +12768,7 @@ const mine=(()=>{
  const liftDuration=3.75,floorTime=.76;
  const inLift=()=>scene==='lift'||scene==='liftUp';
  const atReturnLift=()=>walk<=100;
- const pad=()=>!held&&scene==='depot'?'room':!held&&scene==='lost'&&lost.walking()?'lost':!held&&(scene==='room'&&page<0||scene==='ride')?scene:'';
+ const pad=()=>!held&&scene==='depot'&&enterTime<0?'room':!held&&scene==='lost'&&lost.walking()?'lost':!held&&(scene==='room'&&page<0||scene==='ride')?scene:'';
  const track=u=>upper?top(u):hills(u);
  const jumpTime=.98,landingBuffer=.15;
  let jumpQueued=false;
@@ -12809,7 +12809,7 @@ const mine=(()=>{
    }
  }
  function state(next){
-   if(next==='depot'){leftSteps=stride=0;dockFace=1;walkTo=null;rideOnReturn=false}
+   if(next==='depot'){enterTime=-1;leftSteps=stride=0;dockFace=1;walkTo=null;rideOnReturn=false}
    scene=next;age=beat=tickAt=0;held=duck=jumpQueued=false;spark=[];clearKeys();cutBand()
  }
  function enter(pianoOnly=false){
@@ -12836,8 +12836,8 @@ const mine=(()=>{
  }
  // The Lost Picks. The cavern is only allocated on an actual visit.
  // Distances on the loading dock are measured left from the Packer.
- const shaftDistance=300,atShaft=()=>leftSteps>=shaftDistance-46;
- let leftSteps=0,rideOnReturn=false,walkTo=null,stride=0,dockFace=1;
+ const shaftDistance=600,atShaft=()=>leftSteps>=shaftDistance-66;
+ let enterTime=-1,leftSteps=0,rideOnReturn=false,walkTo=null,stride=0,dockFace=1;
  function walkDock(dt){
    const direction=walkTo===null?Number(!!keys.left)-Number(!!keys.right):Math.sign(walkTo-leftSteps);
    const before=leftSteps;
@@ -13437,38 +13437,225 @@ const mine=(()=>{
    }
    return {enter:startLost,tick:tickLost,paint:paintLost,use,dispose,walking:()=>phase==='walk'}
  })();
- function entrance(){
-   c.save();c.translate(200-shaftDistance,0);
-   R(-65,65,130,151,'#0b0919');R(-53,78,106,138,'#171029');
-   for(let d of [-1,1]){
-     R(d*58-7,60,15,156,'#3e2030');R(d*58-5,62,9,154,'#995336');
-     line(d*50,110,d*18,78,'#743630',7);
-     line(d*10,168,d*31,215,'#b99676',3)
+ // Draw the rock and gravel once on the same pixel grid as the loading dock.
+ function caveRock(){
+   const img=c.createImageData(shaftDistance,H),pix=img.data;
+   const stone=[0x100f20,0x19182a,0x252335,0x302e3e,0x433e48,0x514b50,0x655953,0x796758,0x91785e,0xb18c67,0xd6b684,0xffdb99];
+   const ore=[0x100f20,0x17192a,0x212638,0x2b3140,0x3d4247,0x505453,0x62645c,0x7a7664,0x93886d,0xab9879,0xdfc08a,0xffdf9a];
+   function hash(x,y){
+     let h=Math.imul(x,374761393)+Math.imul(y,668265263);
+     h=Math.imul(h^h>>>13,1274126177);
+     return ((h^h>>>16)>>>0)/4294967296
    }
-   for(let y=165;y<213;y+=7)R(-10-(y-165)*.45,y,20+(y-165)*.9,3,'#573232');
-   R(-74,56,148,16,'#834136');R(-74,56,148,3,'#d78443');
-   for(let y of [117,144])line(-50,y,46,y+(y===117?17:-17),'#8e4930',8);
-   glow(0,83,51+sin(age*15)*4,'#ff923475');R(-4,73,8,11,gold);
-   box(-65,92,130,38,'#502531','#e28d48',2);
-   label('ABANDONED MINESHAFT',0,99,1,cream,0);label('DO NOT ENTER',0,114,1,gold);
+   function noise(x,y){
+     const i=floor(x),j=floor(y),u=x-i,v=y-j;
+     return (1-v)*((1-u)*hash(i,j)+u*hash(i+1,j))+v*((1-u)*hash(i,j+1)+u*hash(i+1,j+1))
+   }
+   // Warp strata across the joints. Light upper facets and shade the cracks.
+   for(let y=0;y<H;y++){
+     const edge=550+round(37*noise(y*.035,12)+8*noise(y*.19,18));
+     for(let x=0;x<edge;x++){
+       const i=(x+y*shaftDistance)*4,grit=hash(x,y),patch=noise(x/9,y/7),grain=noise(x/3,y/3);
+       let shade,colors=stone;
+       if(y>191+noise(x/38,4)*10+patch*6){
+         const wet=noise(x/32,y/7);
+         colors=wet>.58?ore:stone;
+         shade=2.45+patch*2.4+grain+grit*1.4-(y-195)*.024;
+         if(grit>.96)shade+=1.4;
+         if(wet>.75)shade-=1.2
+       }else{
+         const a=(x+17*noise(x/38,y/29)+patch*6+grain*2)/42;
+         const b=(y+x*.21+14*noise(x/52,y/23)+patch*4+grain*2)/26;
+         let near=8,next=8,u,v,id;
+         for(let j=floor(b)-1;j<=floor(b)+1;j++)for(let k=floor(a)-1;k<=floor(a)+1;k++){
+           const dx=a-k-.08-.84*hash(k,j),dy=b-j-.08-.84*hash(j-21,k);
+           const d=dx*dx+dy*dy+.23*abs(dx-dy);
+           if(d<near){next=near;near=d;u=dx;v=dy;id=hash(k+29,j)}
+           else if(d<next)next=d
+         }
+         const seam=next-near,top=v<-.08||u>.29&&v<.12;
+         colors=id>.56?ore:stone;
+         shade=2.9+id*2.2+patch*2.1+grain*1.65+grit*.7-1.1*near;
+         shade+=top?1.15:v>.23?-1.1:0;
+         if(seam<.055)shade-=3.5;
+         else if(seam<.18)shade+=top?1.5:-1.4;
+         shade-=y*.012+abs(x-239)*.007+max(0,32-y)*.047;
+         if(x>460)shade-=min(3,(x-460)*.031);
+       }
+       const col=colors[clamp(floor(shade),0,colors.length-1)];
+       pix[i]=col>>16;pix[i+1]=(col>>8)&255;pix[i+2]=col&255;pix[i+3]=255
+     }
+   }
+   c.putImageData(img,0,0)
+ }
+ function caveArt(){
+   caveRock();
+   const ink='#100e1f',rust='#98462e',metal='#94a2a2',pale='#ffcc86';
+   // The last structural support stands where the timber landing meets the rock.
+   R(577,0,23,216,ink);R(580,0,5,216,'#62434a');R(594,0,3,216,'#81535b');
+   for(let y=17;y<216;y+=41)box(580,y,17,8,'#423142','#9a6f62',1);
+   glow(225,40,182,'#ffaf542b');
+   // A cut into the rock, with successive sets of shoring fading to black.
+   poly(ink,[115,185],[126,118],[117,83],[143,34],[204,44],[280,35],[324,54],[332,107],[321,200],[297,213],[125,204]);
+   R(146,56,160,143,'#060616');
+   glow(226,167,70,'#18466055');
+   for(let j=3;j>=0;j--){
+     const w=[68,52,38,26][j],h=[72,95,112,128][j],t=11-j*2;
+     const shade=['#3a2c33','#222031','#131527','#0e1020'][j];
+     R(224-w,h,2*w,t,shade);
+     for(let d of [-1,1]){
+       const u=224+d*w-(d>0?t:0);
+       R(u,h,t,132-j*24,shade);R(u+2,h+t,2,122-j*24,'#08051988');
+       line(u,h+28,224+d*(w-25),h,shade,t-2)
+     }
+   }
+   poly(grad(157,216,['#08091a','#252334','#50404300']),[205,158],[243,158],[321,218],[119,218]);
+   // Rough sawn sleepers and steel rails converge inside the portal.
+   for(let j=0;j<12;j++){
+     const t=j/11,y=round(161+124*t*t),r=round(10+(y-154)*.41);
+     const h=round(2+8*t*t);
+     R(224-r-1,y,2*r+2,h+4,ink);R(224-r,y,2*r,h,'#5e3935');
+     R(224-r+1,y,2*r-3,1,'#a86843');R(224-r+5,y+2,r,1,'#382338');
+   }
+   for(let d of [-1,1]){
+     for(let y=159;y<306;y++){
+       const x=224+d*(4+(y-159)*.30),w=1+(y-159)*.036;
+       R(x-2,y,w+4,1,ink);R(x,y,w,1,rust);R(x,y,1,1,pale);
+       if(y%11<4)R(x+2,y,1,1,'#d5804e')
+     }
+   }
+   R(200,157,49,34,grad(157,191,['#080818','#0b0a1966','#15112500']));
+   // Splintered posts, iron straps and bolt heads.
+   function beam(x,y,n,horizontal){
+     c.save();c.translate(x,y);if(horizontal){c.translate(0,18);c.rotate(-PI/2)}
+     R(-3,-3,25,n+7,ink);R(0,0,19,n,'#554036');
+     for(let i=0;i<19;i++){
+       const k=rand(i+17+x),col=i<2?'#c69864':i>15?'#382733':k>.65?'#956d49':k>.26?'#77533e':'#614236';
+       R(i,0,1,n,col);
+       for(let j=0;j<5;j++)R(i,rand(i*5+x+j)*n,1,min(16,rand(i+j)*23),j%2?'#fac3794f':'#25162667')
+     }
+     R(0,n-14,19,15,'#1a11294f');
+     for(let v of [15,n-23]){
+       box(-2,v,23,9,'#484349',ink,1);R(0,v+1,19,1,metal);
+       for(let i of [2,14]){R(i,v+3,3,4,ink);R(i,v+3,2,2,'#e2bf90')}
+     }
+     c.restore()
+   }
+   for(let d of [-1,1]){
+     const u=224+d*77;
+     line(u-d*5,98,u-d*38,62,ink,14);
+     line(u-d*5+2,98,u-d*38+2,62,'#604234',9);
+     line(u-d*5+3,98,u-d*38+3,62,'#b27d50',2);
+     beam(u-9,60,144,false)
+   }
+   beam(128,41,193,true);
+   R(129,40,191,2,'#e0ac6e');R(132,60,185,3,'#291927');
+   // Old pump: pipework, a belt wheel, motor and a pair of trailing cables.
+   for(let dx of [0,4]){
+     c.beginPath();c.moveTo(65,164+dx);c.bezierCurveTo(120,200+dx,128,167+dx,146,85+dx);
+     c.lineWidth=3;c.strokeStyle=ink;c.stroke();c.lineWidth=1;c.strokeStyle='#4e6171';c.stroke()
+   }
+   for(let [w,col] of [[10,ink],[7,'#596267'],[2,'#a5a38e']]){
+     const i=w===10?0:2;
+     line(-4,103+i,85,103+i,col,w);line(85,103+i,95,112+i,col,w);line(95+i,112,95+i,190,col,w)
+   }
+   for(let x of [24,75])box(x,100,7,16,'#695148',ink,1);
+   for(let y of [122,167])box(92,y,16,7,'#695148',ink,1);
+   oval(54,205,62,9,'#151023aa');
+   box(-6,195,118,11,'#5a4042',ink,2);R(0,197,109,2,'#ab6950');
+   oval(20,164,36,36,ink);oval(20,164,32,32,'#8a4937');oval(20,164,28,28,'#211a28');
+   for(let j=0;j<8;j++)line(20,164,19+28*cos(j*PI/4),163+28*sin(j*PI/4),'#765047',4);
+   oval(20,164,9,9,ink);oval(20,164,6,6,rust);oval(20,164,3,3,metal);
+   box(36,172,57,24,rust,ink,3);box(43,148,45,37,'#752f2e',ink,3);
+   R(48,151,36,3,'#e47c43');for(let u=63;u<83;u+=4)R(u,157,2,19,'#3f1e2b');
+   for(let [r,col] of [[20,ink],[17,'#cd6337'],[15,rust],[10,'#682934'],[6,ink],[4,metal]])oval(46,167,r,r,col);
+   for(let j=0;j<5;j++)R(67+j*5,185,2,7,ink);
+   // Loose scree, grass tufts and long shadows at the wall.
+   for(let j=0;j<260;j++){
+     const x=rand(j*17)*571,y=187+rand(362+j)*26;
+     if(abs(x-224)<52||x<99&&y<201)continue;
+     const r=1+floor(rand(j+111)*7);
+     oval(x,y+2,r+2,2,'#120b1a8c');
+     poly(j%3?'#423342':'#655056',[x-r,y],[x-r*.4,y-r],[x+r*.62,y-r*.78],[x+r,y],[x+r*.65,y+2],[x-r,y+1]);
+     line(x-r*.4,y-r,x+r*.46,y-r*.8,j%2?'#af9067':'#7b7271')
+   }
+   for(let x of [93,117,319,337,441,460,482,546]){
+     for(let i=-5;i<=5;i++)line(x,208,x+i*2,197-15*rand(x*3+i),i%2?'#65503e':'#b38a50')
+   }
+   for(let j=0;j<390;j++){
+     const x=rand(j+773)*502,y=210+rand(j+421)*92;
+     if(abs(x-224)<(y-150)*.43)continue;
+     R(x,y,rand(j)*4+1,1+j%2,j%3?'#17142599':'#b0977966')
+   }
+   // Enamel warning sign from the entrance.
+   for(let x of [351,441]){
+     R(x-1,118,7,91,ink);R(x,120,4,87,'#815446');R(x,122,1,86,'#dfa46c')
+   }
+   box(331,92,136,71,ink,ink,2);box(331,89,134,69,'#e6d2aa','#502f34',2);
+   R(334,91,128,2,'#ffefcb');R(334,154,128,2,'#b08a6e');
+   for(let x of [337,457])for(let y of [95,149]){R(x,y,3,3,'#753e2d');R(x,y,2,1,ink)}
+   for(let i=1;i<49;i++)R(335+rand(i*7)*123,92+rand(i*17)*61,1+i%3,1,'#85583455');
+   txt('ABSOLUTELY',398,98,1,'#332637','center',1);
+   txt('NO CHILDREN ALLOWED',398,109,1,'#332637');
+   const red='#b53032';
+   oval(398,136,15,15,red);oval(398,136,12,12,'#ebd8b0');
+   for(let x of [393,403]){
+     const y=x===393?130:133;
+     oval(x,y,2,2,'#202837');R(x-1,y+3,3,5,'#202837');
+     for(let d of [-1,1]){
+       line(x,y+4,x+3*d,y+3-d,ink);line(x,y+7,x+d*3,y+10,ink)
+     }
+   }
+   line(387,125,407,145,red,3);
+   // Lamp and hook.
+   R(171,59,3,17,ink);box(163,73,19,6,'#a7683c',ink,1);
+   box(165,79,15,16,'#ffac42',ink,2);R(169,81,7,12,'#fff8b1');
+   for(let u of [167,176])R(u,79,1,16,'#a54e2d');
+   box(163,94,19,5,'#693734',ink,1);
+   // Taper the gravel into the loading platform.
+   for(let j=0;j<420;j++){
+     const x=518+rand(70+j)*80,y=214+rand(800+j)*95;
+     if(y>230&&x>568)continue;
+     R(x,y,1+rand(j)*4,j%2+1,j%3?'#221825b8':'#89604ea6')
+   }
+   R(0,231,560,75,grad(231,306,['#0f0b2200','#0c0b2188']));
+ }
+ function entrance(){
+   c.save();c.translate(-shaftDistance,0);
+   layer('mineCliff',shaftDistance,H,caveArt);
+   const pulse=sin(age*7)+sin(age*11)*.7;
+   glow(172,87,98+pulse*3,'#ff7e3059');glow(172,87,32+pulse*3,'#ffaf2890');
+   for(let j=0;j<24;j++){
+     const u=152+rand(j+23)*140+sin(age+j)*5,v=183-(rand(j*7)*120+age*8)%108;
+     R(u,v,1,1,j%3?'#ffd1988c':'#ffffff88')
+   }
+   if(enterTime<0)oval(200+shaftDistance-round(leftSteps),216,13,2,'#100b19a8');
    c.restore()
  }
  function retreat(){lost.dispose();state('depot')}
  function goLeft(){if(scene==='depot'&&!held){walkTo=shaftDistance;rideOnReturn=false}}
+ function stepIntoCave(){
+   if(held||enterTime>=0||!atShaft())return;
+   walkTo=null;stride=0;clearKeys();enterTime=0
+ }
  function dockControls(){
+   if(enterTime>=0){
+     R(0,0,W,H,'rgba(3,2,13,'+easeStage((enterTime-.30)/.36)+')');
+     return
+   }
    // Keep the same scenery and camera when dismissing the title.
    const pan=round(leftSteps);
    if(pan<54){
      c.save();c.globalAlpha*=1-easeStage(pan/54);depotTitle();c.restore();
    }
    if(pan<54)return;
-   const doorX=200-shaftDistance+pan;
+   const doorX=224-shaftDistance+pan;
    if(atShaft()){
-     box(137,229,126,23,K,gold,1);label('X / ENTER',200,237,1,gold);
-     button(doorX-76,52,158,208,lost.enter)
+     box(147,264,154,24,K,gold,1);label('X / ENTER MINESHAFT',224,272,1,gold);
+     button(doorX-92,40,184,185,stepIntoCave);button(137,235,174,57,stepIntoCave)
    }else button(0,45,max(95,doorX+76),185,goLeft);
-   box(437,151,81,20,K,'#ad765b',1);label('RIDE >',477,158,1,cream);
-   button(406,94,138,142,()=>{walkTo=0})
+   box(437,58,81,20,K,'#ad765b',1);label('RIDE >',477,65,1,cream);
+   button(405,36,139,52,()=>{walkTo=0})
  }
  function startRide(){
    x=cpX;j=0;upper=false;state(cpX?'ride':'board');tone(140,.3,'triangle',.3,0,245)
@@ -13511,7 +13698,7 @@ const mine=(()=>{
  function action(){
    if(held)return pause();
    if(scene==='lost')return lost.use();
-   if(scene==='depot'&&leftSteps>0){if(atShaft())lost.enter();else if(leftSteps<54){walkTo=0;rideOnReturn=true}return}
+   if(scene==='depot'&&leftSteps>0){if(atShaft())stepIntoCave();else if(leftSteps<54){walkTo=0;rideOnReturn=true}return}
    if(inLift())finishLift();
    else if(scene==='depot'||scene==='crash'&&age>.34)startRide();
    else if(scene==='room'&&page<0){
@@ -13523,6 +13710,7 @@ const mine=(()=>{
    if(a==='Escape'||a==='KeyP')return pause();
    const use=k==='play'||a==='Enter'||a==='Space';
    if(held){if(use)pause();return}
+   if(scene==='depot'&&enterTime>=0)return;
    if(scene==='depot'&&(k==='left'||k==='right')){walkTo=null;rideOnReturn=false;keys[k]=true;return}
    if(scene==='lost'){
      if(a==='ArrowDown'||a==='KeyS')keys.down=true;
@@ -13551,7 +13739,10 @@ const mine=(()=>{
    if(held)return;
    const pre=age;age+=dt;
    if(scene==='lost')return lost.tick(dt);
-   if(scene==='depot')walkDock(dt);
+   if(scene==='depot'){
+     if(enterTime<0)walkDock(dt);
+     else if((enterTime+=dt)>=.66){enterTime=-1;return lost.enter()}
+   }
    musicTick();
    if(inLift()){
     if(floor(age/floorTime)>floor(pre/floorTime))tone(588,.2,'sine',.16);
@@ -13792,7 +13983,11 @@ const mine=(()=>{
   }
   if(scene==='depot'||board&&t<.95){
    const jump=clamp((t-.1)/.85,0,1);
-   if(scene==='depot')sprite(-65-round(leftSteps),0,sel,1,stride,false,dockFace,false,'arcade');
+   if(scene==='depot'&&enterTime>=0){
+     const t=easeStage(enterTime/.66),u=-65-round(leftSteps)+t*(24+round(leftSteps)-shaftDistance);
+     oval(u,-49*t,13-8*t,2,'#0807158c');
+     sprite(u,-49*t,sel,1-.60*t,enterTime*17,false,leftSteps<shaftDistance-24?-1:1,false,'arcade')
+   }else if(scene==='depot')sprite(-65-round(leftSteps),0,sel,1,stride,false,dockFace,false,'arcade');
    else sprite(-65+63*jump,-14*jump-225*jump*(1-jump),sel,1,0,jump>0,1,false,'arcade')
   }else if(!empty){
    c.save();c.beginPath();c.rect(-27,-70,54,39);c.clip();
@@ -13879,7 +14074,7 @@ const mine=(()=>{
   c.save();c.translate(dockCamera,dockY);
   const start=scene==='depot'?-12-shaftDistance:-12;
   R(start,0,225-start,100,grad(0,90,['#80444b','#322036','#100c25']));
-  for(let u=-10-(scene==='depot'?14*23:0);u<213;u+=23){R(u,0,14,13,'#a2664c');R(u,6,14,2,'#543344')}
+  for(let u=-10-(scene==='depot'?27*23:0);u<213;u+=23){R(u,0,14,13,'#a2664c');R(u,6,14,2,'#543344')}
   R(start,0,225-start,4,K);R(start,0,225-start,2,'#ffc58c');layer('storeBackline',94,128,storeBackline,0,-128);
   crate(94,0,91,40,'LOST PROPERTY');crate(97,-40,84,35,'VHS TAPES');
   prop(111,-75,'PROJECTOR');prop(157,-75,'CABLES');
@@ -13920,7 +14115,6 @@ const mine=(()=>{
   if(scene==='depot'){
     c.save();c.translate(dockCamera,0);
     entrance();
-    crate(-254,dockY,79,43,'CABLES');carton(-249,dockY-43,56,30);
     c.restore()
   }
   if(x>2600&&x<4160){
