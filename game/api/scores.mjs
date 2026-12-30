@@ -80,9 +80,11 @@ function advance(r,b,now) {
   const {ableTV=0,ableTape=0,pizza=0}=b;
   if(![ableTV,ableTape,pizza].every(n=>valid(n,i===1?1:0)))return false;
   // Optional backstage railway. Each pickup and the piano reward count once per tour.
-  const {minePicks=0,goldPick=0,mineSuits=0}=b;
+  const {minePicks=0,goldPick=0,mineSuits=0,mineLoss=0}=b;
+  // Each of the four suits can deduct up to 100 points once per tour.
+  if(!valid(mineLoss,i===2?400:0))return false;
   if(!valid(minePicks,i===2?14:0)||!valid(goldPick,i===2?1:0)||!valid(mineSuits,i===2?4:0))return false;
-  const minePoints=minePicks*50+goldPick*500+mineSuits*250;
+  const minePoints=minePicks*50+goldPick*500+mineSuits*250-mineLoss;
   const {cartNotes=0,goldenNote=0}=b;
   if(!valid(cartNotes,i===2?(b.storeGear===undefined?46:53):0)||!valid(goldenNote,i===2?1:0))return false;
   // Batteries, gaffer, microphones, cassettes, tambourines and master reel.
