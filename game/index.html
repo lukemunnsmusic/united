@@ -5213,12 +5213,14 @@ for(const b of pads){
  });
  b.addEventListener('pointermove',e=>{
   // Keep one thumb down when changing direction.
-  const k=hold[e.pointerId];
-  if(k!=='left'&&k!=='right')return;
+  const id=e.pointerId,k=hold[id];
+  // In the mine, a captured thumb between arrows is neutral until it slides back.
+  const steering=mode==='mine'&&mine.pad()==='lost'&&(b.dataset.k==='left'||b.dataset.k==='right');
+  if(k!=='left'&&k!=='right'&&!(steering&&b.hasPointerCapture(id)))return;
   const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('#move button');
-  if(next&&next.dataset.k!==k&&['left','right'].includes(next.dataset.k)){
-   releasePad(e.pointerId);pressPad(next,e.pointerId)
-  }
+  if(next&&['left','right'].includes(next.dataset.k)){
+   if(next.dataset.k!==k){releasePad(id);pressPad(next,id)}
+  }else if(steering)releasePad(id)
  });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,e=>releasePad(e.pointerId));
  b.addEventListener('contextmenu',e=>e.preventDefault());
@@ -14061,22 +14063,26 @@ const mine=(()=>{
      }
      if(spider)return tickSpider(dt);
      const turn=(+!!keys.right- +!!keys.left),move=(+!!(keys.up||keys.jump)- +!!keys.down);
-     yaw+=turn*dt*2.12;
-     const free=inVault(pz)&&pz<126;
-     if(!turn&&move>0&&cos(yaw)>(free?.995:.87))yaw-=sin(yaw)*min(1,dt*6);
+     // Only the turn buttons rotate the view. WALK keeps the released heading.
+     if(turn)yaw+=turn*dt*2.12;
      if(move){
-       const oldX=px,oldZ=pz,s=move*dt*3.35,dx=s*sin(yaw),dz=s*cos(yaw);
+       const oldX=px,oldZ=pz,s=move*dt*3.35,dz=s*cos(yaw),nextZ=pz+dz;
+       // A straight run still follows bends without cancelling a deliberate turn.
+       const follow=!turn&&move>0&&cos(yaw)>1-1e-10;
+       const dx=follow?bend(nextZ)-bend(pz):s*sin(yaw);
        if(pass(px+dx,pz))px+=dx;
-       if(!free&&move>0&&cos(yaw)>.985){const guide=clamp(bend(pz+dz)+.5-px,-s,s);if(pass(px+guide,pz))px+=guide}
-       if(pass(px,pz+dz))pz+=dz;
-       else if(move*cos(yaw)>.5&&abs(px-bend(pz+dz)-.5)>1.5&&!facing()){
-         const nx=px+Math.sign(bend(pz+dz)+.5-px)*abs(s);
+       if(pass(px,nextZ))pz=nextZ;
+       else if(dz>0&&cos(yaw)>.5&&!facing()&&!facingWeb()&&abs(oldX-bend(nextZ)-.5)>1.5){
+         // Slide past a narrowing wall without steering the camera.
+         const nx=oldX+Math.sign(bend(nextZ)+.5-oldX)*abs(s);
          if(pass(nx,pz))px=nx;
-         if(pass(px,pz+dz))pz+=dz
+         if(pass(px,nextZ))pz=nextZ
        }
        wade(px-oldX,pz-oldZ);
-       steps+=dt*10;
-       if(steps%PI<dt*10)tone(300,.115,'noise',.046)
+       if(px!==oldX||pz!==oldZ){
+         steps+=dt*10;
+         if(steps%PI<dt*10)tone(300,.115,'noise',.046)
+       }
      }
      if(!levelStats.spiderCleared&&pz>=arenaZ){
        pz=arenaZ;encounterSpider();return
