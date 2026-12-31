@@ -182,7 +182,19 @@ main.mineRide #touch [data-k=up],main.mineRide #touch [data-k=down]{position:rel
  #pedal-heading{font-size:10px;letter-spacing:0}
  .pedal-bar button{padding:0 5px;font-size:11px}
 }
-</style></head><body><main><div id="screen"><canvas width="544" height="306" aria-label="UNITED Soundcheck. Select a player with left and right. Enter starts. S opens high scores on the menu. Arrows move, Space jumps twice, X talks, plays music and signs autographs. P pauses. Press Up near the bonus door in Hills District to play. Collect your backstage pass at the loading dock in stage three." tabindex="0"></canvas><a id="back-main" href="https://unitednights.com/" aria-label="Back to main" title="Back to UNITED Nights" hidden></a><button id="about-open" type="button" aria-label="About the game" aria-haspopup="dialog" aria-controls="game-info" onclick="document.getElementById('game-info').showModal()"></button>
+#replay-bar:not([hidden]){
+ position:absolute;z-index:6;display:flex;align-items:center;justify-content:center;
+ gap:10px;top:var(--top,0px);left:0;right:0;height:var(--strip);background:#15172f;
+ font:bold clamp(12px,1.5vw,16px) monospace;color:#fef2c4;
+}
+#replay-bar button{background:#263459;color:#7cfff3;border:1px solid #6ec7cf;min-width:90px;height:calc(var(--strip) - 6px);padding:0 10px;font:inherit}
+#replay-bar button:hover,#replay-bar button:focus-visible{background:#ffcf65;color:#1a1939}
+#warp-place{min-width:min(28vw,265px);text-align:center}
+main.replaying{--strip:clamp(34px,6dvh,48px);padding-top:calc(var(--strip) + var(--top,0px))}
+main.replaying #screen{max-width:calc((100dvh - var(--top,0px) - var(--strip))*16/9)}
+main.mobile.turned.replaying #screen{max-width:calc((100vw - var(--strip))*16/9)}
+@media(max-width:460px){main.mobile:not(.turned) #warp-place{display:none}}
+</style></head><body><main><div id="replay-bar" hidden><button id="warp-back" type="button">&lt; WARP ROOM</button><span id="warp-place"></span><button id="warp-again" type="button">PLAY AGAIN</button></div><div id="screen"><canvas width="544" height="306" aria-label="UNITED Soundcheck. Select a player with left and right. Enter starts. S opens high scores on the menu. Arrows move, Space jumps twice, X talks, plays music and signs autographs. P pauses. Press Up near the bonus door in Hills District to play. Collect your backstage pass at the loading dock in stage three." tabindex="0"></canvas><a id="back-main" href="https://unitednights.com/" aria-label="Back to main" title="Back to UNITED Nights" hidden></a><button id="about-open" type="button" aria-label="About the game" aria-haspopup="dialog" aria-controls="game-info" onclick="document.getElementById('game-info').showModal()"></button>
 <button type="button" id="pass-open" aria-label="Get backstage pass" aria-haspopup="dialog" hidden></button>
 <dialog id="game-info" aria-labelledby="info-title" onclose="document.querySelector('canvas').focus()">
 <form method="dialog"><button aria-label="Close game info" autofocus>Close</button></form>
@@ -927,7 +939,7 @@ const vanBody={width:88,height:39,roof:45};
 let vanX;
 let platforms,items,foes,fx,shots,fans,gear,score,notes,signed,cp,goal,shake,notice,elapsed,runStart,levelStats,grabX,atEnd;
 function choose(n){sel=(n+4)%4;tone(330+sel*88,.16,'triangle',.28)}
-function start(practice=false){if(!practice){able.practice=false;mine.practice=false}unlock();tourRun=null;if(practice!==true)startTourRun();heardSong=false;stage=gear=notes=score=signed=elapsed=step=0;begin()}
+function start(practice=false){if(heaven.replaying()&&!practice)return heaven.returnMap();if(!practice){able.practice=false;mine.practice=false}unlock();tourRun=null;if(practice!==true)startTourRun();heardSong=false;stage=gear=notes=score=signed=elapsed=step=0;begin()}
 // One of each per stage, in any order.
 const comboValue=count=>count*250+(count===3?1000:0);
 function snackArt(x,y,k){
@@ -1455,7 +1467,7 @@ function pause(){clearKeys();if(mode==='heaven')return heaven.key('KeyP');if(mod
  }
  mode='pause'
  }else if(mode=='pause')mode='play'}
-function home(){if(loss||garage?.mail||cafe?.inside)cutBand();cafe=null;garage=null;loss=null;showcase='';arena=null;tally=null;mode='menu';clearKeys()}
+function home(){if(heaven.replaying())return heaven.returnMap();if(loss||garage?.mail||cafe?.inside)cutBand();cafe=null;garage=null;loss=null;showcase='';arena=null;tally=null;mode='menu';clearKeys()}
 // Use the same seven-pixel reach as platform landings. Only the parked
 // exit van counts, never the shadow, speech bubble or the van at spawn.
 function touchVan(h,prevY){
@@ -5139,7 +5151,7 @@ if(mode==='able')return able.paint();if(mode==='security')return deskScene();
  if(mode==='song'){songPanel();return}
  if(mode==='minis'){miniScreen();return}
  if(mode=='bonus'){drawBonus();if(showMain&&!miniOnly)drawMainLink();return}
- if(mode=='menu'||mode=='help'&&lastMenu=='menu'){menu();controls(true);if(mode==='menu'&&able.found)able.menu()}
+ if(mode=='menu'||mode=='help'&&lastMenu=='menu'){menu();controls(true);if(mode==='menu'){if(able.found)able.menu();heaven.menuLink()}}
  else{c.save();if(shake>0&&mode=='play')c.translate(round(random()*3-1.5),round(random()*3-1.5));if(arena){if(mode!=='win')drawStackFight()}else drawWorld();c.restore()}
  if(mode==='play'&&garage?.mail)drawMail();
  if(mode!='play'&&mode!='menu'){buttons=[];modal()}
@@ -5163,6 +5175,11 @@ function handleKey(e){
  if(e.target===expandButton&&['Space','Enter'].includes(e.code))return;
  if(gameInfo.open||(e.target===aboutButton&&['Enter','Space'].includes(e.code)))return;
  if(e.ctrlKey||e.metaKey||e.altKey||(e.target===mainLink&&e.code==='Enter'))return;let a=e.code,k=mappings[a];
+ if(mode==='menu'&&a==='KeyW'&&heaven.found()&&!e.repeat){e.preventDefault();unlock();return heaven.shortcut()}
+ if(heaven.replaying()){
+  if(e.target===heaven.backBtn||e.target===heaven.againBtn)return;
+  if(a==='KeyQ'&&!e.repeat&&mode!=='chart'){e.preventDefault();return heaven.returnMap()}
+ }
  if(mode==='heaven'){
   if(a==='Tab')return;
   e.preventDefault();if(e.repeat)return;
@@ -5650,7 +5667,7 @@ let bonus=null,doorUsed=false,doorHeard=false;
 let unlocked=false;
 try{unlocked=localStorage.soundcheckPractice==='yes'}catch{}
 function unlockPractice(){
- if(unlocked)return;unlocked=true;try{localStorage.soundcheckPractice='yes'}catch{}
+ if(unlocked||heaven.replaying())return;unlocked=true;try{localStorage.soundcheckPractice='yes'}catch{}
 }
 function bonusLink(x){
  if(!unlocked){
@@ -10811,7 +10828,7 @@ const able=(()=>{
  function openRoom(){
   setup();if(!inRoom)resetVolume();
   standUp();started=false;talkAvailable=true;change('arrival');page=0;cuePhoto(0);inRoom=true;toastT=0;idx=0;loadTrack(1);
-  A.found=true;try{localStorage.ableTapes='yes'}catch{}
+  if(!heaven.replaying()){A.found=true;try{localStorage.ableTapes='yes'}catch{}}
  }
  // This unranked preview opens the actual TV without starting music or marking the room found.
  A.previewTV=()=>{
@@ -10987,6 +11004,21 @@ const able=(()=>{
    if(ending||dir||stepNo!==1)return;
    clearKeys();unlock();change('roof');guitarLift=guitarDir=0;leavingRoof=false;roofT=0;roofStride=0;roofDir=1;seated=false;roofIdle=0
  }
+ A.endVisit=()=>{
+   player.pause();stopStrings();inRoom=false;started=false;talkAvailable=true;drag=-1;overlay.hidden=true;
+ };
+ A.revisit=id=>{
+   A.shortcut();if(id==='yard')return;
+   if(id==='roof')return A.previewRoof();
+   if(id==='tv')return A.previewTV();
+   if(id==='pedals')return A.previewPedals();
+   stepNo=1;openRoom();
+   if(id==='able')return;
+   listen();
+   if(id==='talk'){inside.x=197;return startTalk()}
+   if(id==='pizza'){inside.x=pizzaX-33;return}
+   inside.x=deckX-36;started=true;deck()
+ };
  A.previewRoof=()=>{stepNo=1;startRoof();roofT=roofEnd;roofDir=0};
  function descend(){
    if(roofDir===-1)return;
@@ -14334,7 +14366,7 @@ const mine=(()=>{
      return true
    }
    function finishTrip(){
-     try{if(rich)localStorage.unitedGoldenGuitar='1'}catch{}
+     try{if(rich&&!heaven.replaying())localStorage.unitedGoldenGuitar='1'}catch{}
      dispose();state('depot')
    }
    function tickLost(dt){
@@ -14820,7 +14852,18 @@ const mine=(()=>{
      if(time<.65)R(0,0,W,H,'rgba(3,2,13,'+clamp((.65-time)*3,0,1)+')');
      if(rideTime>9.45)R(0,0,W,H,'rgba(255,247,206,'+clamp((rideTime-9.45)*2,0,1)+')')
    }
-   return {enter:startLost,tick:tickLost,paint:paintLost,use,dispose,walking:()=>phase==='walk'}
+   function revisit(id){
+     startLost();
+     if(id==='cave')return;
+     left=0;time=1;
+     if(id==='bridge'||id==='webs'){pz=id==='bridge'?29:78;px=bend(pz)+.5;yaw=railYaw(pz);return}
+     vault=true;
+     if(id==='vault'){pz=108.4;return}
+     if(id==='spider'){pz=arenaZ;return encounterSpider()}
+     levelStats.spiderCleared=true;pz=dropZ-3;
+     if(id==='escape'){pz=station;rich=true;board()}
+   }
+   return {enter:startLost,revisit,tick:tickLost,paint:paintLost,use,dispose,walking:()=>phase==='walk'}
  })();
  // Draw the rock and gravel once on the same pixel grid as the loading dock.
  function caveRock(){
@@ -16051,17 +16094,33 @@ const mine=(()=>{
   }
   c.restore()
  }
- return {practice:false,door,near,pad,atFork,points,enter,liftDoor,hint,key,tick,paint,pause}
+ function revisit(id){
+   enter(id==='geoff');
+   if(id==='geoff'){walk=184;return}
+
+   state('depot');
+   if(['shaft','cave','spider','bridge','webs','vault','gold','escape'].includes(id)){
+    leftSteps=shaftDistance;
+    if(id!=='shaft')lost.revisit(id);
+    return
+   }
+   if(id==='store')return;
+   cpX=id==='fork'?1990:id==='last'?5680:0;startRide();
+   if(id==='fork')x=2610;
+   if(id==='tapes'||id==='storage'){cpX=1990;x=3040;upper=id==='tapes';state('ride')}
+ }
+ function endVisit(){if(scene==='lost')lost.dispose();scene='';held=false;aim=null;walkTo=null;duck=jumpQueued=false}
+ return {practice:false,door,near,pad,atFork,points,enter,liftDoor,hint,key,tick,paint,pause,revisit,endVisit}
 })();
 
-// Level 3. A standalone practice entrance while the tour route is being designed.
+// Level 3. The backstage lift suspends the tour until the player returns.
 const heaven=(()=>{
  const ice='#fcfcf6',navy='#202044',ink='#332445',brass='#a65b30',sunny='#fff4aa',honey='#ffc957',teal='#145371',mint='#76fff6',span=1376;
  let x=198,view=0,y=0,vy=0,face=1,stride=0,goalX=null,task=null,modal='',pick=0;
- let toast='',until=0,copy=-10,drink=-10,bell=-10,fly=-10,warp=-1,destination=0;
- const spots=[[106,'LIFT',46],[345,'RING BELL',43],[536,'WATER',35],[706,'PHOTOCOPY',48],[835,'FILES',37],[1146,'BOARDROOM',144]];
- const names=['HILLS DISTRICT','CASTLE TOWERS','BACKSTAGE PASS'];
- const near=()=>spots.find(s=>abs(s[0]-x)<=s[2]);
+ let toast='',until=0,drink=-10,bell=-10,fly=-10,warp=-1,destination=0;
+ const spots=[[106,'LIFT',46],[345,'WARP ROOM',64],[536,'WATER',35],[706,'COPY FACE',50],[835,'RECENT',42],[1146,'BOARDROOM',144]];
+
+ const near=()=>spots.find(s=>abs(s[0]-x)<=s[2]&&(s!==spots[4]||historyList.length));
  const dot=(x,y,r,col)=>oval(x,y,r,r,col);
  function diamond(x,y,w,h,col){
   for(let j=-h;j<=h;j++){let n=round(w*(1-abs(j)/h));R(x-n,y+j,2*n+1,1,col)}
@@ -16321,15 +16380,70 @@ const heaven=(()=>{
   glow(m,u,22,'#3dfff7da');star(m,u,round(6+sin(z*3)*2),ice);R(m-1,u-7,3,16,ice);
   for(let i=0;i<3;i++)line(m-16+i*16,162,m-6+i*6,151,'#90fffaac',2)
  }
+ // Fixed impressions from the game's player art. Only the scanner and paper move.
+ let scanAt=0,impression=0;
+ const copies=[0,0,0,0];
+ function photocopy(){
+  panel('scan');scanAt=clock;impression=copies[sel]++%3;
+  tone(150,.75,'triangle',.13,0,790);tone(1750,.17,'noise',.1,.54);
+  tone(107,.45,'triangle',.12,.69,50);tone(900,.1,'sine',.09,1.08)
+ }
+ function scanner(){
+  const elapsed=clock-scanAt;
+  if(modal!=='scan')return;
+  const beam=669+round(69*clamp(elapsed/.68,0,1));
+  R(669,136,71,6,'#436490');R(beam-4,136,7,6,ice);
+  glow(beam,139,31,'#6fffffec');
+  if(elapsed>.54&&elapsed<.78)glow(705,139,92,'#ffffffd9');
+  const feed=round(40*clamp((elapsed-.75)*3,0,1));
+  if(feed>0){
+   R(748,152-feed,25,feed,ink);R(749,153-feed,23,feed-1,ice);
+   for(let j=0;j<feed-6;j+=4)R(752,156-feed+j,15,1,'#9a9aaa')
+  }
+ }
+ function printFace(){
+  const source=document.createElement('canvas');source.width=28;source.height=29;
+  const old=c;c=source.getContext('2d');
+  try{sprite(14,46,sel,1,0,true,1,false,'arcade',[2,'glance',1][impression])}finally{c=old}
+  const data=source.getContext('2d').getImageData(0,0,28,29).data;
+  R(0,0,208,149,'#dadad7');
+  for(let j=0;j<25;j++){
+   const offset=impression===1&&j>=14?8:0;
+   for(let i=1;i<27;i++){
+    const a=4*(28*(j+2)+i);if(data[a+3]<100)continue;
+    const light=data[a]*.3+data[a+1]*.59+data[a+2]*.11;
+    const col=light<42?'#141416':light<86?'#353539':light<139?'#69696d':light<186?'#999998':light<220?'#ccccca':'#fafafa';
+    R((i-1)*8+offset,j*6,8,6,col)
+   }
+  }
+  for(let j=0;j<149;j+=3)R(0,j,208,1,j%12?'#00000011':'#ffffff35');
+  for(let i=0;i<1600;i++)R(207*rand(i),148*rand(i+850),i%4?1:2,1,i%3?'#ffffff33':'#12121242');
+  for(let j of [6,56,203])R(j,0,1,149,'#11111130')
+ }
+ function copyView(){
+  buttons=[];
+  if(modal==='scan'){
+   box(198,264,148,25,navy,mint,1);txt('COPYING...',272,273,1,mint,'center',1);
+   button(0,0,W,H,()=>panel('print'));return
+  }
+  R(0,0,W,H,'#090c29ae');
+  c.save();c.translate(272,128);c.rotate(-.046);
+  R(-113,-101,238,213,'#090d23a1');R(-119,-107,238,213,'#f4f4ee');
+  txt('LEVEL 3   /   OFFICE COPIER',0,-96,1,'#434347','center',1);
+  R(-104,-84,208,1,'#535356');
+  c.save();c.translate(-104,-79);layer('office-copy-'+sel+'-'+impression,208,149,printFace);c.restore();
+  txt('PLEASE REMOVE YOUR FACE',0,81,1,'#19191c','center',1,3);
+  c.restore();
+  box(114,253,151,32,navy,mint,2);txt('COPY AGAIN',189,265,1,mint,'center',1);
+  box(278,253,151,32,honey,sunny,2);txt('X / CLOSE',353,265,1,navy,'center',1);
+  button(109,248,161,42,photocopy);button(0,0,W,H,dismiss)
+ }
+
  function busy(){
-  let d=clock-copy,b=clock-drink;
+  scanner();
+  let b=clock-drink;
   for(let i=0;i<4;i++){const yy=143-floor((i*6+clock*(b<2?23:4))%15);dot(535+round(4*sin(i*9+clock)),yy,i%2+1,'#caffff')}
   if(b<1.9){R(541,170,2,9,aqua);R(537,177,10,9,ice);R(539,184-round(5*b/2),6,1+round(5*b/2),'#37c9ed')}
-  if(d<1.1){let j=666+round(71*abs(sin(PI*d)));R(j,138,3,4,ice);glow(j,140,19,'#7effffee')}
-  if(d>.55&&d<4){
-   const n=min(1,(d-.55)*.9);c.save();c.translate(747+n*37,151-sin(n*PI)*41+n*49);c.rotate(n*.3+sin(n*PI*2)*.4);
-   box(-14,-16,28,34,ice,navy,1);txt('YOUTH',0,-11,1,ink,'center',0,0);txt('PASS',0,-2,1,ink);R(-8,9,16,2,teal);c.restore()
-  }
   let a=clock-bell;R(335,165,21,3,ink);arc(345,164,9,ink);arc(345,164,7,honey);R(342,158,3,4,sunny);R(344,153+(a<.2?2:0),3,4,brass);R(342,153+(a<.2?2:0),7,2,sunny);
   if(a<1.25)for(let j of [-1,1])star(345+j*13,149-round(a*8),2,honey);
   for(let i=0;i<4;i++){let a=clock*1.6+i*.42;R(467+round(2*sin(a*4)),155-round(a%1.8*8),2,3,'#ffffffb2')}
@@ -16341,9 +16455,10 @@ const heaven=(()=>{
   clearKeys();goalX=task=null;modal='';until=0;stride=0;pick=0;trip='';warp=-1;
  }
  function arrive(){
-  reset();mode='heaven';x=199;view=y=vy=0;face=1;arrival=clock;bell=drink=copy=fly=-10;tone(988,.57,'sine',.12)
+  reset();mode='heaven';x=199;view=y=vy=0;face=1;arrival=clock;discovered=true;try{localStorage.soundcheckWarp='yes'}catch{}bell=drink=fly=-10;tone(988,.57,'sine',.12)
  }
  function ride(up){
+  if(!up&&fromMenu){fromMenu=false;reset();home();return}
   reset();trip=up?'rise':'descend';age=0;tone(650,.2,'sine',.11);tone(80,1.85,'noise',.025,0)
  }
  function groundExit(){
@@ -16352,31 +16467,291 @@ const heaven=(()=>{
  function finishTrip(){if(trip==='rise')arrive();else groundExit()}
  function openLift(){
   if(!mine.near())return;
+  if(live)return returnMap();
+  fromMenu=false;
   reset();cutBand();mode='heaven';modal='floors';view=y=vy=0;x=199;face=1;tone(712,.21,'sine',.11)
  }
  function panel(kind){clearKeys();goalX=task=null;stride=0;modal=kind;pick=0;until=0}
  function dismiss(){
   if(modal==='floors'){mode='play';reset();return}
-  panel(modal==='confirm'?'warp':'')
+  if(modal==='places')return directory();
+  panel('')
  }
  function select(i){
   if(modal==='floors'){
    if(i===0)return ride(true);
    dismiss();mine.enter();return
   }
-  if(modal==='warp'){destination=i;panel('confirm');pick=1;return}
-  if(modal==='confirm'){
-   if(i)return dismiss();
-   panel('');warp=0;tone(110,.7,'triangle',.12,0,1030);tone(500,.86,'noise',.066);return
-  }
+  if(modal==='groups'){if(i===11){group=11;return startWarp(entries[floor(random()*entries.length)])}group=i;panel('places');tone(660,.1,'sine',.08);return}
+  if(modal==='places')return startWarp(options()[i]);
   if(modal==='pause'){
    if(!i)return dismiss();
    return ride(false)
   }
  }
+ // Entry points use the regular level builders, physics and room controllers.
+ const groups=[
+  ['HILLS DISTRICT','GARAGE / VAN',[
+   ['hills','HILLS DISTRICT','Start the run'],['garage','ELEVENSENSES','Castle Hill garage'],
+   ['kit','PEARL MASTERS','Drum solo'],['vaio','SONY VAIO','Check the email'],
+   ['magpie','MAGPIE RUN','Duck or jump'],['door','GOLDEN DOOR','Bonus entrance'],
+   ['hillsgear','STAGE 1 GEAR','Pick up the drums'],['webby','UNITED VAN','Catch up with Webby']
+  ]],
+  ['CASTLE TOWERS','CAFE / CINEMA',[
+   ['mall','CASTLE TOWERS','Start the run'],['phil','CAFE','Coffee with Phil'],
+   ['car','KIDDIE CAR','Take a ride'],['trolley','TROLLEY RUN','Dodge the trolley'],
+   ['food','FOOD COURT','Cafe entrance'],['mallgear','STAGE 2 GEAR','Pick up the bass'],
+   ['cinema','CINEMA','At the entrance'],['peter','MUSIC STORE','Peter at the keys']
+  ]],
+  ['BACKSTAGE','STUDIO / LIFT',[
+   ['dock','LOADING DOCK','Start the run'],['darlene','STUDIO 1','Talk to Darlene'],
+   ['guard','SECURITY','Show your pass'],['voices','GREEN ROOM','Vocal warmups'],
+   ['rigs','INSTRUMENT RACKS','Stage gear'],['crew','CREW ROOM','Catering'],
+   ['lift','GOODS LIFT','The basement entrance'],['karen','STAGE DOOR','Talk to Karen']
+  ]],
+  ['YOUTH SERVICES','ABLE / ROOFTOP',[
+   ['yard','STAIRWELL','Youth Services'],['able','ABLE REHEARSAL','The whole band'],
+   ['roof','ROOFTOP','Acoustic guitar'],['deck','FOUR TRACK','Play the tapes'],
+   ['tv','CHANNEL V','TV and photos'],['pedals','PEDALBOARD','Michael / Guitar'],
+   ['pizza','LAST SLICE','Pizza boxes'],['talk','BAND CHAT','Rehearsal dialogue']
+  ]],
+  ['BASEMENT','CART / GEOFF',[
+   ['store','STORE ROOM','Explore the depot'],['cart','MINECART','Start the ride'],
+   ['fork','TRACK FORK','Choose your route'],['last','FINAL STRETCH','Last rail checkpoint'],
+   ['tapes','MASTER TAPES','Upper track'],['storage','GENERAL STORAGE','Lower track'],
+   ['shaft','MINESHAFT','Cave entrance'],['geoff','PIANO ROOM','Find Geoff']
+  ]],
+  ['ARCADE','GAMES / POPCORN',[
+   ['arcade','UNITED ARCADE','Choose a cabinet'],['drums','DRUM HERO','Take the stage'],
+   ['peak','PEAK HOUR','Hit the road'],['tribal','TRIBAL WARS','Camp showdown'],
+   ['splash','SUMMERCAMP SPLASH','The lagoon'],['popcorn','POPCORN PANIC','Castle Towers cinema']
+  ]],
+  ['BONUS GAMES','ALL FOUR PLAYERS',[
+   ['sky','SKY HIGH','Marty / Sydney Harbour',0],['surf','SURF BREAK','Joel / Northern Beaches',1],
+   ['bike','STUNT TOUR','Michael / London to USA',2],['skate','SKATE SESSION','Luke / Hills Skate Park',3]
+  ]],
+  ['CATCH UPS','GUESTS / BAND',[
+   ['reuben','REUBEN','With Marty',0],['taya','TAYA','With Joel',1],
+   ['brooke','BROOKE','With Michael',2],['jd','JD','With Luke',3],
+   ['coffee','PHIL','At the cafe'],['studio','DARLENE','In Studio 1'],
+   ['keys','PETER','At the music store'],['stageDoor','KAREN','At the stage door']
+  ]],
+  ['ON STAGE','SOUNDCHECK / SHOW',[
+   ['curtain','SIDE STAGE','Approach the curtain'],['walk','WALK ON','Stage entrance'],
+   ['boss','FINAL SOUNDCHECK','Feedback stack'],['show','ENCORE','Play the final show']
+  ]],
+  ['PICK CAVE','SPIDER / GOLD',[
+   ['cave','CAVE ENTRANCE','Zombie guitarists'],['bridge','FIRST BRIDGE','Cross the ravine'],
+   ['webs','SECOND BRIDGE','Cut through the webs'],['vault','PICK ROOM','Enter the vault'],
+   ['spider','GIANT SPIDER','Start the fight'],['gold','GOLDEN GUITAR','After the battle'],
+   ['escape','ESCAPE CART','Ride out of the cave']
+  ]],
+  ['CHECKPOINTS','ALL SEVEN FLAGS',[
+   ['flag00','HILLS DISTRICT','First checkpoint'],['flag01','HILLS DISTRICT','Second checkpoint'],
+   ['flag10','CASTLE TOWERS','First checkpoint'],['flag11','CASTLE TOWERS','Second checkpoint'],
+   ['flag20','BACKSTAGE','First checkpoint'],['flag21','BACKSTAGE','Second checkpoint'],
+   ['flag22','BACKSTAGE','Final checkpoint']
+  ]],
+  ['SURPRISE ME','RANDOM REPLAY',[]]
+ ];
+ const entries=groups.flatMap(g=>g[2]);
+ let group=0,historyList=[],discovered=false,fromMenu=false,live=null,restore=null,basePlayer=0;
+ try{
+  discovered=localStorage.soundcheckWarp==='yes';
+  const ids=JSON.parse(localStorage.soundcheckReplays||'[]');
+  if(Array.isArray(ids))historyList=[...new Set(ids)].map(id=>entries.find(e=>e[0]===id)).filter(Boolean).slice(0,8)
+ }catch{}
+ function directory(recent=false){
+  discovered=true;try{localStorage.soundcheckWarp='yes'}catch{}
+  if(recent&&historyList.length){group=-1;panel('places')}
+  else{panel('groups');pick=max(0,group)}
+ }
+ function options(){return modal==='groups'?groups:group<0?historyList:groups[group][2]}
+ function resumeOffice(){reset();mode='heaven';arrival=clock-1;y=vy=0}
+ function shortcut(){
+  if(!discovered||mode!=='menu')return;
+  fromMenu=true;arrive();directory()
+ }
+ function menuLink(){
+  if(!discovered)return;
+  box(9,88,85,23,navy,honey,1);star(21,99,3,mint);txt(coarse?'WARP':'W / WARP',56,96,1,sunny,'center',1);
+  button(5,84,93,30,shortcut)
+ }
+ // Hold references to the original tour. begin() creates fresh objects for each replay.
+ function suspend(){
+  const saved={sel,t,step,stage,gear,cam,hero,platforms,items,foes,fx,shots,fans,score,notes,signed,cp,goal,shake,notice,elapsed,runStart,levelStats,grabX,atEnd,vanX,encounter,webby,peter,dock,cafe,garage,bonus,doorUsed,doorHeard,heardSong,tourRun,arena,tally,loss,showcase,showStart,nextRoar};
+  const oldMine=mine.practice,oldAble=able.practice;
+  return ()=>{
+   ({sel,t,step,stage,gear,cam,hero,platforms,items,foes,fx,shots,fans,score,notes,signed,cp,goal,shake,notice,elapsed,runStart,levelStats,grabX,atEnd,vanX,encounter,webby,peter,dock,cafe,garage,bonus,doorUsed,doorHeard,heardSong,tourRun,arena,tally,loss,showcase,showStart,nextRoar}=saved);
+   mine.practice=oldMine;able.practice=oldAble
+  }
+ }
+ function land(n,u){
+  if(n&&stage!==n){stage=gear=n;begin()}
+  if(u==null)return;
+  hero.x=u;hero.inv=1.25;
+  if(stage===2&&u>=checkX){dock.open=dock.pass=true;items.find(p=>p.type==='pass').done=true}
+  if(u>grabX){gear=stage+1;items.find(p=>p.type==='gear').done=true}
+  for(const p of items)if(p.type==='flag'&&p.x<=u){p.done=true;cp=max(cp,p.x)}
+  for(const f of foes)if(f.x<u+70)f.dead=true;
+  for(const f of fans)if(f.x<u+60)f.done=true;
+  if(u<64){
+   hero.f=-1;
+   if(garage){garage.inside=true;garage.note=0;cam=max(garageLeft,(u-64)*1.44)}
+   if(cafe){cafe.inside=true;cam=cafeLeft*(64-u)/(64-cafeStop)}
+   if(dock)cam=studioLeft*(64-u)/(64-studioStop)
+  }else cam=clamp(u-176,0,goal+185-W)
+ }
+ function visit(entry){
+  const id=entry[0];
+  sel=entry[3]??basePlayer;
+  mine.practice=true;able.practice=false;showcase='';clearKeys();cutBand();
+  if(['yard','able','roof','deck','tv','pedals','pizza','talk'].includes(id))return able.revisit(id);
+  if(id==='walk')return bossPractice();
+  start(true);
+  if(['sky','surf','bike','skate'].includes(id))return openBonus(true);
+  if(['reuben','taya','brooke','jd'].includes(id)){land(0,guestX-70);return}
+  if(['arcade','drums','tribal','peak','splash'].includes(id)){
+   land(1,arcadeX);enterArcade();
+   if(id==='drums')openDrumHero();
+   if(id==='tribal')openTribal();
+   if(id==='peak')openPeak();
+   if(id==='splash')splash.open();
+   return
+  }
+  if(id.startsWith('flag')){
+   const n=Number(id[4]);land(n);
+   const flag=items.filter(p=>p.type==='flag')[Number(id[5])];
+   return land(n,flag.x)
+  }
+  if(['store','cart','fork','last','tapes','storage','shaft','geoff','cave','bridge','webs','vault','spider','gold','escape'].includes(id)){
+   land(2,mine.door);return mine.revisit(id)
+  }
+  switch(id){
+   case 'hills':return;
+   case 'garage':return land(0,vaioX-72);
+   case 'kit':return land(0,throne+37);
+   case 'vaio':return land(0,vaioX+24);
+   case 'magpie':return land(0,327);
+   case 'door':return land(0,doorX);
+   case 'hillsgear':return land(0,grabX-48);
+   case 'webby':return land(0,webby.x-70);
+   case 'mall':return land(1);
+   case 'phil':return land(1,cafeStop);
+   case 'coffee':land(1,cafeStop);return talkNow();
+   case 'car':return land(1,cafeLeft+carCentre);
+   case 'trolley':return land(1,327);
+   case 'food':return land(1,-133);
+   case 'mallgear':return land(1,1500+178-48);
+   case 'cinema':return land(1,cinemaX);
+   case 'popcorn':land(1,cinemaX);return openCinema();
+   case 'peter':return land(1,peterX-70);
+   case 'keys':land(1,peterX-70);return talkNow();
+   case 'dock':return land(2);
+   case 'darlene':return land(2,studioStop);
+   case 'studio':land(2,studioStop);return talkNow();
+   case 'guard':land(2,checkX-40);dock.pass=true;items.find(p=>p.type==='pass').done=true;return;
+   case 'voices':return land(2,905);
+   case 'rigs':return land(2,1490);
+   case 'crew':return land(2,2310);
+   case 'lift':return land(2,mine.door);
+   case 'karen':case 'stageDoor':land(2,backstageEnd-250);encounter.active=true;if(id==='stageDoor')talkNow();return;
+   case 'curtain':land(2,curtainX-216);encounter.done=true;return;
+   case 'boss':case 'show':
+    land(2,lastFlag);enterArena(true);
+    if(id==='show'){arena.state='concert';arena.age=0;showStart=clock;step=0;cutBand()}
+    return
+  }
+ }
+ const bar=document.querySelector('#replay-bar'),backBtn=document.querySelector('#warp-back'),againBtn=document.querySelector('#warp-again'),place=document.querySelector('#warp-place');
+ function stopReplay(){
+  if(!live)return;
+  clearKeys();cutBand();able.endVisit();mine.endVisit();songHold=false;
+  room=race=dh=movie=tribal=null;
+  restore();restore=null;live=null;
+  main.classList.toggle('replaying',false);bar.hidden=true;
+  resumeOffice();canvas.focus()
+ }
+ function returnMap(){
+  if(!live)return;
+  const last=live;stopReplay();if(group===11)group=-1;panel('places');pick=max(0,options().indexOf(last));render()
+ }
  function launch(){
-  reset();mine.practice=true;start(true);
-  if(destination){stage=gear=destination;begin()}
+  const entry=destination;
+  restore=suspend();basePlayer=sel;live=entry;reset();
+  historyList=[entry,...historyList.filter(h=>h!==entry)].slice(0,8);
+  try{localStorage.soundcheckReplays=JSON.stringify(historyList.map(e=>e[0]))}catch{}
+  place.textContent=entry[1];bar.hidden=false;main.classList.toggle('replaying',true);
+  visit(entry);canvas.focus()
+ }
+ function again(){if(!live)return;const entry=live;stopReplay();destination=entry;launch();render()}
+ backBtn.addEventListener('click',returnMap);againBtn.addEventListener('click',again);
+ function startWarp(entry){
+  destination=entry;panel('');warp=0;tone(110,.38,'triangle',.12,0,1030);tone(500,.42,'noise',.066)
+ }
+ function directoryKeys(a,k){
+  const list=options(),cols=modal==='groups'?3:2;
+  if(a==='KeyR'&&historyList.length)return directory(true);
+  if(a==='Backspace'||a==='Escape'||a==='KeyP')return dismiss();
+  if(a==='KeyX'||a==='Enter'||a==='Space'||k==='play')return select(pick);
+  if(/^Digit[1-9]$/.test(a)){const i=+a.slice(-1)-1;if(i<list.length)select(i);return}
+  if(k==='left'||k==='right')pick=(pick+(k==='left'?-1:1)+list.length)%list.length;
+  else if(['ArrowUp','ArrowDown','KeyW','KeyS'].includes(a)){
+   const next=pick+(a==='KeyW'||a==='ArrowUp'?-cols:cols);
+   pick=next<0?pick+cols*floor((list.length-1-pick)/cols):next>=list.length?pick%cols:next
+  }else return;
+  tone(512,.08,'sine',.065)
+ }
+ // Small pixel signs for the sections of the directory.
+ const signs=[
+  ['....#....','...###...','..#####..','.#######.','#########','.##..###.','.##..###.','.##..###.'],
+  ['..#####..','..#...#..','#########','#########','##.###.##','##.....##','.#######.','.#######.'],
+  ['..####...','.######..','########.','########.','.######..','..####...','...##....','..##.....','.##......'],
+  ['.......##','.....####','...######','.########','.##...###','.##...###','###..####','###..###.','##.......'],
+  ['..######.','.##....##','##..##..#','...###...','..###....','.###.....','###......','##.......'],
+  ['..##.##..','.#######.','#########','##.###.##','#########','..#...#..','.#.###.#.','#.......#'],
+  ['....#....','...###...','...###...','#########','.#######.','..#####..','..#####..','.##...##.','.#.....#.'],
+  ['#########','#########','##.#.#.##','#########','#########','.#######.','..##.....','..#......'],
+  ['..##..##.','..##..##.','#########','.#..##..#','#########','##.....##','##.....##','###...###','###...###'],
+  ['...###...','.#..#..#.','..#####..','##.###.##','..#####..','##.###.##','..#####..','.#.....#.','#.......#'],
+  ['.#######.','.#######.','.######..','.#######.','.#######.','.#.......','.#.......','.#.......','###......'],
+  ['..#####..','.##...##.','......##.','.....##..','....##...','...##....','.........','...##....','...##....']
+ ];
+ function directoryView(){
+  buttons=[];R(0,0,W,H,'#0a123a85');
+  const root=modal==='groups',list=options(),cols=root?3:2;
+  const title=root?'WARP ROOM':group<0?'RECENT':groups[group][0];
+  box(15,11,514,284,navy,K,3);box(19,15,506,276,'#181936',honey,2);
+  box(28,23,77,26,'#272e56','#838ec1',1);txt(root?'CLOSE':'< BACK',66,32,1,ice,'center',1);button(24,18,86,34,dismiss);
+  if(root&&historyList.length){
+   box(435,23,81,26,teal,mint,1);txt('RECENT',475,32,1,mint,'center',1);button(430,18,90,34,()=>directory(true))
+  }else if(!root){
+   box(435,23,81,26,'#272e56','#838ec1',1);txt('CLOSE',475,32,1,ice,'center',1);button(430,18,90,34,()=>panel(''))
+  }
+  label(title,272,27,2,sunny);
+  txt(root?'WHERE DO YOU WANT TO GO?':'CHOOSE A SPOT TO REPLAY',272,50,1,mint,'center',1,2);
+  const w=root?157:239,h=42;
+  list.forEach((entry,i)=>{
+   const u=30+i%cols*(w+7),v=69+floor(i/cols)*(h+6),on=pick===i;
+   const accent=[mint,'#ffb6de',sunny,'#c3afff','#f8ac7f','#72dcff','#ffc26b','#83e7aa','#ff9aad','#fba662',mint,'#d5acff'][i];
+   box(u,v+2,w,h,'#080e24',K,1);
+   box(u,v,w,h,on?honey:'#293458',on?sunny:'#566893',on?2:1);
+   if(root){
+    const pixels=signs[i];
+    pixels.forEach((row,j)=>[...row].forEach((bit,q)=>{if(bit==='#')R(u+9+q*2,v+12+j*2,2,2,on?navy:accent)}));
+    txt(entry[0],u+34,v+9,1,on?navy:ice,'left',1,1);
+    txt(entry[1],u+34,v+25,1,on?'#52365f':accent,'left',1)
+   }else{
+    const a=on?navy:mint;
+    txt(entry[1],u+32,v+9,1,on?navy:ice,'left',1,2);
+    txt(entry[2].toUpperCase(),u+32,v+25,1,on?'#493450':'#b7d9f7','left',1);
+    txt('>',u+w-16,v+17,1,a,'center',1)
+   }
+   if(!root)txt(''+(i+1),u+13,v+17,1,on?navy:'#adb7dc','center',1);
+   button(u-2,v-2,w+4,h+4,()=>select(i))
+  });
+  R(32,260,480,1,'#536493');
+  txt(coarse?'TAP TO CHOOSE    /    UNRANKED REPLAYS':'ARROWS TO MOVE    X TO SELECT    ESC TO GO BACK',272,271,1,'#c5cff3','center',1)
  }
  function say(str){toast=str;until=clock+3.2}
  function use(s){
@@ -16384,43 +16759,50 @@ const heaven=(()=>{
   goalX=task=null;
   switch(s[1]){
    case 'LIFT':return ride(false);
-   case 'RING BELL':
-    bell=fly=clock;tone(1270,.7,'sine',.17);tone(2535,.22,'sine',.04);say('BACK IN 40 DAYS. TRY THE BOARDROOM.');break;
+   case 'WARP ROOM':
+    bell=fly=clock;tone(1270,.7,'sine',.17);tone(2535,.22,'sine',.04);directory();return;
    case 'WATER':
     drink=clock;for(let i=0;i<6;i++)tone(164+rand(i)*165,.18,'sine',.14,i*.17,470);say('LIVING WATER. FREE REFILLS.');break;
-   case 'PHOTOCOPY':
-    if(clock-copy<1.7)return;
-    copy=clock;tone(78,1.1,'triangle',.15,0,190);tone(1900,.44,'noise',.05,.72);say('YOUTH PASS PRINTED. NO YOUTH ALLOWED.');break;
-   case 'FILES':say('MEETING MINUTES / THE FIRST SHALL BE LAST.');tone(155,.22,'noise',.14);break;
-   case 'BOARDROOM':panel('warp');tone(594,.37,'sine',.12)
+   case 'COPY FACE':return photocopy();
+   case 'RECENT':if(!historyList.length)return say('YOUR REPLAYS WILL APPEAR HERE.');directory(true);break;
+   case 'BOARDROOM':directory();tone(594,.37,'sine',.12)
   }
  }
  function key(a,k){
   if(warp>=0)return;
+  if(modal==='scan'||modal==='print'){
+   if(a==='Escape')return dismiss();
+   if(a==='KeyC'&&modal==='print')return photocopy();
+   if(k==='play'||a==='Enter'||a==='Space'){if(modal==='scan')panel('print');else dismiss()}
+   return
+  }
+  if(modal==='groups'||modal==='places')return directoryKeys(a,k);
   if(trip){if(k==='play'||k==='jump'||a==='Enter'||a==='Escape')finishTrip();return}
   if(modal){
    if(a==='Escape'||a==='KeyP')return dismiss();
-   const n=modal==='warp'?3:2;
+   const n=2;
    if(modal==='floors'&&(a==='ArrowUp'||a==='ArrowDown'||a==='KeyW'||a==='KeyS'))return select(a==='ArrowUp'||a==='KeyW'?0:1);
    if(k==='left'||k==='right'||a==='ArrowUp'||a==='ArrowDown'){
     pick=(pick+(k==='left'||a==='ArrowUp'?-1:1)+n)%n;tone(449,.08,'sine',.07)
    }else if(k==='play'||a==='Enter'||a==='Space')select(pick);
-   else if(/^Digit[1-3]$/.test(a)&&modal==='warp')select(+a.slice(-1)-1);
+
    return
   }
+  if(a==='KeyW')return directory();
   if(a==='Escape'||a==='KeyP')return panel('pause');
   if(k==='left'||k==='right'){goalX=task=null;keys[k]=true}
   if(k==='play'||a==='Enter'||a==='ArrowDown'){
-   if(near())use(near());else say('WALK CLOSER OR TAP IT.')
+   if(near())use(near());else if(!y)directory()
   }else if(k==='jump'&&!y){vy=255;y=.01;tone(205,.22,'sine',.12,0,570)}
  }
  function tick(dt){
+  if(modal==='scan'&&clock-scanAt>1.23)panel('print');
   if(modal)return;
   if(trip){
    let f=floor(age/.62);age+=dt;if(age>=2.34)return finishTrip();
    if(floor(age/.62)>f)tone(660,.22,'sine',.1);return
   }
-  if(warp>=0){warp+=dt;if(warp>=.86)launch();return}
+  if(warp>=0){warp+=dt;if(warp>=.38)launch();return}
   const old=x,dx=132*dt;
   if(goalX!==null)x+=clamp(goalX-x,-dx,dx);
   else x+=(Number(!!keys.right)-Number(!!keys.left))*dx;
@@ -16452,10 +16834,10 @@ const heaven=(()=>{
   if(q>.89)R(0,0,W,H,'rgba(255,252,218,'+clamp((q-.89)*9,0,1)+')')
  }
  function dialog(){
+  if(modal==='scan'||modal==='print')return copyView();
   let title='GOODS LIFT',rows=['UP    3   SENIOR PASTORS','DOWN  B4  STORE ROOM'],note='UP / DOWN OR TAP A FLOOR';
-  if(modal==='warp'){title='WARP ROOM';rows=names.map((n,i)=>'0'+(i+1)+'   '+n);note='CHOOSE A STAGE TO PRACTISE'}
-  if(modal==='confirm'){title=names[destination];rows=['START PRACTICE','GO BACK'];note='LEAVE THIS RUN? PRACTICE SCORES ARE NOT SAVED.'}
-  if(modal==='pause'){title='LEVEL 3';rows=['RESUME','RETURN BACKSTAGE'];note='SENIOR PASTORS'}
+  if(modal==='groups'||modal==='places')return directoryView();
+  if(modal==='pause'){title='LEVEL 3';rows=['RESUME',fromMenu?'MAIN MENU':'RETURN BACKSTAGE'];note='SENIOR PASTORS'}
   const y=rows.length===2?57:37;
   buttons=[];R(0,0,W,H,'#0b1038a8');box(96,y,352,306-y*2,'#342541',K,3);box(100,y+4,344,298-y*2,'#171938',honey,2);
   label(title,272,y+19,2,sunny);txt(note,272,y+44,1,mint);
@@ -16491,7 +16873,7 @@ const heaven=(()=>{
    let u=s[0],v=[120,123,103,107,91,89][spots.indexOf(s)];
    if(s===b&&clock>=until){
     const w=s[1].length*7+39;box(u-w/2,v-14,w,18,navy,honey,1);txt('X / '+s[1],u,v-9,1,sunny,'center',1)
-   }else if(s!==spots[0]&&s!==spots[5]){
+   }else if(s!==spots[0]&&s!==spots[5]&&(s!==spots[4]||historyList.length)){
     const a=v+round(sin(clock*3)*2);diamond(u,a,6,7,ink);diamond(u,a,5,6,honey);star(u,a,2,ice)
    }
   }
@@ -16500,20 +16882,22 @@ const heaven=(()=>{
   sprite(x,foot-y,sel,1.5,stride,y>0,face,false,'arcade');c.restore();
   drift(2);
   if(warp>=0){
-   let r=round(300*warp*warp);glow(x-view,177,r+20,'#83fffbea');R(0,0,W,H,'rgba(250,255,245,'+min(1,warp*1.3)+')');return
+   let r=round(1450*warp*warp);glow(x-view,177,r+20,'#83fffbea');R(0,0,W,H,'rgba(250,255,245,'+min(1,warp*2.8)+')');return
   }
   if(clock-arrival<.45)R(0,0,W,H,'rgba(255,252,218,'+(1-(clock-arrival)/.45)+')');
   if(modal)return;
-  box(9,9,76,20,navy,honey,1);txt('< LIFT',47,15,1,sunny,'center',1);button(4,4,84,30,()=>{task=spots[0];goalX=106});
+  box(9,9,76,20,navy,honey,1);txt(fromMenu?'< MENU':'< LIFT',47,15,1,sunny,'center',1);button(4,4,84,30,()=>{task=spots[0];goalX=106});
+  box(369,8,110,22,navy,mint,1);txt(coarse?'WARP ROOM':'W / WARP ROOM',424,15,1,mint,'center',1);
+  button(365,4,117,30,()=>directory());
   controls();
-  let hint=clock<until?toast:b&&b!==spots[0]&&b!==spots[5]?(coarse?'TAP OR PRESS X':'PRESS X TO INTERACT'):b===spots[5]?'X / CHOOSE A STAGE':b===spots[0]?'X / RETURN BACKSTAGE':view<686?(coarse?'BOARDROOM  >':'ARROWS / WALK    SPACE / JUMP    BOARDROOM >'):'<  RECEPTION';
-  const wrap=coarse&&hint.length>28;
+  let hint=clock<until?toast:b&&b!==spots[0]&&b!==spots[5]?(coarse?'TAP OR PRESS X':'PRESS X TO INTERACT'):b===spots[5]?'X / WARP ROOM':b===spots[0]?(fromMenu?'X / MAIN MENU':'X / RETURN BACKSTAGE'):view<686?(coarse?'TAP WARP ROOM TO REPLAY':'PRESS W TO REPLAY ANYWHERE   /   BOARDROOM >'):'<  RECEPTION';
+  const wrap=coarse&&hint.length>28&&hint.includes('. ');
   const lines=wrap?hint.replace('. ','.|').replace(' / ','|').split('|'):[hint];
   const w=max(...lines.map(t=>t.length))*7+18;
   box(272-w/2,wrap?259:271,w,wrap?34:22,navy,honey,1);
   lines.forEach((t,i)=>txt(t,272,(wrap?266:278)+12*i,1,sunny,'center',1));
   if(b&&clock>=until)button(268-w/2,264,w+8,36,()=>use(b));
-  for(let s of spots)button(s[0]-round(view)-s[2],73,s[2]*2,145,()=>{
+  for(let s of spots)if(s!==spots[4]||historyList.length)button(s[0]-round(view)-s[2],73,s[2]*2,145,()=>{
    if(s===near()&&!y)return use(s);
    goalX=s[0];task=s
   });
@@ -16524,7 +16908,7 @@ const heaven=(()=>{
   else scene();
   if(modal)dialog()
  }
- return {openLift,arrive,paint,tick,key,walking:()=>!modal&&!trip&&warp<0,
+ return {replaying:()=>!!live,returnMap,shortcut,menuLink,found:()=>discovered,backBtn,againBtn,openLift,arrive,paint,tick,key,walking:()=>!modal&&!trip&&warp<0,
   walkTo:u=>{if(!modal&&!trip&&warp<0){goalX=clamp(view+u,50,span-50);task=null}}}
 })();
 
