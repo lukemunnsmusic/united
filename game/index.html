@@ -14845,14 +14845,18 @@ const mine=(()=>{
    if(page===6)cutBand();
    lineLeft=lineSeconds[page]||0;
    if(page===2||page===6){revealing=page===2?.74:.6;return}
-   if(page===exchange.length){
-    page=-1;
-    if(!levelStats.goldenNote){
-      levelStats.goldenNote=true;score+=5000;award=4;
-      cutBand();beat=0;tickAt=(audio?.currentTime||0)+1.5;
-      [50,57,64,66,69,73,76,81].forEach((n,i)=>piano(n,.112*i,.18))
-    }else {beat=0;tickAt=0}
-   }else tone(660,.065,'triangle',.07)
+   if(page===exchange.length)return finishTalk();
+   tone(660,.065,'triangle',.07)
+ }
+ function finishTalk(){
+   if(scene!=='room'||held||page<0)return;
+   page=-1;revealing=lineLeft=0;
+   cutBand();beat=tickAt=0;
+   if(!levelStats.goldenNote){
+     levelStats.goldenNote=true;score+=5000;award=4;
+     tickAt=(audio?.currentTime||0)+1.5;
+     [50,57,64,66,69,73,76,81].forEach((n,i)=>piano(n,.112*i,.18))
+   }
  }
  function action(){
    if(held)return pause();
@@ -14860,7 +14864,8 @@ const mine=(()=>{
    if(scene==='depot'&&leftSteps>0){if(atShaft())stepIntoCave();else if(leftSteps<54){walkTo=0;rideOnReturn=true}return}
    if(inLift())finishLift();
    else if(scene==='depot'||scene==='crash'&&age>.34)startRide();
-   else if(scene==='room'&&page<0){
+   else if(scene==='room'){
+     if(page>=0)return finishTalk();
      if(atReturnLift())back();
      else if(award<3)talk()
    }
@@ -15666,6 +15671,9 @@ const mine=(()=>{
   oval(walk,239,21,3,'#150d2a88');sprite(walk,238,sel,1.65,run,false,dir,false,'arcade');
   for(let i=0;i<45;i++)R(100+rand(i)*365+sin(age+i)*5,215-(rand(i+7)*161+age*5)%161,1,1,'#fff6c187');
   if(page>=0){
+   box(435,269,98,26,D,gold,2);
+   txt('X / SKIP',484,278,1,gold,'center',1,2);
+   button(423,258,121,48,finishTalk);
    if(revealing>0)return;
    const [answer,words]=exchange[page];
    // Keep the same bubble and reveal the question after a beat.
