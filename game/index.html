@@ -109,6 +109,36 @@ main.mineWalk #touch [data-k=jump]{display:none}
 main.mineRide #touch [data-k=up],main.mineRide #touch [data-k=down]{position:relative;bottom:0;left:0;display:grid}
 #about-open{position:absolute;left:21.8%;top:1.63%;width:11.4%;height:9.15%;border:0;min-width:0;margin:0;padding:0;background:transparent;box-shadow:none;border-radius:0;cursor:pointer}
 #about-open:is(:hover,:focus-visible){outline:2px solid #ffde51;outline-offset:-2px}
+#pass-open{position:absolute;left:16.18%;top:79.74%;width:40.44%;height:9.16%;background:transparent;border:0;padding:0}
+#pass-open:focus-visible{outline:2px solid white}
+#pass-view{padding:0;margin:auto;background:#18112e;border:2px solid #af84e1;color:#fff5d7;max-width:94vw;max-height:94dvh;box-shadow:0 12px 70px #080412}
+#pass-view::backdrop{background:#090523e3}
+#pass-view,#pass-view *{touch-action:pan-y pinch-zoom}
+.pass-body{display:flex;align-items:center;justify-content:center;gap:20px;padding:16px}
+#pass-image{width:min(37vw,46dvh,380px);height:auto;image-rendering:pixelated;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#pass-view section{width:min(43vw,268px);padding:26px 0 8px}
+#pass-view h2{margin:0;text-transform:uppercase;font:bold clamp(17px,3vw,24px)/1.2 monospace;color:#ffde51}
+#pass-view p{min-height:3em;margin:12px 0 18px;font:500 15px/1.4 system-ui;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#pass-view button,#pass-view a{cursor:pointer;text-align:center;text-decoration:none;background:#352452;border:2px solid #ac87db;color:#fff5d7;min-height:42px;width:100%;margin-top:8px;padding:10px 6px;font:900 15px/1.2 monospace;text-transform:uppercase;touch-action:manipulation}
+#pass-view a:not([hidden]){display:block}
+#pass-view #pass-share,#pass-share[hidden]+#pass-save{color:#130b29;background:#ffde51;border-color:#ffed97;box-shadow:0 3px #e17d39}
+#pass-view #pass-link{color:#66fbf1;background:none;border-color:transparent}
+#pass-view #pass-close{position:absolute;right:0;top:0;width:44px;margin:0;padding:0;border:0;background:#18112e;font-size:26px}
+#pass-view :focus-visible{outline:2px solid #63fbff;outline-offset:-3px}
+#pass-view button:disabled{opacity:.6}
+@media(orientation:portrait),(max-width:510px){
+ .pass-body{flex-direction:column;padding:12px;gap:10px}
+ #pass-image{width:min(66vw,30dvh,400px)}
+ #pass-view section{width:min(80vw,370px);padding:0;text-align:center}
+ #pass-view p{font-size:14px;min-height:0;margin:6px 0}
+}
+@media(orientation:landscape) and (max-height:410px){
+ .pass-body{padding:8px 12px;gap:14px}
+ #pass-view section{padding:8px 0 0}
+ #pass-view h2{font-size:16px}
+ #pass-view p{font-size:13px;min-height:0;margin:7px 0}
+ #pass-view button,#pass-view a{margin-top:5px;min-height:38px;padding:7px}
+}
 #game-info{background:#17102f;color:#fff5d7;border:3px solid #ac87db;width:min(94vw,610px);max-height:90dvh;padding:clamp(16px,3vw,28px);font:400 clamp(15px,2vh,18px)/1.45 system-ui,sans-serif;overscroll-behavior:contain}
 #game-info,#game-info *{touch-action:pan-y;user-select:text;-webkit-user-select:text}
 #game-info::backdrop{background:#080520d9}
@@ -153,6 +183,7 @@ main.mineRide #touch [data-k=up],main.mineRide #touch [data-k=down]{position:rel
  .pedal-bar button{padding:0 5px;font-size:11px}
 }
 </style></head><body><main><div id="screen"><canvas width="544" height="306" aria-label="UNITED Soundcheck. Select a player with left and right. Enter starts. S opens high scores on the menu. Arrows move, Space jumps twice, X talks, plays music and signs autographs. P pauses. Press Up near the bonus door in Hills District to play. Collect your backstage pass at the loading dock in stage three." tabindex="0"></canvas><a id="back-main" href="https://unitednights.com/" aria-label="Back to main" title="Back to UNITED Nights" hidden></a><button id="about-open" type="button" aria-label="About the game" aria-haspopup="dialog" aria-controls="game-info" onclick="document.getElementById('game-info').showModal()"></button>
+<button type="button" id="pass-open" aria-label="Get backstage pass" aria-haspopup="dialog" hidden></button>
 <dialog id="game-info" aria-labelledby="info-title" onclose="document.querySelector('canvas').focus()">
 <form method="dialog"><button aria-label="Close game info" autofocus>Close</button></form>
 <a href="https://unitednights.com/">UNITED Nights</a>
@@ -213,6 +244,19 @@ main.mineRide #touch [data-k=up],main.mineRide #touch [data-k=down]{position:rel
    </feComponentTransfer>
   </filter>
  </svg>
+</dialog>
+<dialog id="pass-view" aria-labelledby="pass-title">
+ <div class="pass-body">
+  <img id="pass-image" alt="" width="1080" height="1920" hidden>
+  <section>
+   <button id="pass-close" type="button" aria-label="Close pass" autofocus>×</button>
+   <h2 id="pass-title">Backstage pass</h2>
+   <p id="pass-status" role="status"></p>
+   <button id="pass-share" type="button" hidden>Share image</button>
+   <a id="pass-save" hidden>Save PNG</a>
+   <button id="pass-link" type="button">Copy game link</button>
+  </section>
+ </div>
 </dialog>
 </main>
 <script>'use strict';
@@ -5039,7 +5083,10 @@ function needsUp(){
  if(mode==='mine')return atCartFork();
  return mode==='arcade' // Select a cabinet or exit by the door.
 }
-function render(){buttons=[];able.overlay.hidden=mode!=='able'||!['tv','deck'].includes(able.state);
+function render(){
+ const showPass=mode==='win'&&!tally;
+ if(passButton.hidden===showPass)passButton.hidden=!showPass;
+ buttons=[];able.overlay.hidden=mode!=='able'||!['tv','deck'].includes(able.state);
  if(aboutButton.hidden!==(mode!=='menu'||!!tally))aboutButton.hidden=mode!=='menu'||!!tally;ctx.imageSmoothingEnabled=false;
  if(tally){
   mainLink.hidden=true;
@@ -5106,6 +5153,11 @@ function down(k){if(mode==='able')return;if(k==='play'&&able.near()){able.enter(
 const mappings={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyX:'play',KeyJ:'play',Space:'jump',ArrowUp:'jump',KeyW:'jump',KeyZ:'jump'};
 window.addEventListener('keydown',handleKey);
 function handleKey(e){
+ if(passView.open)return;
+ if(mode==='win'&&!tally){
+  if(e.target===passButton&&['Space','Enter'].includes(e.code))return;
+  if(e.code==='KeyS'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();if(!e.repeat)openPass();return}
+ }
  if(mode==='able'&&able.inspectKey(e))return;
  if(e.target===expandButton&&['Space','Enter'].includes(e.code))return;
  if(gameInfo.open||(e.target===aboutButton&&['Enter','Space'].includes(e.code)))return;
@@ -5317,6 +5369,198 @@ function concertCrowd(){
  }
  R(0,285,W,21,black)
 }
+// The export is drawn independently of the current viewport and device scale.
+// Use the game's own pixel font, player sprite and embedded logo, never an external image.
+function paintPass(data){
+ const page=document.createElement('canvas');
+ page.width=1080;page.height=1920;
+ const prev=c;
+ try{
+  c=page.getContext('2d',{alpha:false});
+  c.scale(4,4);c.imageSmoothingEnabled=false;
+  const night='#110e2c',ivory='#fff4d5',foil='#ffcf47',metal='#75648d';
+  const text=(s,y,size=1,col=ivory,wide=1)=>txt(s,135,y,size,col,'center',wide);
+  const tag=(x,y,w,h,col,r=4)=>{
+   R(x+r,y,w-r*2,h,col);R(x,y+r,w,h-r*2,col);
+   R(x+1,y+2,w-2,h-4,col);R(x+2,y+1,w-4,h-2,col)
+  };
+  R(0,0,270,480,grad(0,480,['#130e3b','#442269','#b04088','#47256b','#100b2b']));
+  for(let i=0;i<8;i++){
+   let x=i*42-11;
+   const tint=i%2?'#85ddff':'#ff87d0';
+   glow(x,4,45,tint+'65');
+   for(let y=0;y<403;y+=2)R(x+y*(i%2?.23:-.27)-y*.09,y,6+y*.18,2,tint+'13')
+  }
+  for(let i=0;i<204;i++){
+   let x=rand(i+79)*270,y=rand(i+346)*434;
+   if(i%7)R(x,y,1+i%2,1+i%3,[pink,aqua,foil,'#9775ce'][i%4]);
+   else star(x,y,2,ivory)
+  }
+  for(let i=0;i<26;i++){
+   const x=i*11,y=463-rand(i+575)*22;
+   oval(x,y,9,10,night);R(x-10,y+7,20,40,night);
+   if(i%3===1){line(x,y+13,x-11,y-13,night,5);line(x-11,y-12,x-9,y-29,night,4);R(x-10,y-30,6,5,night)}
+  }
+  // Woven strap and brushed steel lobster clip.
+  for(const d of [-1,1]){
+   for(let y=0;y<47;y++){
+    const x=135+d*round((46-y)*.98);
+    R(x-16,y,32,1,K);R(x-14,y,28,1,'#3b2771');R(x-11,y,22,1,'#24154c');
+    R(x-8,y,16,1,y%6===0?'#624391':'#53359b');
+    if(y%5<2)R(x+11*d,y,2,1,'#bc8aea')
+   }
+  }
+  tag(25,61,228,362,'#0e062787',8);
+  tag(19,54,232,365,K,7);
+  tag(21,56,228,361,grad(0,417,['#fff7cf','#b390eb','#fffdeb','#ca73bd','#ffcb62','#fff6dc']),6);
+  tag(24,59,222,355,night,5);
+  R(30,61,210,1,'#fff5d578');
+  box(108,63,54,8,'#07051a',metal,1);
+  box(121,34,28,17,'#65587c',K,2);R(123,36,24,7,'#c2c2dc');R(123,37,24,2,ivory);
+  box(127,43,16,26,'#7a769a',K,2);R(129,45,12,19,'#b1aec8');R(129,48,12,6,'#fff9e2');
+  R(131,51,8,15,'#474163');R(134,54,2,9,'#eeecff');
+  for(const x of [34,231]){box(x,66,5,5,metal,'#594976',1);R(x+1,67,2,2,ivory)}
+  c.save();c.translate(135,73);c.scale(.46,.46);c.translate(-272,0);title();c.restore();
+  R(25,117,220,24,foil);R(25,118,220,2,'#fff8bb');R(25,139,220,2,'#ef9040');
+  for(let i=0;i<2;i++)for(let y=0;y<19;y++)for(let j=0;j<2;j++)R(26+207*i+6*j+floor((18-y)/4),120+y,3,1,night);
+  text('BACKSTAGE PASS',122,2,night);
+  // A sunset over the Harbour with stage lighting and an audience.
+  c.save();c.beginPath();c.rect(26,141,218,126);c.clip();
+  R(26,141,218,126,grad(141,255,['#36246d','#9751bd','#fc7099','#ffb879','#ffe999']));
+  for(let i=0;i<64;i++)star(26+rand(i)*218,141+rand(i+41)*47,i%6?0:2,'#ffeddc');
+  glow(188,208,61,'#ffcd8799');
+  for(let y=-27;y<=26;y++){
+   const w=round(sqrt(729-y*y));
+   if(y<2||y%5>0)R(188-w,208+y,w*2,1,y>0?'#ffda79':'#fff3b3')
+  }
+  for(let i=0;i<16;i++){
+   let x=rand(521+i)*241,y=179+rand(i)*33;
+   R(x,y,25,1,'#ffbc9c');R(x+6,y+2,32,1,'#ffa394')
+  }
+  for(let i=0;i<41;i++){
+   let x=24+i*6,y=235-9-rand(i+11)*23;
+   R(x,y,7,45,'#7d4b94');R(x+1,y,3,45,'#9f609d');
+   for(let j=3;j<25;j+=4)R(x+2,y+j,2,1,'#ffb680')
+  }
+  R(214,188,2,39,'#492c67');R(211,193,8,3,'#492c67');R(215,180,1,10,'#492c67');
+  for(let x=0;x<112;x++){
+   let arch=sin(PI*x/112),y=232-round(arch*38);
+   R(19+x,y,1,3,'#392652');R(19+x,y+7,1,2,'#392652');
+   if(x%6===0){R(19+x,y,1,234-y,'#392652');line(19+x,y,25+x,y+9,'#392652')}
+  }
+  for(let x of [34,108]){R(x,211,7,33,'#35214c');R(x,211,2,32,'#755189');R(x-1,211,9,2,night)}
+  R(26,232,218,3,'#32204b');R(26,235,218,34,'#6c428c');
+  for(let i=0;i<58;i++)R(26+rand(i)*220,235+rand(122+i)*13,1+rand(100+i)*12,1,i%2?'#f48aa0':'#c573ac');
+  for(let d of [-1,1])for(let y=0;y<120;y++){
+   const w=4+y*.17;
+   R(135+d*(98-y*.68)-w,141+y,2*w,1,'#fffce521')
+  }
+  for(let x of [40,231]){
+   R(x-5,142,10,5,K);R(x-3,147,6,2,ivory);glow(x,148,19,'#fff092ab')
+  }
+  for(const [x,y] of [[65,177],[204,165],[183,222],[88,209]]){
+   note(x+1,y+2,D,1.1);note(x,y,gold,1.1);star(x-6,y-6,1,cream)
+  }
+  R(26,249,218,18,night);R(26,249,218,2,'#ffd681');
+  for(let i=0;i<25;i++){
+   let x=i*10+19,y=250+rand(455+i)*8;
+   oval(x,y,6,7,night);R(x-5,y,11,19,night);
+   if(i%3===0)line(x,y,x-6,y-14,night,3)
+  }
+  oval(135,255,41,5,'#594276');
+  sprite(135,254,data.player,2.25,0,false,1,false);
+  c.restore();
+  const [name,surname,role]=band[data.player];
+  text(name+' '+surname,272,1,ivory,2);
+  text(role+'  /  '+(data.practice?'PRACTICE':'TOUR COMPLETE'),285,1,aqua);
+  R(36,299,198,1,'#5b457b');
+  text('FINAL SCORE',307,1,'#d6c1ed');
+  label(formatPoints(data.points),135,320,3,foil);
+  const stats=[['NOTES',data.notes],['SIGNED',data.signed],['TIME',floor(data.seconds/60)+':'+String(data.seconds%60).padStart(2,'0')]];
+  stats.forEach(([key,value],i)=>{
+   const x=69+i*66;
+   txt(key,x,349,1,'#ccaade','center',1);txt(value,x,361,1,ivory,'center',1);
+   if(i)R(x-33,348,1,21,'#59437b')
+  });
+  R(25,379,220,33,ivory);
+  for(let i=0;i<36;i++)R(28+i*6,378,3,2,'#997daa');
+  for(let x=35;x<137;){const n=1+floor(rand(data.points+x)*3);R(x,386,n,19,night);x+=n+1+floor(rand(x)*2)}
+  box(149,386,86,19,night,night,1);txt('ALL ACCESS',192,392,1,ivory,'center',1);
+  for(let x of [22,248])oval(x,379,5,5,night);
+  glow(135,421,25,'#eab39522');
+  label('GAME.UNITEDNIGHTS.COM',135,428,1,ivory,2);
+ }finally{c=prev}
+ return page
+}
+const passButton=document.querySelector('#pass-open'),passView=document.querySelector('#pass-view');
+const passImage=document.querySelector('#pass-image'),passStatus=document.querySelector('#pass-status');
+const shareImage=document.querySelector('#pass-share'),saveImage=document.querySelector('#pass-save');
+const playURL='https://game.unitednights.com/';
+let currentPass=null;
+function resetPass(){
+ if(currentPass?.url)URL.revokeObjectURL(currentPass.url);
+ currentPass=null;
+ saveImage.removeAttribute('href');passImage.removeAttribute('src');
+ passImage.hidden=saveImage.hidden=shareImage.hidden=true;
+ shareImage.disabled=false
+}
+function openPass(){
+ if(mode!=='win'||tally||passView.open)return;
+ clearKeys();resetPass();
+ const item=currentPass={player:sel,points:score,notes,signed,seconds:floor(elapsed),practice:!!arena?.practice||!tourRun};
+ const name=band[item.player][0];
+ const filename='UNITED-Soundcheck-'+name+'-'+item.points+'.png';
+ passStatus.textContent='Making your pass...';
+ passView.showModal();
+ const fail=()=>{if(currentPass===item)passStatus.textContent='Could not create the image. Close this window and try again.'};
+ try{
+  const page=paintPass(item);
+  page.toBlob(blob=>{
+   if(currentPass!==item||!passView.open)return;
+   if(!blob){fail();return}
+   try{
+    item.url=URL.createObjectURL(blob);
+    passImage.alt='UNITED Soundcheck backstage pass for '+name+', '+formatPoints(item.points)+' points, '+item.notes+' notes, '+item.signed+' autographs.';
+    passImage.src=item.url;passImage.hidden=false;
+    saveImage.href=item.url;saveImage.download=filename;saveImage.hidden=false
+   }catch{fail();return}
+   // Build the file before the gesture. Some mobile browsers drop user activation during encoding.
+   try{
+    const file=new File([blob],filename,{type:'image/png'});
+    if(navigator.share&&navigator.canShare?.({files:[file]})){
+     item.file=file;shareImage.hidden=false
+    }
+   }catch{}
+   passStatus.textContent=item.file?'Share your pass or save it to post later.':'Save the image, then add it to your story or post.'
+  },'image/png')
+ }catch{fail()}
+}
+passButton.addEventListener('click',openPass);
+document.querySelector('#pass-close').addEventListener('click',()=>passView.close());
+passView.addEventListener('close',()=>{
+ if(passView.open)return;
+ resetPass();canvas.focus()
+});
+shareImage.addEventListener('click',async()=>{
+ const item=currentPass;
+ if(!item?.file||shareImage.disabled)return;
+ shareImage.disabled=true;
+ try{
+  await navigator.share({files:[item.file]});
+ }catch(e){
+  if(currentPass===item&&e.name!=='AbortError')passStatus.textContent='Image sharing is unavailable here. Save the PNG and post it from your photos.'
+ }finally{if(currentPass===item)shareImage.disabled=false}
+});
+saveImage.addEventListener('click',()=>{
+ passStatus.textContent=coarse?'Check Downloads, or press and hold the image to save it to Photos.':'Check Downloads for your 1080 × 1920 PNG.'
+});
+document.querySelector('#pass-link').addEventListener('click',async()=>{
+ const item=currentPass;
+ try{
+  await navigator.clipboard.writeText(playURL);
+  if(currentPass===item)passStatus.textContent='Game link copied. Paste it into your post or story link.'
+ }catch{if(currentPass===item)passStatus.textContent=playURL}
+});
 function encore(withMenu=true){
  R(0,0,W,H,grad(0,H,['#100b31','#53206c','#c74c88','#231238']));
  for(let i=0;i<12;i++){let x=19+i*46;box(x-10,-3,20,14,D,K);R(x-8,9,16,4,i%2?gold:aqua);glow(x,12,28,i%2?'#ff938fbe':'#60ccffcb');
@@ -5335,7 +5579,11 @@ function encore(withMenu=true){
   button(458,264,86,42,skipShowtime);
   return
  }
- primary(244,showcase==='victory'?'REPLAY':arena?.practice?'REMATCH':'NEW TOUR',forward,152);txt('BEST '+best,272,283,1,gold,'center',1)
+ primary(244,'BACKSTAGE PASS',openPass,220,198);
+ const replay=showcase==='victory'?'REPLAY':arena?.practice?'REMATCH':'NEW TOUR';
+ box(317,247,139,25,'#2d214c','#ac87db',2);
+ txt(replay,386,253,2,cream,'center',1);button(315,244,143,30,forward);
+ txt((coarse?'':'S  GET PASS    ')+'BEST '+formatPoints(best),272,283,1,gold,'center',1)
 }
 
 
