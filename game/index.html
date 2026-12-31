@@ -5496,6 +5496,7 @@ const passButton=document.querySelector('#pass-open'),passView=document.querySel
 const passImage=document.querySelector('#pass-image'),passStatus=document.querySelector('#pass-status');
 const shareImage=document.querySelector('#pass-share'),saveImage=document.querySelector('#pass-save');
 const playURL='https://game.unitednights.com/';
+const passSharePrompt='Share your pass or save it to post later.';
 let currentPass=null;
 function resetPass(){
  if(currentPass?.url)URL.revokeObjectURL(currentPass.url);
@@ -5531,7 +5532,7 @@ function openPass(){
      item.file=file;shareImage.hidden=false
     }
    }catch{}
-   passStatus.textContent=item.file?'Share your pass or save it to post later.':'Save the image, then add it to your story or post.'
+   passStatus.textContent=item.file?passSharePrompt:'Save the image, then add it to your story or post.'
   },'image/png')
  }catch{fail()}
 }
@@ -5545,6 +5546,7 @@ shareImage.addEventListener('click',async()=>{
  const item=currentPass;
  if(!item?.file||shareImage.disabled)return;
  shareImage.disabled=true;
+ passStatus.textContent=passSharePrompt;
  try{
   await navigator.share({files:[item.file]});
  }catch(e){
