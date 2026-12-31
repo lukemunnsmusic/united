@@ -14066,18 +14066,11 @@ const mine=(()=>{
      // Only the turn buttons rotate the view. WALK keeps the released heading.
      if(turn)yaw+=turn*dt*2.12;
      if(move){
-       const oldX=px,oldZ=pz,s=move*dt*3.35,dz=s*cos(yaw),nextZ=pz+dz;
-       // A straight run still follows bends without cancelling a deliberate turn.
-       const follow=!turn&&move>0&&cos(yaw)>1-1e-10;
-       const dx=follow?bend(nextZ)-bend(pz):s*sin(yaw);
-       if(pass(px+dx,pz))px+=dx;
+       const oldX=px,oldZ=pz,s=move*dt*3.35;
+       const nextX=px+s*sin(yaw),nextZ=pz+s*cos(yaw);
+       // Resolve each axis against walls without pulling the player onto the track.
+       if(pass(nextX,pz))px=nextX;
        if(pass(px,nextZ))pz=nextZ;
-       else if(dz>0&&cos(yaw)>.5&&!facing()&&!facingWeb()&&abs(oldX-bend(nextZ)-.5)>1.5){
-         // Slide past a narrowing wall without steering the camera.
-         const nx=oldX+Math.sign(bend(nextZ)+.5-oldX)*abs(s);
-         if(pass(nx,pz))px=nx;
-         if(pass(px,nextZ))pz=nextZ
-       }
        wade(px-oldX,pz-oldZ);
        if(px!==oldX||pz!==oldZ){
          steps+=dt*10;
