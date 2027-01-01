@@ -34,7 +34,7 @@ main:fullscreen{height:100%;width:100%;background:#100f29}
 main.mobile{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
  --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
- --rail:max(var(--left),calc(var(--right) + 50px));--pad:clamp(48px,min(7.3vw,16dvh),74px);
+ --rail:max(var(--left),calc(var(--right) + 50px));--pad:clamp(53px,min(8vw,17.6dvh),74px);
  --foot:max(15px,calc(var(--bottom) + 7px));--gap:clamp(5px,1vw,10px);
  --frame:min(calc(100vw - var(--rail)*2),calc((100dvh - var(--top))*16/9));
  height:100vh;height:100dvh;padding-top:var(--top);overflow:hidden
@@ -89,11 +89,11 @@ main.flying #touch [data-k=play]:after{content:"ROLL"}
 main.flying #touch [data-k=jump] span{display:none}
 main.flying #touch [data-k=jump]:after{content:"LIFT"}
 @media(orientation:portrait){
- main.mobile:not(.turned){--frame:min(100vw,calc((100dvh - 230px)*16/9));--pad:clamp(46px,14vw,74px);--gap:7px;--foot:max(calc(var(--bottom) + 16px),min(12dvh,calc((100dvh - var(--frame)*.5625)*.5 - var(--pad)*2 - 14px)))}
+ main.mobile:not(.turned){--frame:min(100vw,calc((100dvh - 230px)*16/9));--pad:clamp(51px,15.4vw,74px);--gap:7px;--foot:max(calc(var(--bottom) + 16px),min(12dvh,calc((100dvh - var(--frame)*.5625)*.5 - var(--pad)*2 - 14px)))}
  main.mobile:not(.turned) #expand{width:auto;padding:0 17px;gap:12px;right:50%;transform:translateX(50%);top:max(calc(var(--top) + 6px),calc(50% - var(--frame)*.28125 - 68px));border-color:#ffde51}
  main.mobile:not(.turned) #expand span{display:block}
  main.mobile:not(.turned) #rotate{display:block;position:absolute;top:calc(50% + var(--frame)*.28125 + 10px);font:600 14px system-ui;color:#cbbae5}
- main.mobile.turned{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);width:100dvh!important;height:100vw!important;--left:env(safe-area-inset-top,0px);--right:env(safe-area-inset-bottom,0px);--top:0px;--bottom:0px;--frame:min(calc(100dvh - 2*var(--rail)),177.77778vw);--pad:clamp(48px,min(7.3dvh,16vw),74px)}
+ main.mobile.turned{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);width:100dvh!important;height:100vw!important;--left:env(safe-area-inset-top,0px);--right:env(safe-area-inset-bottom,0px);--top:0px;--bottom:0px;--frame:min(calc(100dvh - 2*var(--rail)),177.77778vw);--pad:clamp(53px,min(8dvh,17.6vw),74px)}
 }
 main.mobile.expanded{--rail:max(var(--left),calc(var(--right) + 46px))}
 main.mobile.expanded #expand{right:max(1px,var(--right));background:#151334d4}
